@@ -11,7 +11,7 @@
 | :--- | :--- |
 | Baseline | `main` @ `154f4e4` — release 2.3.1 (Laravel 13, Filament 5, Livewire 4) |
 | Target | 3.0.0 — same domain, new interface, new auth, new capabilities |
-| Decided with the owner | 3 December 2026 (section 2) |
+| Decided with the owner | 3 December 2026 (section 2; answers logged in section 12) |
 | Delivery | commits per milestone on `v3`, one draft pull request to `main` |
 
 ---
@@ -40,6 +40,10 @@ Not in 3.0: multi-tenancy (workspaces), SMS/push channels, a hosted SaaS mode, S
 | Sending | Scheduler + jobs on **Laravel's default queue** (no dedicated queue), through Laravel's mailer (`smtp`, `resend`, `ses`, …). |
 | Languages | Italian, English, French, German, Spanish, Portuguese — interface, public pages, system emails. |
 | Git | Branch `v3`, incremental commits per milestone, draft pull request to `main`. |
+| Time zones | Timestamps are **stored in UTC** — existing ones are converted (section 6) — and shown to each user in their own zone (7.5). |
+| Template editor | The "professional editor" is the template studio of 7.8 (code, live preview, lint, versions), next to the block editor. |
+| Release path | **Straight to 3.0**, no intermediate 2.4 release, on condition that existing data and existing templates are migrated and keep working. |
+| Draft versions | Campaign messages are **versioned while they are drafts** (7.7). |
 
 ### Taken as defaults (change them in section 12 if they are wrong)
 
@@ -66,12 +70,25 @@ Not in 3.0: multi-tenancy (workspaces), SMS/push channels, a hosted SaaS mode, S
    - every schema change **and every data backfill** runs inside `php artisan migrate`;
    - 3.0 boots and works with a 2.3 `.env`: **no new required variable, no manual command** (no
      `passport:keys`, no `storage:link`, no seeder);
-   - `npm run build` must succeed with Node 22 and the memory of a small VPS (check the build's peak memory).
+   - `npm run build` must succeed with Node 22 and the memory of a small VPS (check the build's peak memory);
+   - **the upgrade fails closed.** No intermediate release asks for confirmation, so 3.0 protects itself:
+     the PHP extensions it needs are declared in `composer.json` (a missing one stops the update at
+     `composer install`, before anything changes), and the first v3 migration is a **preflight** that checks
+     the database engine and version, free disk space for the conversion and the state left by earlier
+     runs — and throws with a readable reason. Either way the 2.3 updater restores code and database and
+     shows the reason on its Updates page;
+   - **sending must not stop.** Workers of existing installations listen on the `newsletters` queue
+     (`start-worker.sh`); whether they also listen on the default one is unknown. See 7.9: an upgraded
+     installation keeps the legacy queue until a probe proves a worker consumes the default queue;
+   - after the upgrade Administrators get a one-time *What changed in 3.0* notice: roles mapped, who must
+     set up a second factor, the result of the time-zone conversion, the queue in use, what to review.
 2. **Pre-release tags are safe, `main` is not.** The updater only recognises `^v?\d+\.\d+(\.\d+)?$`, so
    `3.0.0-beta.1` is ignored by every installation. The *Beta* channel follows the head of `main`:
    **nothing of v3 is merged into `main` until 3.0.0 is ready.**
 3. **Storage time zone.** `config/app.php` hard-codes `'timezone' => 'Europe/Rome'`, so every timestamp
-   in existing databases is Rome local time. See 7.5 — the storage zone is frozen, not converted.
+   in every existing database — wherever the server is — is Rome wall-clock time. 3.0 stores UTC, so the
+   first v3 migration after the preflight converts them (section 6, *Time-zone conversion*). It is the
+   riskiest step of the upgrade and has its own test matrix.
 4. **Repository rules** (`CLAUDE.md`): PHPUnit, Pint (`vendor/bin/pint --dirty --format agent`), every
    change tested, no test removed without approval, dependencies changed only with approval. Section 10
    lists the Filament-coupled tests that must be rewritten and section 4 the dependency changes: both need
@@ -166,7 +183,13 @@ owner's OK (repository rule).
 ### Rules
 
 - **Additive only in 3.0.** New tables and nullable/defaulted columns. Nothing is renamed or dropped;
-  legacy columns and tables that are fully replaced are dropped in 3.1, one release later.
+  legacy columns and tables that are fully replaced are dropped in 3.1, one release later. The single
+  in-place rewrite is the time-zone conversion below.
+- **Existing templates and messages render exactly as before.** `html_content` is not touched; existing
+  templates open in the template studio as HTML and are never converted to blocks; existing messages stay
+  in the simple editor. A golden test renders every template and message of the fixture with
+  `NewsletterHtml::compose()` before and after the upgrade and compares the output byte for byte;
+  `{{body}}`, `{{name}}`, `{{email}}` and `{{unsubscribe_url}}` keep their exact behaviour.
 - **Backfills live in migrations**, written with the query builder (never models), chunked, idempotent
   (safe to run twice), and working on SQLite, MySQL and PostgreSQL.
 - **Heavy backfills** (anything proportional to opens/clicks) do not block `migrate`: the migration
@@ -180,28 +203,56 @@ owner's OK (repository rule).
 - `newsletter:upgrade --check` (new command, optional for the operator): read-only preflight that reports
   what the upgrade will touch and warns about anything that needs attention (see the 2FA row below).
 
+### Time-zone conversion (the one in-place rewrite)
+
+2.x wrote every date-time as Rome wall-clock time (constraint 3). The first v3 migration after the
+preflight converts every date-time column of every table to UTC; every later migration and all v3 code
+write UTC.
+
+- **Columns** are discovered from the live schema, not from a hand-written list, so none is missed
+  (application tables, `personal_access_tokens`, `notifications`, `failed_jobs`, `password_reset_tokens`, …).
+  Unix-time columns (`jobs`, `cache`, `sessions`) are already absolute and are left alone.
+- **Method:** set-based updates per column and per daylight-saving period (−1 h or −2 h), the periods
+  taken from PHP's time-zone database — never one query per row.
+- **Engines.** SQLite and PostgreSQL hold the text the application wrote: shift it. MySQL/MariaDB
+  `TIMESTAMP` columns (all of ours are) hold an instant computed from the *server's session zone*, so the
+  migration measures that zone first: server in UTC → shift; server in Europe/Rome → the stored instants
+  are already right and only the connection setting changes; any other zone → row-by-row conversion in
+  PHP through two connections. **Each case is a test.**
+- **The repeated hour.** On the last Sunday of October, 02:00–02:59 happens twice in Rome and 2.x did not
+  record which one. Those rows are read as the first occurrence (summer time): at most one hour of error,
+  only for rows written in that hour of that night. Stated in the upgrade notes.
+- **Safety.** The 2.3 updater migrates in maintenance mode (web requests refused, queue workers idle);
+  progress is recorded per table, so an interrupted run resumes and never converts twice; a final sweep
+  fixes rows written during the migration by a job that was already running (an event time in the future
+  is the tell); on any error the migration throws and the updater restores the backup.
+- **Proof.** With fixture rows on both sides of both DST changes, every instant is identical before and
+  after, and a message scheduled for a future time is dispatched at the same instant.
+
 ### Map
 
 | Area | 2.3.1 | 3.0 | Data migration |
 | :--- | :--- | :--- | :--- |
+| Every date-time column | Rome wall-clock time | UTC | Converted in place, see *Time-zone conversion* |
 | Roles | `users.role` (`editor`/`manager`/`administrator`) | Spatie tables; system roles *Editor*, *Manager*, *Administrator*, new *Analyst* | Create permissions and system roles; assign each user the role named by `users.role`. `users.role` stays (unused) until 3.1 |
 | 2FA (TOTP) | Filament: `app_authentication_secret`, `app_authentication_recovery_codes` | Fortify: `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at` | Re-encrypt the secret in Fortify's format so the same authenticator app keeps working. Recovery codes: convert if readable, otherwise clear them and ask for new ones at next sign-in. A secret that cannot be decrypted leaves 2FA off and sets `two_factor_setup_required`. **Verify both formats in code before writing this migration** |
 | 2FA (email codes) | `has_email_authentication` | no equivalent in Fortify | Set `two_factor_setup_required`: at next sign-in the user must add TOTP or a passkey before going on (no silent downgrade) |
-| Users | — | `timezone`, `two_factor_setup_required`, `last_login_at`, `suspended_at`, `invited_at` | `timezone` = the application's zone |
+| Users | — | `timezone`, `two_factor_setup_required`, `last_login_at`, `suspended_at`, `invited_at` | `timezone` empty = organisation zone, which is seeded as `Europe/Rome` on upgraded installations |
 | Subscribers | `email`, `name`, `status`, tokens, dates | + `locale`, `timezone`, `source`, `do_not_track`, `unsubscribe_reason`, `unsubscribe_source`, `last_engaged_at` | `source = 'legacy'`; `last_engaged_at` by the queued backfill |
 | Consent | — | `consents` (what, when, how, proof) | One row per confirmed subscriber: `granted_at = confirmed_at`, `source = 'legacy'`, proof empty and flagged as *pre-3.0, not captured* — it never invents evidence |
 | Subscription history | dates on `subscribers` | `subscription_events` (subscribed, confirmed, unsubscribed, bounced, complained, erased) | Rebuilt from `created_at`, `confirmed_at`, `unsubscribed_at`, `bounces` |
 | Custom fields | — | `custom_fields`, `subscriber_field_values` | none |
 | Segments | tags include/exclude on messages | `segments` (rule tree) + `messages.segment_id`; tag targeting stays | none |
 | Suppression | — | `suppressions` (hashed email, reason) | None: unsubscribed and bounced subscribers keep their rows and their status already blocks them. The list starts empty and fills from erasures and complaints |
-| Messages | subject, body, status, schedule | + `preheader`, `from_name`, `from_email`, `reply_to`, `editor` (`simple`/`blocks`/`html`), `design` (json), `mjml`, `text_content`, `timezone`, `created_by`, `settings` (json); statuses + `paused`, `cancelled` | `editor = 'simple'`, `timezone` = application zone, sender left null (= mailer default, as today) |
+| Messages | subject, body, status, schedule | + `preheader`, `from_name`, `from_email`, `reply_to`, `editor` (`simple`/`blocks`/`html`), `design` (json), `mjml`, `text_content`, `timezone`, `created_by`, `settings` (json); statuses + `paused`, `cancelled` | `editor = 'simple'`, `timezone = 'Europe/Rome'`, sender left null (= mailer default, as today) |
 | A/B tests | — | `message_variants`, `message_sends.variant_id` | none |
-| Templates | `name`, `html_content`, `placeholders` | + `editor`, `design`, `mjml`, `description`, `category`, `thumbnail_path`; `template_versions` | `editor = 'html'`; version 1 created for each template |
+| Templates | `name`, `html_content`, `placeholders` | + `editor`, `design`, `mjml`, `description`, `category`, `thumbnail_path` | `editor = 'html'`; `html_content` and `placeholders` untouched |
+| Versions | — | `content_versions` (one mechanism for templates and draft messages: number, name, snapshot, author, time) | Version 1 = current content for every template and for every message still in draft. Sent messages get none: their row is the record |
 | Sends | `sent_at`, `failed_at`, counters | + `provider_message_id`, `delivered_at`, `first_opened_at`, `first_clicked_at`, `automation_run_id` | `first_*` by the queued backfill |
 | Opens / clicks | one row per send (opens) and per send+URL (clicks) | same rows + `hits`, `last_at`, `client`, `device`, `os`, `country`, `is_machine`; `message_links` | `hits = 1`; `message_links` from distinct clicked URLs per message |
 | Bounces | `type`, `raw_message` | + `code`, `source` (`imap`/`webhook`), `provider`; `delivery_events` for delivered/deferred/complained | none |
 | API tokens | abilities `api`, `mcp` | granular scopes | None: `api` is read as "all API scopes", `mcp` as "MCP" |
-| Queue | jobs on `newsletters` | default queue | `database` driver: pending rows move to the default queue name. Other drivers: `start-worker.sh` keeps listening on `newsletters` for 3.0; `newsletter:process-pending` already re-dispatches unsent sends |
+| Queue | jobs on `newsletters` | default queue | `settings.newsletter_queue = 'newsletters'` on upgraded installations (new ones: empty = default). Nothing is moved; the switch to the default queue happens when the probe of 7.9 succeeds. `start-worker.sh` listens on both |
 | Filament import/export history | `imports`, `exports`, `failed_import_rows` | `data_transfers` | Not migrated (job history only); tables left in place until 3.1 |
 | Notifications | Filament database notifications | Laravel database notifications in the new bell menu | Rendered from the same `title`/`body` keys |
 | Runtime settings | env/config only | `settings` (key, json) | Seeded from the current config so behaviour is identical after the upgrade |
@@ -265,12 +316,21 @@ owner's OK (repository rule).
 - `lang/*.json` stays the single source; the React side loads the same files (i18next). A test fails when
   a key is missing in any of the six languages. Public pages and system emails follow the subscriber's
   `locale`, the interface follows the user's.
-- **Storage zone is frozen:** `'timezone' => env('APP_TIMEZONE', 'Europe/Rome')`. Existing installations
-  have no `APP_TIMEZONE`, so their data keeps meaning what it meant; `.env.example` sets `APP_TIMEZONE=UTC`
-  for new installations. The variable is documented as "never change after installation".
-- **Display zone is separate:** organisation default (Settings) and per-user `timezone`. JSON always
-  carries ISO-8601 UTC; the interface formats with `Intl` in the user's zone. Scheduling shows and accepts
-  the chosen zone and states the equivalent in the organisation's zone.
+- **Storage is UTC.** `'timezone' => 'UTC'`, deliberately not configurable (a storage zone that can be
+  changed is how data gets corrupted); MySQL/MariaDB connections set `'timezone' => '+00:00'`. Existing
+  data is converted once (section 6).
+- **Display is per person.** An organisation zone in Settings (seeded as `Europe/Rome` on upgraded
+  installations, so everything reads as before; chosen during setup on new ones) and an optional zone per
+  user: *same as the organisation*, *same as my browser*, or a named zone. The server always sends
+  ISO-8601 UTC; the interface formats with `Intl` in the viewer's zone and names the zone wherever a time
+  could be misread (schedules, reports, audit log), with UTC in the tooltip.
+- **Scheduling** shows and accepts a zone — the viewer's by default, any zone selectable — and states the
+  equivalent in the organisation's zone. `messages.timezone` remembers the choice.
+- **Clock-time settings follow the organisation zone, not UTC:** nightly update (`APP_UPDATE_TIME`),
+  backups, scheduled reports and retention runs use it as `schedule_timezone`, so 04:00 stays 04:00 on an
+  upgraded installation.
+- **Days are days in the viewer's zone** in reports; downloaded files carry ISO-8601 with offset and name
+  the zone in their header.
 - Optional *send at the subscriber's local time* when `subscribers.timezone` is known (others fall back to
   the message's zone).
 
@@ -294,6 +354,16 @@ owner's OK (repository rule).
 - **A/B test:** 2–4 variants of subject, preheader, sender name or content; sample size (%), metric (open
   or click rate), test duration, winner sent automatically or after approval. Guard on minimum sample; a
   note explains why click rate is the more reliable metric (mail privacy proxies inflate opens).
+- **Draft versions.** While a message is a draft, every save that changes it creates a version: subject,
+  preheader, sender, editor mode, body (`html_content`, block design and MJML, plain text), template,
+  audience (tags, segment) and A/B variants. Saves by the same person within a few minutes fold into one
+  version unless it was given a name. A history panel in the composer lists the versions (author, time,
+  optional name), previews any of them, shows the difference from the current draft (fields, the two
+  rendered emails side by side, HTML) and **restores** one — a restore creates a new version, nothing is
+  ever overwritten. A version can also be duplicated into a new message. When the message leaves draft the
+  history freezes and the version that goes out is marked as *sent*; back in draft, versioning resumes.
+  Unnamed versions of sent messages are pruned after a configurable period; named ones and the sent one
+  stay. Needs `messages.update`; restores are in the audit log; available in the API and in MCP.
 
 ### 7.8 Templates and editors
 Three ways to write, all producing plain HTML stored in `html_content` so the sending pipeline does not
@@ -310,7 +380,7 @@ change and the server never needs Node at send time:
 3. **Template studio** (the professional editor) — CodeMirror 6 with HTML and MJML modes, split live
    preview in a sandboxed iframe, device widths and dark-mode simulation, merge-tag autocompletion, lint
    (unclosed tags, missing `alt`, missing `{{unsubscribe_url}}`, relative URLs, size), CSS inlining on save,
-   **version history** with diff and restore, duplicate, thumbnails, preview with a real subscriber's data,
+   **version history** with diff and restore (the mechanism of draft messages, 7.7), duplicate, thumbnails, preview with a real subscriber's data,
    starter gallery of six well-built templates.
 
 Merge tags stay literal replacements (no template engine evaluated): `{{body}}`, `{{name}}`, `{{email}}`,
@@ -320,8 +390,13 @@ default values (`{{name|there}}`), `{{organisation_address}}`.
 ### 7.9 Sending
 - `newsletter:send-scheduled` (every minute) finds due messages and dispatches `PrepareMessageSends`,
   which streams recipients in chunks, creates `message_sends` and dispatches `SendNewsletterEmail` in a
-  batch — all on the **default connection and queue** (`onQueue('newsletters')` is removed;
-  `NEWSLETTER_QUEUE` exists but is empty by default).
+  batch — all on the **default connection and queue**: `onQueue('newsletters')` is removed and the queue
+  name comes from `settings.newsletter_queue` (empty = Laravel's default queue).
+- **Upgraded installations switch by themselves.** They start on the legacy `newsletters` queue, because
+  that is where their workers are known to listen. The scheduler sends a tiny probe job to the default
+  queue; the first time it comes back, sending moves to the default queue and Administrators are told.
+  Until then Settings → Mail and queue shows the state and the worker command to use. The legacy name is
+  dropped in 3.1.
 - Mailer: `NEWSLETTER_MAILER` (empty = Laravel's default mailer). Any driver, including `failover` and
   `roundrobin`.
 - Kept: rate limits per minute/hour/day, no duplicate sends, `newsletter:process-pending`, UTM, testing
@@ -366,7 +441,8 @@ default values (`{{name|there}}`), `{{organisation_address}}`.
 
 ### 7.13 Import and export
 - **Entities:** subscribers (with tags, fields, status, consent), tags, custom fields, segments,
-  suppression list, templates, campaigns and messages (content and settings; statistics on request),
+  suppression list, templates, campaigns and messages (content and settings; statistics and draft
+  versions on request),
   automations, users and roles (never passwords or secrets), settings (never secrets).
 - **Formats:** CSV and XLSX for tabular data; versioned JSON for structured entities; a **portable
   bundle** (ZIP with `manifest.json`: schema version, application version, counts, SHA-256 per file) to
@@ -403,7 +479,8 @@ default values (`{{name|there}}`), `{{organisation_address}}`.
 ### 7.15 REST API v1
 - `/api/v1/…`; today's unversioned routes remain as deprecated aliases for all of 3.x.
 - Resources: subscribers (incl. bulk upsert), tags, fields, segments (incl. preview count), suppression,
-  templates, campaigns, messages (schedule, send, pause, cancel, test, report), variants, automations
+  templates (versions), campaigns, messages (versions, schedule, send, pause, cancel, test, report),
+  variants, automations
   (incl. trigger), reports, imports, exports, GDPR (export, erase), webhooks, audit log, users and roles.
 - Conventions: Sanctum bearer tokens with scopes (`subscribers:read`, `messages:send`, …) checked together
   with the owner's permissions; cursor pagination; filtering, sorting, sparse fieldsets, includes;
@@ -416,7 +493,8 @@ default values (`{{name|there}}`), `{{organisation_address}}`.
   enabled in Settings, **OAuth 2.1** via Passport (`Mcp::oauthRoutes()`, discovery + dynamic client
   registration) — enabling it generates the keys, so the upgrade itself needs no manual step.
 - **Tools** (read-only ones annotated as such; every tool checks the acting user's permissions):
-  campaigns, messages and templates (list, get, create, update), message report, overall report, send
+  campaigns, messages and templates (list, get, create, update; versions: list, restore), message report,
+  overall report, send
   history analysis, best time to send, subscribers (search, get with timeline, upsert, tag, unsubscribe),
   tags, segments (list, create, preview), automations (list, trigger), generate template HTML, send test.
   **Scheduling and sending from MCP are off by default** (Settings → AI); when on, they require
@@ -452,7 +530,7 @@ results; destructive actions confirmed; keyboard reachable, WCAG AA contrast; re
 | Auth | sign in (password, passkey, SSO buttons) · 2FA challenge · forgot/reset password · accept invitation · forced second-factor setup |
 | Dashboard | overview |
 | Audience | subscribers (list, detail with timeline, create/edit) · segments (list, builder) · tags · custom fields · suppression · imports |
-| Campaigns | campaigns (list, detail) · messages (list, compose: content → audience → A/B → schedule → review; report) |
+| Campaigns | campaigns (list, detail) · messages (list, compose: content → audience → A/B → schedule → review, with version history; report) |
 | Content | templates (gallery, studio) · saved blocks · media · brand kit |
 | Automations | list · builder · run history |
 | Reports | overview · campaigns · audience · engagement · best time · scheduled reports · exports |
@@ -481,7 +559,9 @@ Static, no build step on Netlify (publish `docs/` as today). English. Visual dir
   `newsletter:seed-data` and regenerates screenshots (light and dark, WebP) and short recordings
   (WebM + MP4, with a poster, lazy-loaded, pause control, disabled under `prefers-reduced-motion`).
   Nothing on the site is a mock-up of a screen that does not exist.
-- README rewritten around the same screenshots; CHANGELOG entry for 3.0.0; upgrade guide.
+- README rewritten around the same screenshots; CHANGELOG entry for 3.0.0; upgrade guide (what the
+  automatic upgrade does, the time-zone conversion and its one ambiguous hour, second-factor changes,
+  the queue switch).
 
 ---
 
@@ -514,11 +594,13 @@ Each milestone ends with: tests green, Pint clean, build passing, the six langua
 - [ ] Fortify: password, reset, TOTP, passkeys; account pages; `newsletter:make-user`; invitations; suspension
 - [ ] Roles and permissions + role data migration; users and roles pages; policies rewritten
 - [ ] 2FA data migration (verify Filament/Fortify formats first); forced second-factor setup
-- [ ] i18n on the React side + missing-key test; `APP_TIMEZONE`, user and organisation zones
+- [ ] Preflight migration; **time-zone conversion to UTC** with its test matrix (SQLite, PostgreSQL, MySQL with the server in UTC and in Europe/Rome, both DST changes, a scheduled message firing at the same instant)
+- [ ] Organisation and user zones, `schedule_timezone`, dates formatted in the viewer's zone
+- [ ] i18n on the React side + missing-key test
 - [ ] `settings` table; audit log (store, access subscriber, page)
 - [ ] Updates page ported; CI workflow
-- [ ] `UpgradeFrom23Test` with the 2.3.1 fixture
-- *Accept:* a 2.3.1 database upgraded by `migrate` alone signs in with the same password and the same authenticator app, with the same permissions.
+- [ ] `UpgradeFrom23Test` with the 2.3.1 fixture, including the golden render of existing templates and messages
+- *Accept:* a 2.3.1 database upgraded by `migrate` alone signs in with the same password and the same authenticator app, with the same permissions; every stored instant is unchanged; every existing template and message renders byte for byte as before.
 
 **M2 — Single sign-on**
 - [ ] OIDC client (discovery, PKCE, nonce, JWKS validation), providers page, presets, provisioning rules, SSO-only mode
@@ -527,13 +609,14 @@ Each milestone ends with: tests green, Pint clean, build passing, the six langua
 **M3 — Audience and sending**
 - [ ] Subscribers, tags, custom fields, segments, suppression; consent and subscription history + backfills
 - [ ] Campaigns and messages (compose flow, simple editor, sender identities, checklist, test send, schedule with zone, pause/cancel)
-- [ ] Pipeline on the default queue + queue data migration; mailer selection; provider webhooks; tracking v2
+- [ ] Draft versions (`content_versions`, history panel, diff, restore, duplicate) + version 1 for existing drafts
+- [ ] Pipeline on the default queue, legacy-queue setting and probe for upgraded installations; mailer selection; provider webhooks; tracking v2
 - [ ] Public pages, preference centre, localisation
 - *Accept:* a seeded campaign goes from draft to sent on the `database` queue with one worker; opens, clicks, unsubscribes and bounces land in the right places; numbers equal 2.3's for the same data.
 
 **M4 — Editors**
 - [ ] Block-editor spike and decision; block editor; brand kit; saved blocks; media library
-- [ ] Template studio; versions; starter templates
+- [ ] Template studio; template versions (same mechanism) + version 1 for existing templates; starter templates
 - *Accept:* a block-built email renders correctly in the sandbox at desktop and mobile widths and passes the pre-send checklist.
 
 **M5 — Import, export, GDPR**
@@ -561,10 +644,9 @@ Each milestone ends with: tests green, Pint clean, build passing, the six langua
 - [ ] `3.0.0-beta.1` tag; upgrade rehearsal on a copy of a real 2.3 installation (updater end to end, then rollback)
 - [ ] Remove this file; merge; tag `3.0.0`
 
-**Recommended before 3.0.0 (separate small pull request to `main`): release 2.4.0** with one change to the
-updater — a major version is never installed by the nightly run; it waits for an Administrator's
-confirmation on the Updates page, which shows the upgrade notes and the preflight result. Installations
-that jump straight from 2.3 to 3.0 are still covered by constraint 1.
+**No intermediate 2.4 release** (owner's decision): 2.3 installations with automatic updates receive 3.0.0
+the night it is tagged. That is why M9 does not tag until the rehearsal has passed on SQLite, MySQL and
+PostgreSQL copies, with the 2.3 updater doing the upgrade end to end, and constraint 1 holds in full.
 
 ---
 
@@ -572,16 +654,21 @@ that jump straight from 2.3 to 3.0 are still covered by constraint 1.
 
 | # | Question | Default taken | Owner's answer |
 | :-- | :--- | :--- | :--- |
-| 1 | Convert stored timestamps from Europe/Rome to UTC, or freeze the storage zone? | Freeze (7.5): no mass rewrite, no DST ambiguity | |
+| 1 | Convert stored timestamps from Europe/Rome to UTC, or freeze the storage zone? | Freeze | **Store UTC, convert existing data, show each user their own zone** (3 Dec 2026) |
 | 2 | Users who used Filament's email codes as second factor | Must add TOTP or a passkey at next sign-in | |
-| 3 | "Professional editor for templates" = the template studio of 7.8 (code + preview + versions), next to the block editor? | Yes | |
+| 3 | "Professional editor for templates" = the template studio of 7.8 (code + preview + versions), next to the block editor? | Yes | **Yes** (3 Dec 2026) |
 | 4 | Website language | English only | |
 | 5 | Legacy unversioned API routes | Kept as deprecated aliases for 3.x | |
 | 6 | PDF engine | Dompdf (no Chromium on the server) | |
 | 7 | Country-level geography in reports | Off by default, optional local GeoIP database | |
 | 8 | New base folders under `app/` and the dependency list of section 4 | As written | |
 | 9 | Rewriting the Filament-coupled tests listed in section 10 | As written | |
-| 10 | Release 2.4.0 with "major updates need confirmation" first | Recommended | |
+| 10 | Release 2.4.0 with "major updates need confirmation" first | Recommended | **No** — straight to 3.0, provided existing data and templates are migrated (3 Dec 2026) |
 
-*Log:* 2026-12-03 — plan written; stack, feature scope and delivery confirmed by the owner; data
-migration and import/export added at the owner's request.
+*Log*
+- 2026-12-03 — plan written; stack, feature scope and delivery confirmed by the owner; data migration and
+  import/export added at the owner's request.
+- 2026-12-03 — answers to questions 1, 3 and 10. UTC storage with a conversion migration replaces the
+  frozen zone; the 2.4.0 bridge release is dropped in favour of a fail-closed upgrade; draft versioning of
+  campaign messages added (7.7); upgraded installations keep the legacy queue until a probe proves the
+  default one is consumed (found while reading `start-worker.sh`).
