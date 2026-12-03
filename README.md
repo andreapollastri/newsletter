@@ -1,6 +1,6 @@
 # Newsletter System
 
-**Version 3 (in development on the `v3` branch)** — [Changelog](CHANGELOG.md) · [Website & docs](https://newsletter.web.ap.it/)
+**Version 3** — [Changelog](CHANGELOG.md) · [Website & docs](https://newsletter.web.ap.it/)
 
 A complete, self-hosted newsletter system for Laravel. Segments and custom fields, a block editor and a template studio, automations, A/B tests, reports you can download and share, a privacy toolkit made for the GDPR — from a fast interface in six languages, with roles, passkeys and single sign-on. It sends through any Laravel mail driver on the standard queue, and comes with a REST API and an MCP server for AI clients.
 

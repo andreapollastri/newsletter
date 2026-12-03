@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [3.0.0] - Unreleased
+## [3.0.1] - 2026-12-03
+
+### Fixed
+
+- **Version 3 could not be installed by the updater.** `3.0.0` was tagged while the `VERSION` file still said `3.0.0-dev`, and the updater installs a release only when the two agree: every installation refused it (*The VERSION file of 3.0.0 does not say 3.0.0; nothing was changed*) and stayed as it was. 3.0.1 is the first release of version 3 that installs. A test now fails when `VERSION` and the newest entry of this file disagree.
+
+---
+
+## [3.0.0] - 2026-12-03
 
 Version 3 is a new application on the same data. The admin panel built with Filament is replaced by an interface written with Inertia, React and shadcn/ui; a 2.3 installation upgrades in place, by itself. See [UPGRADING.md](UPGRADING.md).
 

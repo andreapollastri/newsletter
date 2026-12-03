@@ -14,13 +14,13 @@ php artisan newsletter:upgrade --check
 
 ## How it happens
 
-An installation with automatic updates on the *Stable* channel upgrades **by itself** on the night after 3.0.0 is released: the updater of 2.3 backs up the database, installs the new build, runs `composer install`, builds the assets and migrates. If any step fails it restores the backup and the previous build, and tells the Administrators.
+An installation with automatic updates on the *Stable* channel upgrades **by itself** the night after the release (3.0.1 is the first one that installs: 3.0.0 was tagged with a `VERSION` file the updater refuses): the updater of 2.3 backs up the database, installs the new build, runs `composer install`, builds the assets and migrates. If any step fails it restores the backup and the previous build, and tells the Administrators.
 
 By hand, it is the usual sequence:
 
 ```bash
 php artisan down
-git fetch --tags && git checkout 3.0.0
+git fetch --tags && git checkout 3.0.1
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
