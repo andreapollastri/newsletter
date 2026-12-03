@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AutomationController;
 use App\Http\Controllers\Api\CampaignController;
 use App\Http\Controllers\Api\FieldController;
 use App\Http\Controllers\Api\MessageActionController;
@@ -55,6 +56,10 @@ Route::middleware(['auth:sanctum', 'abilities:api', 'throttle:api'])->prefix('v1
     Route::get('/segments/fields', [SegmentController::class, 'catalogue'])->name('segments.fields');
     Route::post('/segments/preview', [SegmentController::class, 'preview'])->name('segments.preview');
     Route::apiResource('segments', SegmentController::class);
+
+    Route::post('/automations/{automation}/activate', [AutomationController::class, 'activate'])->name('automations.activate');
+    Route::post('/automations/{automation}/pause', [AutomationController::class, 'pause'])->name('automations.pause');
+    Route::apiResource('automations', AutomationController::class);
 
     Route::get('/suppression', [SuppressionController::class, 'index'])->name('suppression.index');
     Route::post('/suppression', [SuppressionController::class, 'store'])->name('suppression.store');

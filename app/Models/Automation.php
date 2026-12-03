@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\MessageStatus;
+use App\Support\NewsletterHtml;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -67,6 +69,56 @@ class Automation extends Model
     public function messageIds(): array
     {
         return array_values(array_filter(array_column(array_filter($this->steps ?? [], fn (array $step): bool => $step['type'] === 'send'), 'message_id')));
+    }
+
+    /**
+     * Why it cannot be switched on yet, or null when it can: every email must exist, still be a
+     * draft, and have a subject and content.
+     */
+    public function problemBeforeActivation(): ?string
+    {
+        foreach ($this->messageIds() as $messageId) {
+            $message = Message::query()->with('template')->find($messageId);
+
+            if ($message === null || $message->status !== MessageStatus::Draft) {
+                return __('One of the emails no longer exists or has been sent on its own: choose another one.');
+            }
+
+            if (trim($message->subject) === '' || trim(strip_tags(NewsletterHtml::compose($message))) === '') {
+                return __('The email ":subject" has no subject or no content yet.', ['subject' => $message->subject]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A message is "automated" while a step of any automation sends it: it stays a draft that
+     * cannot be sent to a whole audience, or deleted, by mistake. Call it after automations change.
+     */
+    public static function markMessages(): void
+    {
+        $used = self::query()->get()->flatMap(fn (Automation $automation): array => $automation->messageIds())->unique()->values()->all();
+
+        Message::query()->where('is_automated', true)->whereNotIn('id', $used)->update(['is_automated' => false]);
+        Message::query()->where('is_automated', false)->whereIn('id', $used)->update(['is_automated' => true]);
+    }
+
+    /**
+     * How many people entered, are inside, finished and left before the end.
+     *
+     * @return array{entered: int, inside: int, finished: int, left: int}
+     */
+    public function people(): array
+    {
+        $counts = $this->runs()->selectRaw('status, count(*) as people')->groupBy('status')->pluck('people', 'status');
+
+        return [
+            'entered' => (int) $counts->sum(),
+            'inside' => (int) ($counts[AutomationRun::RUNNING] ?? 0),
+            'finished' => (int) ($counts[AutomationRun::DONE] ?? 0),
+            'left' => (int) ($counts[AutomationRun::EXITED] ?? 0),
+        ];
     }
 
     public function getActivitylogOptions(): LogOptions

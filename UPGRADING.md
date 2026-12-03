@@ -48,7 +48,7 @@ Administrators find a summary under **Settings → What changed in version 3**.
 
 - **The interface is new** and lives at the same address. Pages have new addresses: bookmarks to single pages of the old panel may need to be saved again.
 - **Opens and clicks are counted differently.** `opens_count` and `clicks_count` on a send are now totals (every open, every click); the reports show *people who opened* and *people who clicked* next to them, and tell machine opens apart. Numbers of old messages stay as they were recorded.
-- **REST API.** The addresses of version 2 (`/api/tags`, `/api/subscribers`…) answer as before, with a `Deprecation: true` header. New things are under `/api/v1` only. Errors under `/api/v1` are problem details (`application/problem+json`).
+- **REST API.** The addresses of version 2 (`/api/tags`, `/api/subscribers`…) answer as before, with a `Deprecation: true` header. New things are under `/api/v1` only. Errors under `/api/v1` are problem details (`application/problem+json`). When writing a message, `status` is accepted only as `draft` or `ready` — what the documentation always said; other values used to be stored as they came.
 - **Exports ask for the password again**, and are written to the audit log.
 - **Pictures** uploaded with version 2 are in **Content → Media**.
 - **Environment.** Nothing must change. New, optional: `NEWSLETTER_MAILER`, `NEWSLETTER_API_RATE_LIMIT`, the webhook secrets (`NEWSLETTER_RESEND_WEBHOOK_SECRET`, `NEWSLETTER_POSTMARK_WEBHOOK_TOKEN`, `NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY`, `NEWSLETTER_SES_TOPIC_ARN`) and `SSO_OIDC_*` for a single sign-on provider set from the environment.

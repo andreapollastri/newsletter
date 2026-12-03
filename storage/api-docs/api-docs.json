@@ -12,6 +12,219 @@
         }
     ],
     "paths": {
+        "/api/v1/automations": {
+            "get": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "List automations",
+                "operationId": "automationsIndex",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Create an automation (as a draft)",
+                "operationId": "automationsStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "trigger",
+                                    "steps"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "trigger": {
+                                        "type": "string",
+                                        "enum": [
+                                            "subscribed",
+                                            "tag_added"
+                                        ]
+                                    },
+                                    "trigger_tag_id": {
+                                        "description": "Required when trigger is tag_added.",
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "nullable": true
+                                    },
+                                    "steps": {
+                                        "description": "{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id}",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                }
+            }
+        },
+        "/api/v1/automations/{automation}": {
+            "get": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "An automation, with how many people are in it",
+                "operationId": "automationsShow",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not found"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Change an automation that is not on",
+                "operationId": "automationsUpdate",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "409": {
+                        "description": "The automation is on: pause it first"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Delete an automation that is not on",
+                "operationId": "automationsDestroy",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "409": {
+                        "description": "The automation is on: pause it first"
+                    }
+                }
+            }
+        },
+        "/api/v1/automations/{automation}/activate": {
+            "post": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Switch an automation on",
+                "operationId": "automationsActivate",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "On"
+                    },
+                    "409": {
+                        "description": "One of its emails cannot go out yet"
+                    }
+                }
+            }
+        },
+        "/api/v1/automations/{automation}/pause": {
+            "post": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Pause an automation: nobody enters, nobody moves on",
+                "operationId": "automationsPause",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paused"
+                    }
+                }
+            }
+        },
         "/api/campaigns": {
             "get": {
                 "tags": [
@@ -680,6 +893,39 @@
                                             "ready"
                                         ]
                                     },
+                                    "blocks": {
+                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        },
+                                        "nullable": true
+                                    },
+                                    "preheader": {
+                                        "description": "v1",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "text_content": {
+                                        "description": "v1. Plain-text part; written from the HTML when empty.",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "segment_id": {
+                                        "description": "v1",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "sender_identity_id": {
+                                        "description": "v1. A verified sender.",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "ab_test": {
+                                        "description": "v1. {enabled, variants: [{subject}], sample_percent, metric: opens|clicks, hours, automatic}",
+                                        "type": "object",
+                                        "nullable": true
+                                    },
                                     "scheduled_at": {
                                         "type": "string",
                                         "format": "date-time",
@@ -812,6 +1058,39 @@
                                             "draft",
                                             "ready"
                                         ]
+                                    },
+                                    "blocks": {
+                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        },
+                                        "nullable": true
+                                    },
+                                    "preheader": {
+                                        "description": "v1",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "text_content": {
+                                        "description": "v1. Plain-text part; written from the HTML when empty.",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "segment_id": {
+                                        "description": "v1",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "sender_identity_id": {
+                                        "description": "v1. A verified sender.",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "ab_test": {
+                                        "description": "v1. {enabled, variants: [{subject}], sample_percent, metric: opens|clicks, hours, automatic}",
+                                        "type": "object",
+                                        "nullable": true
                                     },
                                     "scheduled_at": {
                                         "type": "string",
@@ -2321,6 +2600,10 @@
         {
             "name": "Templates",
             "description": "Email HTML templates"
+        },
+        {
+            "name": "Automations",
+            "description": "Sequences of emails, waits and tags (v1)"
         },
         {
             "name": "Campaigns",

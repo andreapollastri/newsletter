@@ -12,6 +12,7 @@ use App\Models\MessageSend;
 use App\Models\Segment;
 use App\Models\Subscriber;
 use App\Models\Tag;
+use App\Models\Template;
 use App\Models\User;
 use App\Services\SubscriberPrivacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -190,5 +191,67 @@ class ApiV1Test extends TestCase
 
         Sanctum::actingAs(User::factory()->editor()->create(), ['api']);
         $this->getJson('/api/v1/reports/overview')->assertForbidden();
+    }
+
+    public function test_a_message_takes_what_version_3_added_and_blocks_become_its_html(): void
+    {
+        $campaign = Campaign::factory()->create();
+        $template = Template::factory()->create();
+        $segment = Segment::query()->create(['name' => 'Everybody', 'rules' => ['match' => 'all', 'rules' => []]]);
+        $base = ['template_id' => $template->id, 'subject' => 'News', 'status' => 'draft'];
+
+        $created = $this->postJson("/api/v1/campaigns/{$campaign->id}/messages", $base + [
+            'blocks' => [['type' => 'heading', 'text' => 'Hello'], ['type' => 'button', 'label' => 'Go', 'href' => 'https://example.com']],
+            'preheader' => 'In short',
+            'segment_id' => $segment->id,
+            'ab_test' => ['enabled' => true, 'variants' => [['subject' => 'Other news']], 'sample_percent' => 25, 'hours' => 6],
+        ])->assertCreated();
+
+        $this->assertStringContainsString('Hello</h2>', $created->json('data.html_content'));
+        $this->assertSame(['In short', $segment->id, 25, 'B', false], [$created->json('data.preheader'), $created->json('data.segment_id'), $created->json('data.ab_test.sample_percent'), $created->json('data.ab_test.variants.0.key'), $created->json('data.is_automated')]);
+        $this->assertCount(2, $created->json('data.blocks'));
+        $address = "/api/v1/campaigns/{$campaign->id}/messages/{$created->json('data.id')}";
+
+        $this->putJson($address, ['html_content' => '<p>As text</p>', 'ab_test' => null])->assertOk()->assertJsonPath('data.blocks', null)->assertJsonPath('data.ab_test', null)->assertJsonPath('data.html_content', '<p>As text</p>');
+        $this->putJson($address, ['blocks' => [['type' => 'button', 'label' => 'Go', 'href' => 'javascript:x']]])->assertStatus(422);
+        $this->putJson($address, ['status' => 'sent'])->assertStatus(422)->assertJsonValidationErrors('status');
+        $this->postJson("/api/v1/campaigns/{$campaign->id}/messages", $base)->assertStatus(422)->assertJsonValidationErrors('html_content');
+
+        // What version 2 sent still works, at both addresses.
+        $this->postJson("/api/campaigns/{$campaign->id}/messages", $base + ['html_content' => '<p>Old client</p>'])->assertCreated()->assertJsonPath('data.blocks', null);
+    }
+
+    public function test_automations_are_written_switched_on_and_protected_while_they_run(): void
+    {
+        $message = Message::factory()->withTemplate()->create(['subject' => 'Welcome']);
+        $payload = ['name' => 'Welcome', 'trigger' => 'subscribed', 'steps' => [['type' => 'send', 'message_id' => $message->id], ['type' => 'wait', 'amount' => 2, 'unit' => 'days'], ['type' => 'tag', 'tag_id' => Tag::factory()->create()->id]]];
+
+        $this->postJson('/api/v1/automations', ['steps' => [['type' => 'wait', 'amount' => 1]]] + $payload)->assertStatus(422)->assertJsonValidationErrors('steps');
+        $id = $this->postJson('/api/v1/automations', $payload)->assertCreated()->assertJsonPath('data.status', 'draft')->assertJsonPath('data.people.entered', 0)->json('data.id');
+        $this->assertTrue($message->refresh()->is_automated);
+        $this->putJson("/api/v1/campaigns/{$message->campaign_id}/messages/{$message->id}", ['status' => 'ready'])->assertStatus(422);
+
+        Message::query()->whereKey($message->id)->update(['subject' => ' ']);
+        $this->postJson("/api/v1/automations/{$id}/activate")->assertStatus(409);
+        Message::query()->whereKey($message->id)->update(['subject' => 'Welcome']);
+        $this->postJson("/api/v1/automations/{$id}/activate")->assertOk()->assertJsonPath('data.status', 'active');
+
+        Subscriber::factory()->confirmed()->create(['confirmed_at' => now()]);
+        Queue::fake([SendNewsletterEmail::class]);
+        $this->artisan('newsletter:run-automations');
+        $this->getJson("/api/v1/automations/{$id}")->assertOk()->assertJsonPath('data.people', ['entered' => 1, 'inside' => 1, 'finished' => 0, 'left' => 0]);
+
+        $this->putJson("/api/v1/automations/{$id}", ['name' => 'Renamed'] + $payload)->assertStatus(409);
+        $this->deleteJson("/api/v1/automations/{$id}")->assertStatus(409);
+        $this->postJson("/api/v1/automations/{$id}/pause")->assertOk()->assertJsonPath('data.status', 'paused');
+        $this->putJson("/api/v1/automations/{$id}", ['name' => 'Renamed'] + $payload)->assertOk()->assertJsonPath('data.name', 'Renamed');
+        $this->getJson('/api/v1/automations')->assertOk()->assertJsonCount(1, 'data');
+        $this->deleteJson("/api/v1/automations/{$id}")->assertNoContent();
+        $this->assertFalse($message->refresh()->is_automated);
+        $this->getJson('/api/automations')->assertNotFound();
+
+        Sanctum::actingAs(User::factory()->editor()->create(), ['api']);
+        $this->getJson('/api/v1/automations')->assertForbidden();
+        $this->postJson('/api/v1/automations', $payload)->assertForbidden();
     }
 }

@@ -21,6 +21,7 @@ use OpenApi\Attributes as OA;
         new OA\Tag(name: 'Tags', description: 'Subscriber tags'),
         new OA\Tag(name: 'Subscribers', description: 'Newsletter subscribers'),
         new OA\Tag(name: 'Templates', description: 'Email HTML templates'),
+        new OA\Tag(name: 'Automations', description: 'Sequences of emails, waits and tags (v1)'),
         new OA\Tag(name: 'Campaigns', description: 'Newsletter campaigns'),
         new OA\Tag(name: 'Messages', description: 'Messages within a campaign'),
         new OA\Tag(name: 'Fields', description: 'Custom fields of subscribers'),

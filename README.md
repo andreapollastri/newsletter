@@ -636,13 +636,14 @@ Endpoints live under **`/api/v1`** and need a Bearer token with the `api` abilit
 | Segments | `GET, POST /segments` · `GET, PUT, DELETE /segments/{segment}` · `GET /segments/fields` (what rules can be about) · `POST /segments/preview` (count for rules not saved yet) |
 | Templates | `GET, POST /templates` · `GET, PUT, DELETE /templates/{template}` |
 | Campaigns | `GET, POST /campaigns` · `GET, PUT, DELETE /campaigns/{campaign}` |
-| Messages | `GET, POST /campaigns/{campaign}/messages` · `GET, PUT, DELETE …/messages/{message}` |
+| Messages | `GET, POST /campaigns/{campaign}/messages` · `GET, PUT, DELETE …/messages/{message}` — with `preheader`, `text_content`, `segment_id`, `sender_identity_id`, `ab_test` and `blocks` (the server draws `html_content` from them) |
 | Message actions | `GET …/messages/{message}/checklist` · `GET …/report` · `GET …/versions` · `POST …/versions/{number}/restore` · `POST …/pause` · `POST …/resume` |
+| Automations | `GET, POST /automations` · `GET, PUT, DELETE /automations/{automation}` · `POST …/activate` · `POST …/pause` |
 | Reports | `GET /reports/overview` · `GET /reports/newsletter` |
 
 The addresses of version 2 without `/v1` (`/api/tags`, `/api/subscribers`…) keep answering exactly as before, with a `Deprecation: true` header: move to `/api/v1` when you can.
 
-Not in the API yet: automations, A/B tests, blocks, imports, sending a message (a message set to `ready` with a schedule is sent by the scheduler).
+A message's `status` can be `draft` or `ready`: a ready message with a schedule is sent by the scheduler. Not in the API yet: sending a message at once, choosing the winner of an A/B test, imports, the brand kit and the media library.
 
 ### OpenAPI Documentation
 

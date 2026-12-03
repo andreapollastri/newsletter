@@ -10,7 +10,6 @@ use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\Tag;
 use App\Services\AutomationRunner;
-use App\Support\NewsletterHtml;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -122,16 +121,8 @@ class AutomationController extends Controller
     {
         abort_unless($request->user()->can('automations.activate'), 403);
 
-        foreach ($automation->messageIds() as $messageId) {
-            $message = Message::query()->with('template')->find($messageId);
-
-            if ($message === null || $message->status !== MessageStatus::Draft) {
-                return back()->with('error', __('One of the emails no longer exists or has been sent on its own: choose another one.'));
-            }
-
-            if (trim($message->subject) === '' || trim(strip_tags(NewsletterHtml::compose($message))) === '') {
-                return back()->with('error', __('The email ":subject" has no subject or no content yet.', ['subject' => $message->subject]));
-            }
+        if (($problem = $automation->problemBeforeActivation()) !== null) {
+            return back()->with('error', $problem);
         }
 
         $automation->update(['status' => Automation::ACTIVE, 'activated_at' => now()]);
@@ -151,16 +142,9 @@ class AutomationController extends Controller
         return back()->with('success', __('The automation is paused. People inside stay where they are until you switch it on again.'));
     }
 
-    /**
-     * A message is "automated" while a step of any automation sends it: it stays a draft that
-     * cannot be sent to a whole audience, or deleted, by mistake.
-     */
     public static function markMessages(): void
     {
-        $used = Automation::query()->get()->flatMap(fn (Automation $automation): array => $automation->messageIds())->unique()->values()->all();
-
-        Message::query()->where('is_automated', true)->whereNotIn('id', $used)->update(['is_automated' => false]);
-        Message::query()->where('is_automated', false)->whereIn('id', $used)->update(['is_automated' => true]);
+        Automation::markMessages();
     }
 
     /**

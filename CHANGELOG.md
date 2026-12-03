@@ -28,7 +28,7 @@ Version 3 is a new application on the same data. The admin panel built with Fila
 - **Delivery events** from provider webhooks: Resend, Postmark, Mailgun, Amazon SES.
 - **Reports** — an overview and a report per message, as PDF, Excel, CSV and JSON; share links; reports by email on a schedule.
 - **Privacy** — proof of consent, a suppression list kept as keyed hashes, download and erasure of a person's data, tracking modes (full, without request details, off), per-person do-not-track, retention rules.
-- **REST API v1** under `/api/v1`: custom fields, segments, suppression list, personal data and erasure, message checklist, report, versions, pause and resume, overview report; problem-details errors; per-token rate limit.
+- **REST API v1** under `/api/v1`: custom fields, segments, automations, suppression list, personal data and erasure; messages with blocks, preheader, segment, sender and A/B test, their checklist, report, versions, pause and resume; overview report; problem-details errors; per-token rate limit.
 - **MCP** — `overview-report`, `message-report` and `segments` tools.
 - **Demo data** — `newsletter:seed-data` also builds a welcome series with people at every step.
 
@@ -36,7 +36,7 @@ Version 3 is a new application on the same data. The admin panel built with Fila
 
 - **Dates are stored in UTC** and shown in the organisation's or each person's time zone. Existing dates are converted by the upgrade.
 - **Opens and clicks** — `opens_count` and `clicks_count` are totals; reports show people next to events and tell machine opens apart.
-- **The 2.x API addresses** (`/api/...` without `/v1`) keep working and answer with a `Deprecation` header.
+- **The 2.x API addresses** (`/api/...` without `/v1`) keep working and answer with a `Deprecation` header. A message's `status` is accepted only as `draft` or `ready`, as the documentation always said.
 - **Requirements** — PHP 8.4 or newer; Laravel 13.
 
 ### Removed

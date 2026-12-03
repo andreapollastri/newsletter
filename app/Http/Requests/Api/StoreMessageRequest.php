@@ -25,8 +25,15 @@ class StoreMessageRequest extends FormRequest
         return [
             'template_id' => ['required', 'uuid', 'exists:templates,id'],
             'subject' => ['required', 'string', 'max:255'],
-            'html_content' => ['required', 'string'],
-            'status' => ['required', Rule::enum(MessageStatus::class)],
+            'html_content' => ['required_without:blocks', 'nullable', 'string'],
+            'status' => ['required', Rule::in([MessageStatus::Draft->value, MessageStatus::Ready->value])],
+            // What version 3 added. `blocks` are drawn into `html_content` by the server.
+            'blocks' => ['sometimes', 'nullable', 'array'],
+            'preheader' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'text_content' => ['sometimes', 'nullable', 'string', 'max:200000'],
+            'segment_id' => ['sometimes', 'nullable', 'integer', 'exists:segments,id'],
+            'sender_identity_id' => ['sometimes', 'nullable', 'integer', Rule::exists('sender_identities', 'id')->whereNotNull('verified_at')],
+            'ab_test' => ['sometimes', 'nullable', 'array'],
             'scheduled_at' => ['nullable', 'date'],
             'tag_ids' => ['sometimes', 'array'],
             'tag_ids.*' => ['uuid', 'exists:tags,id'],
