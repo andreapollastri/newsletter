@@ -1,0 +1,78 @@
+<?php
+
+/**
+ * The clips of the site: short scenes played over the real screenshots of docs/img/shots/ (assets/site.js).
+ *
+ * A shot: img (the screenshot), cam [scale, focus x, focus y] (the camera: 1 shows the whole width, the focus is
+ * a fraction of the picture that the stage centres on), cur [x, y] (where the cursor goes, fractions of the
+ * picture, or null), click (the cursor clicks), cap (the caption), ms (how long it lasts).
+ *
+ * The positions come from boxes.json, which shots.mjs writes when it takes the screenshots: when a screen moves,
+ * take the shots again and check the clips that use it.
+ */
+
+return [
+    'write' => [
+        'title' => 'Write in blocks',
+        'sub' => 'The blocks on the left, the email on the right',
+        'shots' => [
+            ['img' => 'composer-blocks', 'cam' => [1, .5, 0], 'cur' => [.3, .56], 'cap' => 'A message is a list of blocks, next to the email the server draws from them.', 'ms' => 2800],
+            ['img' => 'composer-blocks-heading', 'cam' => [1.5, .36, .42], 'cur' => [.31, .345], 'click' => true, 'cap' => 'Open a block to change it: a heading, with the reader’s name as a merge tag.', 'ms' => 2800],
+            ['img' => 'composer-blocks-menu', 'cam' => [1.5, .46, .4], 'cur' => [.45, .33], 'click' => true, 'cap' => 'Add block: heading, text, picture, button, two columns — or one you saved.', 'ms' => 2800],
+            ['img' => 'composer-blocks-button', 'cam' => [1.25, .56, .48], 'cur' => [.28, .425], 'cap' => 'A button and where it leads. The preview follows as you type.', 'ms' => 2800],
+            ['img' => 'composer-blocks-phone', 'cam' => [1.5, .76, .5], 'cur' => [.948, .178], 'click' => true, 'cap' => 'The same message at the width of a phone.', 'ms' => 2600],
+            ['img' => 'brand', 'cam' => [1, .5, 0], 'cur' => [.3, .34], 'cap' => 'Colours, font, corners and logo come from the brand kit: set once.', 'ms' => 2800],
+        ],
+    ],
+    'check' => [
+        'title' => 'Check and send',
+        'sub' => 'A checklist, the audience, what arrives',
+        'shots' => [
+            ['img' => 'composer', 'cam' => [1, .5, 0], 'cur' => [.4, .7], 'cap' => 'Or write it as plain rich text, inside one of your templates.', 'ms' => 2600],
+            ['img' => 'composer', 'cam' => [1.7, .84, .32], 'cur' => [.8, .3], 'cap' => 'Before sending: what would stop the message, and what is worth a look.', 'ms' => 3000],
+            ['img' => 'composer', 'cam' => [1.7, .84, .8], 'cur' => [.8, .7], 'cap' => 'Who receives it: tags, a segment, exclusions — counted as you choose.', 'ms' => 2800],
+            ['img' => 'email', 'cam' => [1, .5, 0], 'cur' => null, 'cap' => 'What arrives: your brand, the reader’s name, the footer every newsletter needs.', 'ms' => 3000],
+        ],
+    ],
+    'automate' => [
+        'title' => 'Automate the follow-up',
+        'sub' => 'Emails, waits and tags, on each person’s clock',
+        'shots' => [
+            ['img' => 'automation', 'cam' => [1, .5, 0], 'cur' => [.42, .47], 'cap' => 'A welcome series: it starts when somebody confirms their subscription.', 'ms' => 2800],
+            ['img' => 'automation', 'cam' => [1.6, .46, .66], 'cur' => [.33, .64], 'cap' => 'Each email is an ordinary message, with its own numbers.', 'ms' => 2800],
+            ['img' => 'automation', 'cam' => [1.6, .46, .86], 'cur' => [.45, .79], 'cap' => 'A wait of two days — and how many people are waiting right there.', 'ms' => 2800],
+            ['img' => 'automation', 'cam' => [1.8, .86, .32], 'cur' => [.9, .3], 'cap' => 'Entered, inside, finished, left: where everybody is.', 'ms' => 2800],
+        ],
+    ],
+    'read' => [
+        'title' => 'Read the numbers',
+        'sub' => 'Reports to download, share and schedule',
+        'shots' => [
+            ['img' => 'reports', 'cam' => [1, .5, 0], 'cur' => [.5, .45], 'cap' => 'The period against the one before: delivery, opens, clicks, bounces, unsubscribes.', 'ms' => 3000],
+            ['img' => 'reports', 'cam' => [1.6, .66, .2], 'cur' => [.71, .18], 'click' => true, 'cap' => 'Download it as PDF, Excel, CSV or JSON — or share a link that expires.', 'ms' => 2800],
+            ['img' => 'message-report', 'cam' => [1, .5, 0], 'cur' => [.45, .3], 'cap' => 'One message: who received it, who opened, who clicked.', 'ms' => 2800],
+            ['img' => 'message-report', 'cam' => [1.6, .42, .62], 'cur' => [.35, .58], 'cap' => 'From sent to clicked, step by step. Opens made by machines are counted apart.', 'ms' => 3000],
+        ],
+    ],
+    'audience' => [
+        'title' => 'Know your audience',
+        'sub' => 'Segments, fields, a timeline per person',
+        'shots' => [
+            ['img' => 'segment', 'cam' => [1, .5, 0], 'cur' => [.4, .5], 'cap' => 'A segment is a set of rules: tags, custom fields, what people did.', 'ms' => 2800],
+            ['img' => 'segment', 'cam' => [1.5, .68, .42], 'cur' => [.82, .32], 'cap' => 'The count follows the rules as you write them.', 'ms' => 2600],
+            ['img' => 'subscriber', 'cam' => [1, .5, 0], 'cur' => [.6, .3], 'cap' => 'Everything that happened between one person and your newsletter.', 'ms' => 2800],
+            ['img' => 'subscriber', 'cam' => [1.6, .7, .5], 'cur' => [.6, .5], 'cap' => 'Sent, opened, clicked, consent: newest first.', 'ms' => 2600],
+            ['img' => 'import', 'cam' => [1, .5, 0], 'cur' => [.5, .5], 'cap' => 'An import is tried first: what would be added, updated, left out — and why.', 'ms' => 3000],
+        ],
+    ],
+    'team' => [
+        'title' => 'Work as a team',
+        'sub' => 'Roles, an audit log, tokens for API and MCP',
+        'shots' => [
+            ['img' => 'roles', 'cam' => [1, .5, 0], 'cur' => [.5, .4], 'cap' => 'Four roles and your own, from a permission matrix.', 'ms' => 2600],
+            ['img' => 'audit', 'cam' => [1, .5, 0], 'cur' => [.5, .4], 'cap' => 'Who signed in, and who did what.', 'ms' => 2400],
+            ['img' => 'api-tokens', 'cam' => [1, .5, 0], 'cur' => [.5, .35], 'cap' => 'Tokens for the REST API, and for the MCP server your AI client talks to.', 'ms' => 2800],
+            ['img' => 'dashboard-dark', 'cam' => [1, .5, 0], 'cur' => null, 'cap' => 'Light or dark, in six languages.', 'ms' => 2400],
+        ],
+    ],
+];

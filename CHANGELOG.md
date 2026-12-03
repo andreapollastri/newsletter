@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Version 3 could not be installed by the updater.** `3.0.0` was tagged while the `VERSION` file still said `3.0.0-dev`, and the updater installs a release only when the two agree: every installation refused it (*The VERSION file of 3.0.0 does not say 3.0.0; nothing was changed*) and stayed as it was. 3.0.1 is the first release of version 3 that installs. A test now fails when `VERSION` and the newest entry of this file disagree.
 
+### Documentation
+
+- **The website is built again**, on the generator shared with Larapilot, Studio and Boogle (`tools/docs-site`): a home page with clips over the real screens and a recording of the block editor, and the docs as pages written from `README.md`, `UPGRADING.md` and this file (`php tools/docs-site/build.php`).
+
 ---
 
 ## [3.0.0] - 2026-12-03

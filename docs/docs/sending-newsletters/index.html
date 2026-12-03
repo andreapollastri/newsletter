@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sending — Newsletter</title>
+<meta name="description" content="Now or later, to whom, and what happens on the way.">
+<link rel="canonical" href="https://newsletter.web.ap.it/docs/sending-newsletters/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f9f8fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0b12" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Newsletter">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Sending">
+<meta property="og:description" content="Now or later, to whom, and what happens on the way.">
+<meta property="og:url" content="https://newsletter.web.ap.it/docs/sending-newsletters/">
+<meta property="og:image" content="https://newsletter.web.ap.it/og/sending-newsletters.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sending — Newsletter, a newsletter system you host yourself">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sending">
+<meta name="twitter:description" content="Now or later, to whom, and what happens on the way.">
+<meta name="twitter:image" content="https://newsletter.web.ap.it/og/sending-newsletters.png">
+<meta name="twitter:image:alt" content="Sending — Newsletter, a newsletter system you host yourself">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=c5d29df23d">
+<script>(function(){try{var t=localStorage.getItem('newsletter-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Sending","description":"Now or later, to whom, and what happens on the way.","url":"https://newsletter.web.ap.it/docs/sending-newsletters/","image":"https://newsletter.web.ap.it/og/sending-newsletters.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Sending","item":"https://newsletter.web.ap.it/docs/sending-newsletters/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.0.1</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/newsletter" aria-label="Newsletter on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/quick-start/">Quick start</a></li></ul>
+          <h5>Audience</h5>
+      <ul><li><a href="/docs/audience/">Audience</a></li></ul>
+          <h5>Content</h5>
+      <ul><li><a href="/docs/writing-messages/">Writing messages</a></li><li><a href="/docs/version-history/">Version history</a></li></ul>
+          <h5>Sending</h5>
+      <ul><li><a href="/docs/sending-newsletters/" aria-current="page">Sending</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/">Delivery events</a></li><li><a href="/docs/rate-limiting/">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
+          <h5>Reports</h5>
+      <ul><li><a href="/docs/reports/">Reports</a></li></ul>
+          <h5>People and security</h5>
+      <ul><li><a href="/docs/people-roles-permissions/">People and roles</a></li><li><a href="/docs/sign-in-security/">Sign-in and security</a></li><li><a href="/docs/single-sign-on/">Single sign-on</a></li></ul>
+          <h5>Privacy</h5>
+      <ul><li><a href="/docs/privacy-gdpr/">Privacy and GDPR</a></li></ul>
+          <h5>Developers</h5>
+      <ul><li><a href="/docs/rest-api/">REST API</a></li><li><a href="/docs/mcp-server/">MCP server</a></li><li><a href="/docs/public-routes/">Public routes</a></li></ul>
+          <h5>Run</h5>
+      <ul><li><a href="/docs/languages-time-zones/">Languages and time zones</a></li><li><a href="/docs/scheduled-tasks/">Scheduled tasks</a></li><li><a href="/docs/artisan-commands/">Artisan commands</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/troubleshooting/">Troubleshooting</a></li></ul>
+          <h5>Version 3</h5>
+      <ul><li><a href="/docs/upgrading/">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Sending</span></nav>
+    <header class="docs-head">
+      <h1>Sending</h1>
+      <p class="lead">Now or later, to whom, and what happens on the way.</p>    </header>
+    <article class="prose">
+<h2 id="immediate-sending">Immediate Sending<a class="anchor" href="#immediate-sending" aria-label="Link to this section">#</a></h2>
+<ol><li>Go to <strong>Campaigns &gt; Messages</strong></li><li>Create a new message or select an existing one</li><li>Set status to <strong>Ready</strong></li><li>Click <strong>Send Now</strong></li><li>Emails are queued and sent automatically via the queue worker</li></ol>
+<h2 id="scheduled-sending">Scheduled Sending<a class="anchor" href="#scheduled-sending" aria-label="Link to this section">#</a></h2>
+<ol><li>Create or edit a message</li><li>Set the <strong>Scheduled Date</strong> field</li><li>The system sends automatically at the scheduled time (requires cron — see <a href="/docs/scheduled-tasks/">Scheduled Tasks</a>)</li></ol>
+<p>If a due message matches no confirmed subscriber, it is moved back to <strong>Draft</strong> and every user gets a notification. Sending is idempotent: a subscriber never gets two send rows for the same message, even if sending is triggered twice.</p>
+<h2 id="audience">Audience<a class="anchor" href="#audience" aria-label="Link to this section">#</a></h2>
+<ul><li><strong>Segment</strong> — only the people matching a <a href="/docs/audience/#segments">segment</a> when the message leaves. Tags then include and exclude inside it.</li><li><strong>Tags</strong> — subscribers with <strong>any</strong> of the selected tags receive the message. No tags = all confirmed subscribers.</li><li><strong>Exclude tags</strong> — subscribers with <strong>at least one</strong> of these tags are removed, even if they match an include tag (e.g. <em>Customers</em>, but not <em>Partners</em>). A tag cannot be both included and excluded.</li><li><strong>Estimated recipients</strong> — live count of confirmed subscribers matching the current selection (Managers and Administrators).</li></ul>
+<h2 id="preview-and-test">Preview and Test<a class="anchor" href="#preview-and-test" aria-label="Link to this section">#</a></h2>
+<ul><li><strong>Preview</strong> (messages table, message view/edit pages, templates) renders the saved email inside its template in a sandboxed frame, personalised with your name.</li><li><strong>Send Test</strong> delivers the message to any address, without tracking, with a <code>[TEST]</code> subject prefix.</li></ul>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>newsletter.example.com/view/01a2…</span></div><a href="/img/shots/email.webp?v=5a342b8b2f" data-zoom aria-label="Open the full screenshot: The email as a recipient sees it"><img src="/img/shots/email.webp?v=5a342b8b2f" srcset="/img/shots/email-1080.webp?v=5a3475ca17 1080w, /img/shots/email.webp?v=5a342b8b2f 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="The email as a recipient sees it" loading="lazy" decoding="async"></a></div></figure>
+<h2 id="unsubscribe-headers">Unsubscribe Headers<a class="anchor" href="#unsubscribe-headers" aria-label="Link to this section">#</a></h2>
+<p>Every newsletter carries <code>List-Unsubscribe</code> and <code>List-Unsubscribe-Post: List-Unsubscribe=One-Click</code> (RFC 8058), so Gmail, Yahoo and Outlook can show their native unsubscribe button. Make sure your MTA DKIM-signs these headers.</p>
+<h2 id="link-tracking">Link Tracking<a class="anchor" href="#link-tracking" aria-label="Link to this section">#</a></h2>
+<p>When tracking is enabled, links are rewritten to <code>/track/click/{send}</code> with UTM parameters and a <strong>signature</strong> that binds the destination to the send, so the endpoint cannot be used as an open redirect. Links sent by earlier versions (unsigned) keep working as long as their send row exists. <code>mailto:</code>, <code>tel:</code> and <code>#anchor</code> links are left untouched.</p>
+<h2 id="before-it-goes-the-checklist">Before it goes: the checklist<a class="anchor" href="#before-it-goes-the-checklist" aria-label="Link to this section">#</a></h2>
+<p>The composer checks the message every time it is saved: subject and preheader, sender, audience, unsubscribe link, postal address, links that cannot work, pictures without alt text, merge tags that do not exist, size. <strong>Problems</strong> stop the sending; <strong>warnings</strong> are advice.</p>
+<h2 id="sender-identities">Sender identities<a class="anchor" href="#sender-identities" aria-label="Link to this section">#</a></h2>
+<p><strong>Administration → Senders</strong> adds other &quot;From&quot; names and addresses. An address can be used once somebody who reads that mailbox opens the link sent to it. Your mail provider must still allow the domain (SPF, DKIM).</p>
+<h2 id="pause-resume-stop">Pause, resume, stop<a class="anchor" href="#pause-resume-stop" aria-label="Link to this section">#</a></h2>
+<p>A message that is going out can be <strong>paused</strong> (nothing leaves until it is resumed) or <strong>stopped</strong> (what was not sent yet never is). Each recipient is sent the message at most once, also across retries and resumes.</p>
+<h2 id="a-b-test-of-the-subject">A/B test of the subject<a class="anchor" href="#a-b-test-of-the-subject" aria-label="Link to this section">#</a></h2>
+<p>Turn on <strong>A/B test</strong> in the composer and write up to three more subjects. A test group — 10 to 50% of the audience — is split evenly between the subjects; after the time you set (1 to 72 hours) the subject with the most opens (or clicks) goes to everybody else. You can also choose the winner yourself from the message&#039;s report, at any moment. When the test group would have fewer than ten people per subject the test is skipped, and the first subject goes to everybody.</p>    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/version-history/"><small>← Previous</small>Version history</a>      <a class="next" href="/docs/automations/"><small>Next →</small>Automations</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#immediate-sending">Immediate Sending</a></li><li class=""><a href="#scheduled-sending">Scheduled Sending</a></li><li class=""><a href="#audience">Audience</a></li><li class=""><a href="#preview-and-test">Preview and Test</a></li><li class=""><a href="#unsubscribe-headers">Unsubscribe Headers</a></li><li class=""><a href="#link-tracking">Link Tracking</a></li><li class=""><a href="#before-it-goes-the-checklist">Before it goes: the checklist</a></li><li class=""><a href="#sender-identities">Sender identities</a></li><li class=""><a href="#pause-resume-stop">Pause, resume, stop</a></li><li class=""><a href="#a-b-test-of-the-subject">A/B test of the subject</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/newsletter/edit/main/README.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span></a>
+        <p>Newsletters from your own server, to a list that stays yours.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/quick-start/">Quick start</a></li><li><a href="/docs/upgrading/">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/audience/">Audience</a></li><li><a href="/docs/writing-messages/">Writing</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/rest-api/">REST API</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/newsletter">GitHub</a></li><li><a href="https://github.com/andreapollastri/newsletter/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/newsletter/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/newsletter/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://studio.web.ap.it/">Studio</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — segments, blocks, automations, API…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=887101fcf1" defer></script>
+</body>
+</html>

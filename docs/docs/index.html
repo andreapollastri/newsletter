@@ -1,37 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Features — Newsletter documentation</title>
-<meta name="description" content="Area What you get Audience Subscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; a supp">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overview — Newsletter</title>
+<meta name="description" content="Everything Newsletter does, and where each part is explained.">
 <link rel="canonical" href="https://newsletter.web.ap.it/docs/">
-<meta property="og:title" content="Features — Newsletter documentation">
-<meta property="og:image" content="https://newsletter.web.ap.it/images/og-dashboard.jpg">
-<meta name="theme-color" content="#1d6fd8">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f9f8fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0b12" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Newsletter">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Overview">
+<meta property="og:description" content="Everything Newsletter does, and where each part is explained.">
+<meta property="og:url" content="https://newsletter.web.ap.it/docs/">
+<meta property="og:image" content="https://newsletter.web.ap.it/og/docs.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Overview — Newsletter, a newsletter system you host yourself">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Overview">
+<meta name="twitter:description" content="Everything Newsletter does, and where each part is explained.">
+<meta name="twitter:image" content="https://newsletter.web.ap.it/og/docs.png">
+<meta name="twitter:image:alt" content="Overview — Newsletter, a newsletter system you host yourself">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/site.css">
-</head>
-<body>
-<header class="bar"><div class="wrap bar-in">
-<a class="brand" href="../" aria-label="Newsletter, home"><svg viewBox="0 0 620 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><text x="0" y="62" textLength="620" lengthAdjust="spacingAndGlyphs" font-family="Space Grotesk, sans-serif" font-size="72" font-weight="700"><tspan fill="#121a24">NEWS</tspan><tspan fill="#1d6fd8">LETTER</tspan></text></svg></a>
-<nav aria-label="Site"><a href="../#tour">Tour</a><a href="../#inside">What is inside</a><a class="keep" href="index.html" aria-current="page">Docs</a><a class="gh keep" href="https://github.com/andreapollastri/newsletter">GitHub</a></nav>
-</div></header>
-<div class="wrap docs">
-<aside class="side">
-<button class="search" type="button"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
-<button class="side-toggle" type="button" aria-expanded="false">Menu: Features</button>
-<nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html" aria-current="page">Features</a></li><li><a href="requirements.html">Requirements</a></li><li><a href="installation.html">Installation</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="quick-start.html">Quick Start</a></li></ul><h2>Audience</h2><ul><li><a href="audience.html">Audience</a></li></ul><h2>Content</h2><ul><li><a href="writing-messages.html">Writing Messages</a></li><li><a href="version-history.html">Version History</a></li></ul><h2>Sending</h2><ul><li><a href="sending-newsletters.html">Sending Newsletters</a></li><li><a href="automations.html">Automations</a></li><li><a href="delivery-events.html">Delivery Events</a></li><li><a href="rate-limiting.html">Rate Limiting</a></li><li><a href="testing-tags.html">Testing Tags</a></li></ul><h2>Reports</h2><ul><li><a href="reports.html">Reports</a></li></ul><h2>People and security</h2><ul><li><a href="people-roles-permissions.html">People, Roles &amp; Permissions</a></li><li><a href="sign-in-security.html">Sign-in &amp; Security</a></li><li><a href="single-sign-on.html">Single Sign-On</a></li></ul><h2>Privacy</h2><ul><li><a href="privacy-gdpr.html">Privacy &amp; GDPR</a></li></ul><h2>Developers</h2><ul><li><a href="rest-api.html">REST API</a></li><li><a href="mcp-server-ai-integrations.html">MCP Server</a></li><li><a href="public-routes.html">Public Routes</a></li></ul><h2>Operations</h2><ul><li><a href="languages-time-zones.html">Languages &amp; Time Zones</a></li><li><a href="scheduled-tasks.html">Scheduled Tasks</a></li><li><a href="artisan-commands.html">Artisan Commands</a></li><li><a href="updates.html">Updates</a></li><li><a href="take-it-to-production-cipish.html">Take it to production</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul><h2>Version 3</h2><ul><li><a href="upgrading.html">Upgrading from 2.3 to 3.0</a></li><li><a href="changelog.html">Changelog</a></li></ul></nav>
-</aside>
-<main class="prose">
-<h1>Features</h1>
-<div class="table"><table><thead><tr><th>Area</th><th>What you get</th></tr></thead><tbody><tr><td><strong>Audience</strong></td><td>Subscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; a suppression list</td></tr><tr><td><strong>Import &amp; export</strong></td><td>A checked, step-by-step CSV import with a trial run and an undo; CSV exports; the whole set-up moved between installations as one file</td></tr><tr><td><strong>Writing</strong></td><td>A simple rich-text editor or a block editor with a live preview; a brand kit; saved blocks; a media library; preheader and plain-text part</td></tr><tr><td><strong>Templates</strong></td><td>A code editor with live preview and checks, six starter templates drawn with your brand kit, version history</td></tr><tr><td><strong>Version history</strong></td><td>Every saved state of a draft or a template: compare, name, restore</td></tr><tr><td><strong>Sending</strong></td><td>Laravel's scheduler and default queue, any Laravel mail driver, rate limits, a pre-send checklist, verified sender identities, pause, resume and stop</td></tr><tr><td><strong>A/B tests</strong></td><td>Up to four subjects on a test group; the best one goes to everybody else, by itself or when you say so</td></tr><tr><td><strong>Automations</strong></td><td>Sequences each person goes through on their own clock: emails, waits, tags — a welcome series, a follow-up</td></tr><tr><td><strong>Tracking</strong></td><td>Opens and clicks per send, machine opens told apart, bounces, complaints and deliveries from your provider's webhooks, unsubscribes with their reason</td></tr><tr><td><strong>Reports</strong></td><td>An overview and a report per message, on screen and as PDF, Excel, CSV or JSON; share links; reports by email on a schedule</td></tr><tr><td><strong>Privacy &amp; GDPR</strong></td><td>Double opt-in with proof of consent, a preference centre, tracking modes, retention rules, data export and erasure per person</td></tr><tr><td><strong>People</strong></td><td>Administrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; an audit log</td></tr><tr><td><strong>Sign-in</strong></td><td>Passwords, two-factor authentication (TOTP), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…)</td></tr><tr><td><strong>REST API</strong></td><td>Versioned (<code>/api/v1</code>), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit</td></tr><tr><td><strong>MCP server</strong></td><td>An endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages</td></tr><tr><td><strong>Languages &amp; time zones</strong></td><td>Italian, English, German, French, Spanish, Portuguese; dates stored in UTC and shown in each person's zone</td></tr><tr><td><strong>Operations</strong></td><td>Nightly self-update with backup and roll-back, demo data, optional IMAP bounce processing</td></tr></tbody></table></div>
-<nav class="pager" aria-label="Pages"><span></span><a href="requirements.html">Next: Requirements</a></nav>
-</main>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=c5d29df23d">
+<script>(function(){try{var t=localStorage.getItem('newsletter-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Overview","description":"Everything Newsletter does, and where each part is explained.","url":"https://newsletter.web.ap.it/docs/","image":"https://newsletter.web.ap.it/og/docs.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.0.1</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/newsletter" aria-label="Newsletter on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/" aria-current="page">Overview</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/quick-start/">Quick start</a></li></ul>
+          <h5>Audience</h5>
+      <ul><li><a href="/docs/audience/">Audience</a></li></ul>
+          <h5>Content</h5>
+      <ul><li><a href="/docs/writing-messages/">Writing messages</a></li><li><a href="/docs/version-history/">Version history</a></li></ul>
+          <h5>Sending</h5>
+      <ul><li><a href="/docs/sending-newsletters/">Sending</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/">Delivery events</a></li><li><a href="/docs/rate-limiting/">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
+          <h5>Reports</h5>
+      <ul><li><a href="/docs/reports/">Reports</a></li></ul>
+          <h5>People and security</h5>
+      <ul><li><a href="/docs/people-roles-permissions/">People and roles</a></li><li><a href="/docs/sign-in-security/">Sign-in and security</a></li><li><a href="/docs/single-sign-on/">Single sign-on</a></li></ul>
+          <h5>Privacy</h5>
+      <ul><li><a href="/docs/privacy-gdpr/">Privacy and GDPR</a></li></ul>
+          <h5>Developers</h5>
+      <ul><li><a href="/docs/rest-api/">REST API</a></li><li><a href="/docs/mcp-server/">MCP server</a></li><li><a href="/docs/public-routes/">Public routes</a></li></ul>
+          <h5>Run</h5>
+      <ul><li><a href="/docs/languages-time-zones/">Languages and time zones</a></li><li><a href="/docs/scheduled-tasks/">Scheduled tasks</a></li><li><a href="/docs/artisan-commands/">Artisan commands</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/troubleshooting/">Troubleshooting</a></li></ul>
+          <h5>Version 3</h5>
+      <ul><li><a href="/docs/upgrading/">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a></nav>
+    <header class="docs-head">
+      <h1>Overview</h1>
+      <p class="lead">Everything Newsletter does, and where each part is explained.</p>    </header>
+    <article class="prose">
+<div class="cards"><a class="card" href="/docs/installation/"><svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8"/></svg><strong class="card-title">Install it</strong><p>Clone, set up, build: a few minutes on a server with PHP 8.4.</p></a><a class="card" href="/docs/writing-messages/"><svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><strong class="card-title">Write a message</strong><p>Blocks or rich text, a brand kit, templates, merge tags.</p></a><a class="card" href="/docs/automations/"><svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><strong class="card-title">Automate</strong><p>A welcome series, a follow-up: emails, waits and tags.</p></a><a class="card" href="/docs/rest-api/"><svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg><strong class="card-title">Integrate</strong><p>The REST API and the MCP server for AI clients.</p></a></div><div class="table-wrap"><table><thead><tr><th>Area</th><th>What you get</th></tr></thead><tbody><tr><td><strong>Audience</strong></td><td>Subscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; a suppression list</td></tr><tr><td><strong>Import &amp; export</strong></td><td>A checked, step-by-step CSV import with a trial run and an undo; CSV exports; the whole set-up moved between installations as one file</td></tr><tr><td><strong>Writing</strong></td><td>A simple rich-text editor or a block editor with a live preview; a brand kit; saved blocks; a media library; preheader and plain-text part</td></tr><tr><td><strong>Templates</strong></td><td>A code editor with live preview and checks, six starter templates drawn with your brand kit, version history</td></tr><tr><td><strong>Version history</strong></td><td>Every saved state of a draft or a template: compare, name, restore</td></tr><tr><td><strong>Sending</strong></td><td>Laravel&#039;s scheduler and default queue, any Laravel mail driver, rate limits, a pre-send checklist, verified sender identities, pause, resume and stop</td></tr><tr><td><strong>A/B tests</strong></td><td>Up to four subjects on a test group; the best one goes to everybody else, by itself or when you say so</td></tr><tr><td><strong>Automations</strong></td><td>Sequences each person goes through on their own clock: emails, waits, tags — a welcome series, a follow-up</td></tr><tr><td><strong>Tracking</strong></td><td>Opens and clicks per send, machine opens told apart, bounces, complaints and deliveries from your provider&#039;s webhooks, unsubscribes with their reason</td></tr><tr><td><strong>Reports</strong></td><td>An overview and a report per message, on screen and as PDF, Excel, CSV or JSON; share links; reports by email on a schedule</td></tr><tr><td><strong>Privacy &amp; GDPR</strong></td><td>Double opt-in with proof of consent, a preference centre, tracking modes, retention rules, data export and erasure per person</td></tr><tr><td><strong>People</strong></td><td>Administrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; an audit log</td></tr><tr><td><strong>Sign-in</strong></td><td>Passwords, two-factor authentication (TOTP), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…)</td></tr><tr><td><strong>REST API</strong></td><td>Versioned (<code>/api/v1</code>), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit</td></tr><tr><td><strong>MCP server</strong></td><td>An endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages</td></tr><tr><td><strong>Languages &amp; time zones</strong></td><td>Italian, English, German, French, Spanish, Portuguese; dates stored in UTC and shown in each person&#039;s zone</td></tr><tr><td><strong>Operations</strong></td><td>Nightly self-update with backup and roll-back, demo data, optional IMAP bounce processing</td></tr></tbody></table></div>    </article>
+    <nav class="pager" aria-label="Next and previous">
+            <a class="next" href="/docs/requirements/"><small>Next →</small>Requirements</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+        <a class="edit" href="https://github.com/andreapollastri/newsletter/edit/main/README.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
 </div>
-<footer class="foot"><div class="wrap foot-in"><span>Newsletter is open source, MIT licence. This page is written from <a href="https://github.com/andreapollastri/newsletter/blob/main/README.md">README.md</a>.</span><nav aria-label="Elsewhere"><a href="https://github.com/andreapollastri/newsletter">GitHub</a><a href="changelog.html">Changelog</a><a href="../llms.txt">llms.txt</a></nav></div></footer>
-<dialog class="finder" data-index="search.json" aria-label="Search the documentation"><input type="search" placeholder="Search the documentation" aria-label="Search"><ol></ol><p></p></dialog>
-<script src="../assets/site.js" defer></script>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span></a>
+        <p>Newsletters from your own server, to a list that stays yours.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/quick-start/">Quick start</a></li><li><a href="/docs/upgrading/">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/audience/">Audience</a></li><li><a href="/docs/writing-messages/">Writing</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/rest-api/">REST API</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/newsletter">GitHub</a></li><li><a href="https://github.com/andreapollastri/newsletter/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/newsletter/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/newsletter/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://studio.web.ap.it/">Studio</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — segments, blocks, automations, API…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=887101fcf1" defer></script>
 </body>
 </html>

@@ -1,0 +1,1571 @@
+# Newsletter 3.0.1 — the documentation
+
+Source: https://newsletter.web.ap.it/
+
+# Newsletter — Send newsletters from your own server
+
+URL: https://newsletter.web.ap.it/
+
+Newsletter is an open-source, self-hosted Laravel app for email newsletters: segments, a block editor, automations, A/B tests, reports to download and share, a privacy toolkit for the GDPR, a REST API and an MCP server.
+
+v3.0.1A new interface, a block editor, automations, A/B tests, reports
+ Send newsletters.Keep the list.
+
+ Newsletter is a Laravel app for email newsletters: segments and custom fields, a block editor, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.
+
+ Install Newsletter
+ Watch it work
+
+ $git clone https://github.com/andreapollastri/newsletter.git && cd newsletter && composer install
+ then migrate, build, send
+
+ Write it. Send it. Read the numbers.
+
+ real screens, in motion
+
+ Sends through
+ SMTP
+Amazon SES
+Postmark
+Resend
+Mailgun
+any Laravel mailer
+
+ Why
+ A newsletter tool you own,
+for the list you built.
+
+ Hosted services charge by subscriber and keep your list on their servers. Newsletter is a Laravel app like yours: it runs next to them, keeps every address in your database, and does what a team needs to write, send and measure — well.
+
+ “what will it cost at fifty thousand?”
+
+ No price per subscriber
+
+ The list can grow without the bill growing with it. You pay a server and the emails your provider sends, at your provider’s price.
+
+ “where is my list, exactly?”
+
+ Your database, your rules
+
+ Subscribers, consent, opens and clicks stay with you. Export them, erase a person, set how long details are kept, or turn tracking off.
+
+ “can the client see how it went?”
+
+ Reports you can hand over
+
+ Every message has a report: as a PDF or an Excel file, by a link that expires, or by email every week.
+
+ 01 — Writing
+ Write in blocks, see the email as you go
+
+ Headings, texts, pictures, buttons, two columns: a message is a list of blocks, and the preview beside it is drawn by the server — so it is exactly what will be stored and sent. Or write it as plain rich text, or bring your own HTML template.
+
+ A brand kit — colours, font, corners and logo, set once
+
+ Saved blocks — a signature, a footer note, an offer box, one click away
+
+ Six starter templates — drawn in your colours, with the footer a newsletter needs
+
+ Version history — every save, to compare and restore
+
+ Writing messages
+
+ recorded, not drawn — press play
+
+ 02 — Audience
+ The right people, described by rules
+
+ Tags and your own custom fields on every subscriber, and segments built from them: who has a tag, who lives where, who opened something in the last ninety days. A segment is worked out when the message leaves, so it is never stale.
+
+ The count follows the rules as you write them
+
+ Imports of CSV and Excel are tried first, and can be undone
+
+ A timeline of everything that happened to each person
+
+ Subscribers, fields and segments
+
+ 03 — Automations
+ A welcome series that runs itself
+
+ Emails, waits and tags, in the order you set. It starts when somebody confirms their subscription or receives a tag, and each person goes through it on their own clock — however they arrived: the form, an import, the API.
+
+ Each email is an ordinary message, with its own report
+
+ How many people are waiting at every step
+
+ Whoever unsubscribes leaves the sequence
+
+ How automations work
+
+ 28 inside, 39 finished
+
+ 04 — The panel
+ A new interface, light and dark, on a phone too
+
+ Version 3 is written again on shadcn/ui, in six languages, with ⌘K to jump anywhere and every date in your time zone.
+
+ The numbers of the period and a daily chart of sends and opens, by campaign.
+
+ The period against the one before, the growth of the list, the hours people open at.
+
+ From sent to clicked, links, bounces, unsubscribes and their reasons, and who did what.
+
+ Profile, custom fields, consent, and a timeline of everything that happened.
+
+ A trial run says what would be added, updated and left out before anything changes.
+
+ Six starters in the colours of your brand kit, or your own HTML in a code editor.
+
+ Light, dark, or the system’s.
+
+ 05 — Sending
+ On your queue, through your provider
+
+ A message leaves now or at the time you set, on Laravel’s standard queue, with the limits you give it. A checklist reads it first: sender, audience, unsubscribe link, postal address, broken links, size.
+
+ A/B tests — up to four subjects on part of the audience; the best goes to the rest
+
+ Pause, resume, stop — and nobody receives a message twice
+
+ Bounces and complaints — from your provider’s webhooks, or a mailbox
+
+ One-click unsubscribe — the headers Gmail and Yahoo ask for
+
+ Sending, step by step
+
+ 06 — API and MCP
+ For your code, and for your AI client
+
+ A versioned REST API, described with OpenAPI, for everything from subscribers to automations. And an MCP server: Claude Code, Cursor and other clients read the reports, build segments and write drafts — sending stays with a person who has the right to send.
+
+ One token per integration, with only the abilities you give it
+
+ Errors as problem details, a rate limit per token
+
+ The addresses of version 2 keep answering
+
+ The API   The MCP server
+
+ newsletter — api and mcp
+~$ curl https://newsletter.example.com/api/v1/segments/preview \
+ -H "Authorization: Bearer $TOKEN" \
+ -d '{"rules": {"match": "all", "rules": [
+ {"field": "tag", "operator": "has", "value": "…"},
+ {"field": "opened", "operator": "in_last_days", "value": 90}]}}'
+{"matching": 128, "confirmed": 121}
+~$ claude "How did the August digest do?"
+tool message-report
+Sent to 213 people: 41.9% opened it, 11.9% clicked,
+3 addresses bounced and 4 people unsubscribed.
+
+ And also
+ What a team needs around it
+
+ RolesFour roles and your own, from a matrix
+ Passkeys and 2FAAuthenticator codes, recovery codes
+ Single sign-onEntra ID, Google, Okta, Keycloak…
+ PrivacyConsent, erasure, tracking modes
+ ReportsPDF, Excel, share links, by email
+ Six languagesAnd every date in your time zone
+ Self-updatesNightly, with backup and rollback
+ Provider webhooksResend, Postmark, Mailgun, SES
+
+ Quickstart
+ Five steps, a few minutes
+
+ Clone it, set it up, build it, try the demo if you like — then run it.
+
+Click the terminal to skip to the end of a step. The full walkthrough, production included, is in the Quickstart.
+
+newsletter — clone
+~$ git clone https://github.com/andreapollastri/newsletter.git && cd newsletter
+Cloning into 'newsletter'…
+Receiving objects: 100% done.
+~$ composer install
+Installing dependencies from lock file done
+
+ Read the full guide
+
+ QuestionsAsked before installing
+
+ Is Newsletter free?
+Yes. Newsletter is open source under the MIT license. Install it on as many servers as you like and write to as many people as you like: no price per subscriber, no price per email, no plan to outgrow. You pay your server and your mail provider.
+What do I need to run it?
+A server with PHP 8.4, Composer, Node 22 and a database Laravel supports (MySQL, MariaDB, PostgreSQL or SQLite), a queue worker and a cron entry for the scheduler. And a mail provider: any that Laravel can send through. Cipi sets the server up with one command.
+Which mail providers work?
+Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun and others. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun and Amazon SES, or from a mailbox read over IMAP. The four webhooks are tested against the providers’ documentation; they have not been tried with the live services yet.
+I run version 2. What happens to my data?
+It stays where it is. An installation of 2.3 upgrades in place — by itself, if automatic updates are on: dates become UTC, roles become permissions, the old panel is removed. The upgrade guide says what changes and what to check.
+Is it compliant with the GDPR?
+It gives you the tools: double opt-in with proof of consent, a preference centre, export and erasure of a person’s data, a suppression list, tracking you can reduce or turn off, retention rules, an audit log. How you collect addresses and what you tell people is still yours to get right.
+Is it multilingual?
+The interface and the public pages speak six languages — Italian, English, French, German, Spanish, Portuguese — and every person chooses their own. The content of a message is written once: there are no per-language versions of the same message yet.
+Can I try it before sending anything?
+Yes. php artisan newsletter:seed-data fills it with four hundred subscribers, sent messages with opens, clicks and bounces, and a welcome series with people at every step. Most of what you see on this site comes from it.
+
+ Send newsletters. Keep the list.
+
+ Open source, MIT. One Laravel app, your mail provider, your database.
+
+ $git clone https://github.com/andreapollastri/newsletter.git && cd newsletter && composer install
+
+ Get started Star on GitHub
+
+---
+
+# Overview
+
+URL: https://newsletter.web.ap.it/docs/
+
+Everything Newsletter does, and where each part is explained.
+
+Install itClone, set up, build: a few minutes on a server with PHP 8.4.
+ Write a messageBlocks or rich text, a brand kit, templates, merge tags.
+ AutomateA welcome series, a follow-up: emails, waits and tags.
+ IntegrateThe REST API and the MCP server for AI clients.
+
+AreaWhat you get
+AudienceSubscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; a suppression list
+Import & exportA checked, step-by-step CSV import with a trial run and an undo; CSV exports; the whole set-up moved between installations as one file
+WritingA simple rich-text editor or a block editor with a live preview; a brand kit; saved blocks; a media library; preheader and plain-text part
+TemplatesA code editor with live preview and checks, six starter templates drawn with your brand kit, version history
+Version historyEvery saved state of a draft or a template: compare, name, restore
+SendingLaravel's scheduler and default queue, any Laravel mail driver, rate limits, a pre-send checklist, verified sender identities, pause, resume and stop
+A/B testsUp to four subjects on a test group; the best one goes to everybody else, by itself or when you say so
+AutomationsSequences each person goes through on their own clock: emails, waits, tags — a welcome series, a follow-up
+TrackingOpens and clicks per send, machine opens told apart, bounces, complaints and deliveries from your provider's webhooks, unsubscribes with their reason
+ReportsAn overview and a report per message, on screen and as PDF, Excel, CSV or JSON; share links; reports by email on a schedule
+Privacy & GDPRDouble opt-in with proof of consent, a preference centre, tracking modes, retention rules, data export and erasure per person
+PeopleAdministrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; an audit log
+Sign-inPasswords, two-factor authentication (TOTP), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…)
+REST APIVersioned (/api/v1), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit
+MCP serverAn endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages
+Languages & time zonesItalian, English, German, French, Spanish, Portuguese; dates stored in UTC and shown in each person's zone
+OperationsNightly self-update with backup and roll-back, demo data, optional IMAP bounce processing
+
+---
+
+# Requirements
+
+URL: https://newsletter.web.ap.it/docs/requirements/
+
+PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …
+
+PHP 8.4+
+Laravel 13
+Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)
+Queue driver (database, Redis, etc.) with a worker on the default queue
+Node.js 22+ (to build the frontend assets, also on the server: every update builds them)
+Git on the server, for updates
+
+---
+
+# Installation
+
+URL: https://newsletter.web.ap.it/docs/installation/
+
+From an empty folder to the first sign-in.
+
+Clone the repository and install dependencies:Terminal
+git clone https://github.com/andreapollastri/newsletter.git newsletter
+cd newsletter
+composer install
+
+Configure the environment:Terminal
+cp .env.example .env
+php artisan key:generate
+
+Run migrations:Terminal
+php artisan migrate
+
+Build frontend assets:Terminal
+npm install
+npm run build
+
+Create the first user (if not using seed data). It is always an Administrator:Terminal
+php artisan newsletter:make-user
+
+Generate API documentation (optional):Terminal
+php artisan l5-swagger:generate
+
+Add the scheduler to cron (see Scheduled Tasks): it sends scheduled messages and, from then on, keeps Newsletter up to date (see Updates).
+
+---
+
+# Configuration
+
+URL: https://newsletter.web.ap.it/docs/configuration/
+
+Mail, limits, bounce detection and the API documentation, in .env.
+
+Mail
+
+Configure your SMTP settings in .env:
+
+.env
+MAIL_MAILER=smtp
+MAIL_HOST=your-smtp-host.com
+MAIL_PORT=587
+MAIL_USERNAME=your-username
+MAIL_PASSWORD=your-password
+MAIL_FROM_ADDRESS="newsletter@yourdomain.com"
+MAIL_FROM_NAME="${APP_NAME}"
+
+Newsletter
+
+VariableDescriptionDefault
+NEWSLETTER_TRACKING_ENABLEDEnable open/click trackingtrue
+NEWSLETTER_RATE_LIMIT_PER_MINUTEMax sends per rolling minute (0 = no cap)0
+NEWSLETTER_RATE_LIMIT_PER_HOURMax sends per rolling hour (0 = no cap)0
+NEWSLETTER_RATE_LIMIT_PER_DAYMax sends per rolling day (0 = no cap)0
+NEWSLETTER_MAILERThe Laravel mailer newsletters go out with, when it is not the default one (MAIL_MAILER keeps serving sign-in and system emails)default mailer
+NEWSLETTER_API_RATE_LIMITAPI requests per minute for each token120
+
+See Rate limiting for behaviour and tuning.
+
+Newsletters go out through any Laravel mail driver — SMTP, Amazon SES, Postmark, Resend, Mailgun, a failover or round-robin mailer — on Laravel's default queue. The secrets of the providers' webhooks are in Delivery Events.
+
+IMAP (Bounce Detection)
+
+Bounce detection is optional and disabled by default. It requires an extra Composer package that is not shipped with the app:
+
+Terminal
+composer require webklex/laravel-imap
+
+Then enable and configure IMAP:
+
+.env
+NEWSLETTER_IMAP_ENABLED=true
+NEWSLETTER_IMAP_HOST=imap.yourdomain.com
+NEWSLETTER_IMAP_PORT=993
+NEWSLETTER_IMAP_USERNAME=your-username
+NEWSLETTER_IMAP_PASSWORD=your-password
+NEWSLETTER_IMAP_ENCRYPTION=ssl
+NEWSLETTER_IMAP_FOLDER=INBOX
+
+When disabled, missing credentials, or without webklex/laravel-imap, newsletter:process-bounces exits cleanly and does nothing.
+
+How reports are interpreted:
+
+Delivery-status notifications (RFC 3464) — when the report carries Final-Recipient / Action / Status fields (Postfix, Exim, Gmail, Exchange…), only recipients with Action: failed bounce. 5.x.x status codes are hard bounces, 4.x.x are soft.
+Delay warnings (Action: delayed, "Delayed Mail (still being retried)", "Delivery Status Notification (Delay)") are ignored: the MTA is still retrying.
+Other reports fall back to keyword detection; your own MAIL_FROM_ADDRESS and IMAP username are never treated as bounced recipients.
+The bounce is linked to the original send (tracking URL in the returned message, also when quoted-printable encoded) or to the subscriber's latest send, and any opens/clicks recorded for that send are discarded (mail clients load the tracking pixel of the returned copy).
+
+API Documentation (Swagger)
+
+To auto-generate the OpenAPI spec on every request in local development:
+
+.env
+L5_SWAGGER_GENERATE_ALWAYS=true
+
+For production, run php artisan l5-swagger:generate during deploy.
+
+---
+
+# Quick start
+
+URL: https://newsletter.web.ap.it/docs/quick-start/
+
+Demo data, a worker, and you are in.
+
+Seed demo data (optional, recommended for a first look):Terminal
+php artisan newsletter:seed-data
+
+This creates a realistic, reproducible dataset: 400 subscribers (--subscribers= to change it) with mixed statuses and tags, three templates and campaigns, six sent messages with opens, clicks, bounces and unsubscribes, plus a scheduled message, drafts and a testing-tag message. All addresses use reserved example.* domains. Re-running it is safe, and it refuses to run in production unless you pass --force.
+
+Start the queue worker:Terminal
+./start-worker.sh
+
+Or manually:
+
+Terminal
+php artisan queue:work --tries=3 --timeout=90
+
+Sign in:
+URL: https://newsletter.test (Laravel Herd) or http://localhost:8000
+Default credentials (after seeding): admin@newsletter.test / password
+
+---
+
+# Audience
+
+URL: https://newsletter.web.ap.it/docs/audience/
+
+Subscribers, custom fields, segments, and getting people in and out.
+
+Subscribers
+
+Audience → Subscribers lists everybody with status, tags and filters. A subscriber's page shows the profile, tags, custom fields, language, consent history and a timeline: sign-up, confirmation, every message received, opened and clicked, bounces, changes of preferences, unsubscribes.
+
+Custom fields
+
+Audience → Custom fields adds your own data to subscribers: text, number, date, yes/no, one choice or several choices. A field has a key (city), which is how it is used:
+
+in messages and templates as {{field.city}}
+in segments, as a condition
+in imports, as a column
+in the API, inside fields
+
+Fields can be marked as visible on the preference centre, so people keep them up to date themselves.
+
+Segments
+
+A segment is a group described by rules, worked out again every time it is used: who matches when the message leaves is who receives it. Conditions can be combined with all / any and nested in groups, on:
+
+the person: email, name, status, tags, when they were added and confirmed, how consent was given
+custom fields, with operators that fit their type
+activity: received, opened or clicked something in the last n days (or not), received, opened or clicked one particular message (or not), has bounced
+
+The editor shows how many people match as you write the rules, and a sample of them. A message can go to a segment, with tags still including and excluding inside it.
+
+Import
+
+Audience → Subscribers → Import takes a CSV or Excel file through four checked steps:
+
+Upload — the file is read; for CSV the separator and the encoding are detected, for Excel the first sheet is used.
+Match columns — to email, name, tags and custom fields. Columns are guessed from their titles.
+Trial run — the whole import is carried out inside a transaction that is rolled back. You see exactly how many people would be added, updated and left out, and why (invalid address, duplicate in the file, on the suppression list, erased before).
+Import — in the background, 500 rows at a time. Rows left out can be downloaded as a CSV.
+
+An import can be undone: people it added are removed, as long as nothing was sent to them in the meantime. Imported people get a consent record that says the organisation vouches for them; suppressed addresses are never imported.
+
+Export, and moving the set-up
+
+Subscribers → Export downloads a CSV (asks for your password again; written to the audit log).
+Settings → Move the set-up exports tags, custom fields, segments, templates and campaigns as one ZIP file with a manifest and checksums, and imports it into another installation — after showing what it would add and what already exists. Subscribers are not in it: use the CSV export for them.
+
+---
+
+# Writing messages
+
+URL: https://newsletter.web.ap.it/docs/writing-messages/
+
+The simple editor, blocks, the brand kit, pictures, merge tags and templates.
+
+A message belongs to a campaign, uses a template and has a subject, an optional preheader (the line mail programs show after the subject) and its content. The content takes the place of {{body}} in the template.
+
+Simple editor or blocks
+
+Simple — one rich text: headings, lists, links, pictures, or the HTML itself.
+Blocks — the message is a list of blocks: heading, text, picture, button, two columns, line, space. Drag them to reorder, duplicate them, save one with a name to reuse it in other messages. A preview next to the blocks shows the email inside its template, at desktop and phone width.
+
+The HTML of a message in blocks is written by the server with tables and inline styles — the common ground of mail programs, Outlook included — so the preview is exactly what is stored and sent. Going back from blocks to the simple editor turns them into one text; it does not work the other way.
+
+Brand kit
+
+Content → Brand kit sets the look once: accent, text, background and surface colours, a font (only those every mail program has), rounded corners, logo. Blocks and starter templates use it. The text on buttons turns black or white by itself, whichever reads better on your accent colour.
+
+Media
+
+Content → Media is the library of the pictures uploaded for messages and templates (JPEG, PNG, GIF, WebP, up to 5 MB). They live in storage/app/public/newsletter-images — run php artisan storage:link once so they can be reached. A picture in an email is public by nature: anyone with its address can open it.
+
+Merge tags
+
+TagBecomes
+{{name}}, {{email}}The subscriber's name and address
+{{field.KEY}}A custom field
+{{unsubscribe_url}}The unsubscribe page of that person
+{{preferences_url}}Their preference centre
+{{view_in_browser_url}}The web copy of the message
+{{organisation_name}}, {{organisation_address}}From Settings
+{{body}}In templates: where the message content goes
+
+Tags are replaced literally: no template language is evaluated.
+
+Templates
+
+Content → Templates holds the HTML frames of your emails. The editor has the code on one side and a live preview on the other (desktop and phone), and warns about a missing {{body}} or {{unsubscribe_url}}, pictures without alt text, relative addresses and the 102 KB above which Gmail clips a message.
+
+Start from a template offers six starters drawn with your brand kit — Essential, Banner, Announcement, Digest, Letter, Midnight — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. Once added, a starter is an ordinary template of yours.
+
+---
+
+# Version history
+
+URL: https://newsletter.web.ap.it/docs/version-history/
+
+Every save that changes a draft message (subject, body, template, recipients) or a template is kept as a version. History, in the composer and in the templ…
+
+Every save that changes a draft message (subject, body, template, recipients) or a template is kept as a version. History, in the composer and in the template editor, lists them with author and time and lets you:
+
+see any version as an email, side by side with the latest, or as a line-by-line difference
+give a version a name ("Approved by legal") so it is never folded into later saves or pruned
+restore it — which adds a new version: nothing is ever overwritten — or start a new message from it
+
+Saves by the same person within ten minutes fold into one version. When a message is sent, the version that went out is marked; unnamed versions of messages sent more than 90 days ago are pruned every night.
+
+---
+
+# Sending
+
+URL: https://newsletter.web.ap.it/docs/sending-newsletters/
+
+Now or later, to whom, and what happens on the way.
+
+Immediate Sending
+
+Go to Campaigns > Messages
+Create a new message or select an existing one
+Set status to Ready
+Click Send Now
+Emails are queued and sent automatically via the queue worker
+
+Scheduled Sending
+
+Create or edit a message
+Set the Scheduled Date field
+The system sends automatically at the scheduled time (requires cron — see Scheduled Tasks)
+
+If a due message matches no confirmed subscriber, it is moved back to Draft and every user gets a notification. Sending is idempotent: a subscriber never gets two send rows for the same message, even if sending is triggered twice.
+
+Audience
+
+Segment — only the people matching a segment when the message leaves. Tags then include and exclude inside it.
+Tags — subscribers with any of the selected tags receive the message. No tags = all confirmed subscribers.
+Exclude tags — subscribers with at least one of these tags are removed, even if they match an include tag (e.g. Customers, but not Partners). A tag cannot be both included and excluded.
+Estimated recipients — live count of confirmed subscribers matching the current selection (Managers and Administrators).
+
+Preview and Test
+
+Preview (messages table, message view/edit pages, templates) renders the saved email inside its template in a sandboxed frame, personalised with your name.
+Send Test delivers the message to any address, without tracking, with a [TEST] subject prefix.
+
+Unsubscribe Headers
+
+Every newsletter carries List-Unsubscribe and List-Unsubscribe-Post: List-Unsubscribe=One-Click (RFC 8058), so Gmail, Yahoo and Outlook can show their native unsubscribe button. Make sure your MTA DKIM-signs these headers.
+
+Link Tracking
+
+When tracking is enabled, links are rewritten to /track/click/{send} with UTM parameters and a signature that binds the destination to the send, so the endpoint cannot be used as an open redirect. Links sent by earlier versions (unsigned) keep working as long as their send row exists. mailto:, tel: and #anchor links are left untouched.
+
+Before it goes: the checklist
+
+The composer checks the message every time it is saved: subject and preheader, sender, audience, unsubscribe link, postal address, links that cannot work, pictures without alt text, merge tags that do not exist, size. Problems stop the sending; warnings are advice.
+
+Sender identities
+
+Administration → Senders adds other "From" names and addresses. An address can be used once somebody who reads that mailbox opens the link sent to it. Your mail provider must still allow the domain (SPF, DKIM).
+
+Pause, resume, stop
+
+A message that is going out can be paused (nothing leaves until it is resumed) or stopped (what was not sent yet never is). Each recipient is sent the message at most once, also across retries and resumes.
+
+A/B test of the subject
+
+Turn on A/B test in the composer and write up to three more subjects. A test group — 10 to 50% of the audience — is split evenly between the subjects; after the time you set (1 to 72 hours) the subject with the most opens (or clicks) goes to everybody else. You can also choose the winner yourself from the message's report, at any moment. When the test group would have fewer than ten people per subject the test is skipped, and the first subject goes to everybody.
+
+---
+
+# Automations
+
+URL: https://newsletter.web.ap.it/docs/automations/
+
+Sequences each person goes through on their own clock.
+
+Campaigns → Automations are sequences each person goes through on their own clock.
+
+It starts when somebody confirms their subscription, or when they receive a tag. Only people who arrive after the automation is switched on enter it, and each person goes through it once — however they arrived: the public form, an import, the API.
+Steps: send an email, wait (hours or days), give or take away a tag.
+Emails are ordinary draft messages: write them under Messages, then choose them in the automation. From then on such a message stays a draft that cannot be sent to a whole audience or deleted by mistake. Tracking, unsubscribing, rate limits and the message report work as for any other message.
+Switching it on checks that every email has a subject and content. Steps can be changed only while the automation is paused; people stay where they are in the meantime.
+Whoever unsubscribes, bounces or is erased leaves the automation. Whoever is taking a break (see the preference centre) continues when the break is over.
+
+The builder shows how many people entered, are inside, finished or left, how many are waiting at each step, and what each email did.
+
+newsletter:run-automations runs every minute from the scheduler.
+
+---
+
+# Delivery events
+
+URL: https://newsletter.web.ap.it/docs/delivery-events/
+
+Deliveries, bounces and complaints, from your mail provider back to Newsletter.
+
+What happens after a message leaves — delivered, bounced, marked as spam — reaches the application in two ways.
+
+Provider webhooks
+
+Point your mail provider's webhook to the application and set its secret in .env:
+
+ProviderAddressVariableHow a call is verified
+Resend/webhooks/mail/resendNEWSLETTER_RESEND_WEBHOOK_SECRETSvix signature
+Postmark/webhooks/mail/postmarkNEWSLETTER_POSTMARK_WEBHOOK_TOKENToken in the address or header
+Mailgun/webhooks/mail/mailgunNEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEYHMAC signature, single-use token
+Amazon SES (SNS)/webhooks/mail/sesNEWSLETTER_SES_TOPIC_ARNSNS signature and certificate
+
+A webhook whose secret is not set answers 404. A permanent bounce marks the subscriber as bounced; a complaint unsubscribes the person and puts the address on the suppression list.
+
+ The four webhooks are covered by tests built from each provider's documentation. They have not been tried against the live services yet: check the first events in Audit log and in the message report.
+
+IMAP
+
+Without webhooks, bounces can be read from a mailbox: see IMAP (Bounce Detection).
+
+---
+
+# Rate limiting
+
+URL: https://newsletter.web.ap.it/docs/rate-limiting/
+
+Configure how many emails the queue may send using rolling windows (stored in the app cache). Set a variable to 0 to turn off that cap; the other caps stil…
+
+Configure how many emails the queue may send using rolling windows (stored in the app cache). Set a variable to 0 to turn off that cap; the other caps still apply.
+
+Env variableWindowTypical use
+NEWSLETTER_RATE_LIMIT_PER_MINUTE~1 minBurst control; low values cause jobs to release() often (short delays).
+NEWSLETTER_RATE_LIMIT_PER_HOUR~1 hProvider hourly quotas.
+NEWSLETTER_RATE_LIMIT_PER_DAY~24 hDaily provider caps.
+
+How sending works: for each queued send, SendNewsletterEmail checks daily, then hourly, then per-minute (App\Services\EmailRateLimiter). The send proceeds only if it fits under every enabled limit; otherwise the job is released with a delay and no quota is consumed for that attempt.
+
+Throughput: in practice the tightest of your enabled limits dominates (e.g. high hourly but low per-minute still throttles bursts).
+
+Estimated time: while a message is in Sending, the UI uses the same three env-driven values to approximate completion (Message::getEstimatedSendTime()).
+
+Example (adjust to your SMTP limits):
+
+.env
+NEWSLETTER_RATE_LIMIT_PER_MINUTE=0
+NEWSLETTER_RATE_LIMIT_PER_HOUR=1000
+NEWSLETTER_RATE_LIMIT_PER_DAY=10000
+
+Keeping PER_MINUTE=0 and using only hourly/daily is a common choice for large campaigns to avoid many small queue delays.
+
+Queue / worker: ensure the worker --timeout stays a few seconds below your database queue retry_after (see config/queue.php, DB_QUEUE_RETRY_AFTER) so jobs are not processed twice.
+
+Check current counters:
+
+Terminal
+php artisan newsletter:rate-limits
+
+---
+
+# Testing tags
+
+URL: https://newsletter.web.ap.it/docs/testing-tags/
+
+Tags can be marked as testing on the Tags page. When a message targets recipients only through testing tags: Sends are excluded from dashboard statistics (…
+
+Tags can be marked as testing on the Tags page. When a message targets recipients only through testing tags:
+
+Sends are excluded from dashboard statistics (emails sent, opens, clicks, bounces, charts)
+After the send completes, per-recipient send rows and related bounces are removed from the database
+Testing tags and normal tags cannot be mixed on the same message
+
+This allows safe end-to-end testing of the sending pipeline without polluting production metrics.
+
+---
+
+# Reports
+
+URL: https://newsletter.web.ap.it/docs/reports/
+
+On screen, as a file, by link, by email.
+
+Dashboard — the main numbers and a daily chart, by campaign and period.
+Overview → Reports — 7, 30 or 90 days or a period of your choice: delivery, opens, clicks, bounces, unsubscribes compared with the period before; a chart by day; growth of the list and where sign-ups come from; how much of the list is active, at risk or inactive; the hours people open at; messages and campaigns side by side.
+Message report — every sent message: delivery funnel, opens and clicks over time, links, mail programs, bounces, unsubscribes with their reasons, the result of an A/B test, and the list of recipients with filters (opened, clicked, not opened, bounced…).
+
+Every report can be:
+
+downloaded as PDF, Excel (XLSX), CSV or JSON (reports.export)
+shared with a link that needs no account: it expires after 1, 7, 30 or 90 days, can be revoked earlier, and only a hash of its token is stored
+sent by email on a schedule (weekly or monthly) to the addresses you choose
+
+Opens are an estimate by nature: Apple Mail Privacy Protection and corporate scanners open messages on their own. Those machine opens are recognised where possible and counted apart.
+
+---
+
+# People and roles
+
+URL: https://newsletter.web.ap.it/docs/people-roles-permissions/
+
+Every person has one role; a role is a set of permissions. Four roles come with the application and cannot be changed; Roles lets Administrators build othe…
+
+Every person has one role; a role is a set of permissions. Four roles come with the application and cannot be changed; Roles lets Administrators build others from the permission matrix.
+
+RoleDescription
+AdministratorEverything, including users, roles, single sign-on, settings, the audit log and updates.
+ManagerFull operational access: subscribers, tags, campaigns, templates, every message, sending, reports.
+EditorWrites draft messages in existing campaigns. Cannot send.
+AnalystReads everything and exports reports. Changes nothing.
+
+Permission Matrix
+
+AreaEditorAnalystManagerAdministrator
+Dashboard and reports—✓✓✓
+Campaigns (view)✓✓✓✓
+Campaigns (create/edit/delete)——✓✓
+Messages (write and delete drafts)✓—✓✓
+Messages (view sent, schedule and send)—view✓✓
+Subscribers, tags, templates—view✓✓
+Suppression list——✓✓
+Erase a subscriber's personal data———✓
+Users, roles, single sign-on, settings———✓
+API tokens, audit log, updates———✓
+
+Permissions are area.action (messages.send, subscribers.erase, audit.export…). The interface hides what a person may not do, and the server refuses it.
+
+Managing people
+
+Administrators invite people from Users: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be suspended (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted.
+
+The first account is created from the command line and is always an Administrator:
+
+Terminal
+php artisan newsletter:make-user
+
+---
+
+# Sign-in and security
+
+URL: https://newsletter.web.ap.it/docs/sign-in-security/
+
+Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Passkeys (WebAuthn): sign in wit…
+
+Password with throttling, and reset by email.
+Two-factor authentication with an authenticator app (TOTP) and recovery codes.
+Passkeys (WebAuthn): sign in with a fingerprint, a face or a security key.
+Require a second factor for everyone from Settings → Security: people without one are held on their security page until they set it up.
+Sessions: see where you are signed in and sign out everywhere else.
+Audit log: sign-ins, failed attempts, lock-outs, changes to second factors and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Kept for a configurable number of days (365 by default).
+
+---
+
+# Single sign-on
+
+URL: https://newsletter.web.ap.it/docs/single-sign-on/
+
+Single sign-on (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for Microsoft Entra ID, Google, Okta, Keycloak, Auth…
+
+Single sign-on (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Checkin; any other provider works from its issuer address.
+
+Add a provider and copy its callback address (https://your-app/auth/sso/{name}/callback) into the provider.
+Paste the client ID and secret. Test the connection reads the provider's configuration without signing anybody in.
+Decide who gets in: only people who already have an account, or everyone the provider vouches for (optionally limited to email domains), with a role chosen by a groups claim.
+
+Sign-in uses the Authorization Code flow with PKCE; ID tokens are verified against the provider's published keys. An account is matched by email only when the provider says the address is verified, and by the provider's subject from then on. Single sign-on only hides passwords and passkeys for everyone but Administrators, who keep them at /login?local=1 as the way back in.
+
+One provider can also be described in the environment instead of the interface:
+
+.env
+SSO_OIDC_NAME="Company login"
+SSO_OIDC_ISSUER=https://idp.example.com
+SSO_OIDC_CLIENT_ID=
+SSO_OIDC_CLIENT_SECRET=
+
+---
+
+# Privacy and GDPR
+
+URL: https://newsletter.web.ap.it/docs/privacy-gdpr/
+
+Consent, the preference centre, tracking, retention, and a person’s rights.
+
+Proof of consent. The public form uses a double opt-in and keeps both steps: when and from where the person asked, when and from where they confirmed. People added by hand, by an import or through the API get a consent the organisation vouches for, marked as such. Every withdrawal is recorded with its source (unsubscribe link, a person, the API, a bounce).
+Suppression list. Addresses that must never be added or imported again: people who were erased, who complained, or that you put there. Only a keyed hash of each address is stored, so the list can be checked but not read. The interface, the CSV import and the API refuse suppressed addresses; only the person can come back, by subscribing and confirming again.
+Right of access and portability. Download everything we hold on a subscriber's page gives one JSON file: profile, tags, consents, messages received with opens and clicks, bounces.
+Right to erasure. Erase personal data removes name, address, tags, consents, bounces, the IP addresses and user agents of opens and clicks, and what the audit log said about the person. The numbers of past messages stay, tied to nobody.
+One-click unsubscribe (RFC 8058) in every message.
+
+Exporting and erasing need their own permissions (subscribers.export, subscribers.erase) and are written to the audit log without the address.
+
+Preference centre
+
+Every message can link to {{preferences_url}}: a page, in the person's language, where they change their name and language, choose the public tags they want (mark tags as public in Audience → Tags), fill in the custom fields you made visible, take a break for a while instead of leaving, or unsubscribe. Who has lost the link asks for a new one at /preferences. On unsubscribing, people can say why; the reasons are in the reports.
+
+Tracking modes
+
+Settings → Privacy chooses how much is recorded when people open and click:
+
+Full — who, when, with which mail program.
+Without request details — who and when, but no IP address and no user agent.
+Off — nothing is recorded and messages carry no tracking pixel or rewritten links.
+
+A subscriber can also be marked do not track individually.
+
+Retention
+
+The same page sets after how many days the IP addresses and user agents of opens and clicks are erased, bounce reports are deleted, and sign-ups that were never confirmed are removed (0 keeps them for ever). newsletter:prune-personal-data applies the rules every night.
+
+---
+
+# REST API
+
+URL: https://newsletter.web.ap.it/docs/rest-api/
+
+Versioned, documented with OpenAPI, one token per integration.
+
+The application exposes a full REST API authenticated via Laravel Sanctum personal access tokens.
+
+Authentication
+
+Go to Developers > API tokens (or navigate to /api-tokens)
+Create a token with the API ability enabled
+Use the token in the Authorization header:Text
+Authorization: Bearer <your-token>
+
+Endpoints
+
+Endpoints live under /api/v1 and need a Bearer token with the api ability. Errors are problem details (application/problem+json); each token may make NEWSLETTER_API_RATE_LIMIT requests a minute (120 by default) and receives the usual X-RateLimit-* headers.
+
+ResourceEndpoints
+AccountGET /user
+TagsGET, POST /tags · GET, PUT, DELETE /tags/{tag}
+Custom fieldsGET, POST /fields · GET, PUT, DELETE /fields/{field}
+SubscribersGET, POST /subscribers · GET, PUT, DELETE /subscribers/{subscriber} (with locale, do_not_track and fields)
+PrivacyGET /subscribers/{subscriber}/personal-data · POST /subscribers/{subscriber}/erase · GET, POST /suppression
+SegmentsGET, POST /segments · GET, PUT, DELETE /segments/{segment} · GET /segments/fields (what rules can be about) · POST /segments/preview (count for rules not saved yet)
+TemplatesGET, POST /templates · GET, PUT, DELETE /templates/{template}
+CampaignsGET, POST /campaigns · GET, PUT, DELETE /campaigns/{campaign}
+MessagesGET, POST /campaigns/{campaign}/messages · GET, PUT, DELETE …/messages/{message} — with preheader, text_content, segment_id, sender_identity_id, ab_test and blocks (the server draws html_content from them)
+Message actionsGET …/messages/{message}/checklist · GET …/report · GET …/versions · POST …/versions/{number}/restore · POST …/pause · POST …/resume
+AutomationsGET, POST /automations · GET, PUT, DELETE /automations/{automation} · POST …/activate · POST …/pause
+ReportsGET /reports/overview · GET /reports/newsletter
+
+The addresses of version 2 without /v1 (/api/tags, /api/subscribers…) keep answering exactly as before, with a Deprecation: true header: move to /api/v1 when you can.
+
+A message's status can be draft or ready: a ready message with a schedule is sent by the scheduler. Not in the API yet: sending a message at once, choosing the winner of an A/B test, imports, the brand kit and the media library.
+
+OpenAPI Documentation
+
+Interactive Swagger UI is available at /api/documentation. Generate or update the spec with:
+
+Terminal
+php artisan l5-swagger:generate
+
+---
+
+# MCP server
+
+URL: https://newsletter.web.ap.it/docs/mcp-server/
+
+Reports, segments and drafts for the AI client you already use.
+
+The application includes a Model Context Protocol (MCP) server that allows AI clients (Cursor, Claude Code, Windsurf, etc.) to interact with your newsletter data.
+
+Endpoint
+
+Text
+/mcp/newsletter
+
+Authenticated with a Sanctum Bearer token that has the mcp ability.
+
+Available Tools
+
+ToolDescription
+list-campaignsLists campaigns (all campaigns for managers/administrators; editors see their own)
+newsletter-reportDelivery report with summary, per-message stats, and daily timeseries
+send-history-analysisHighlights and trends from recent send history
+subscriber-insightsAudience breakdown by tags and statuses
+generate-email-template-htmlGenerates responsive HTML email template from a description
+create-newsletter-messageCreates a draft or ready message inside a campaign
+overview-reportThe numbers of a period compared with the one before, list growth, best messages
+message-reportThe full report of one message: delivery, opens, clicks, links, A/B result
+segmentsLists segments, counts who matches a set of rules, creates a segment
+
+Prompt
+
+The server ships with a newsletter-assistant prompt — a reusable skill template that guides AI assistants through campaign planning, report interpretation, content drafting, and message creation.
+
+Setup in Your AI Client
+
+Create a token under Developers > API tokens with the MCP ability
+Configure your AI client to connect to the MCP endpoint with the token as Bearer auth
+Debug locally with: php artisan mcp:inspector mcp/newsletter
+
+VS Code / Cursor mcp.json example (HTTP)
+
+Point the URL at your app’s origin plus /mcp/newsletter, and send the Sanctum token in the Authorization header:
+
+JSON
+{
+ "mcpServers": {
+ "newsletter": {
+ "url": "https://your-domain.example/mcp/newsletter",
+ "headers": {
+ "Authorization": "Bearer YOUR_SANCTUM_TOKEN"
+ }
+ }
+ }
+}
+
+Replace your-domain.example with your deployment host (for local development, something like http://127.0.0.1:8000/mcp/newsletter). Replace YOUR_SANCTUM_TOKEN with the plaintext token string from the admin panel (treat it like a password).
+
+Example requests
+
+You can phrase tasks in natural English; the assistant maps them to MCP tools. Examples:
+
+Campaigns: “List all newsletter campaigns.” / “What campaigns do we have?”
+Delivery stats: “Give me a newsletter delivery report from 2026-01-01 to 2026-01-31.” / “Show sends, opens, clicks, and bounces for the last 30 days.”
+Scoped report: “Report for the campaign with id … between 2026-01-01 and 2026-01-31.”
+Narrative summary: “Summarize send history and highlights for the last quarter.”
+Audience: “How many subscribers do we have by status? Which tags have the most subscribers?”
+HTML: “Generate a responsive HTML email template for a product launch: hero, short intro, three feature bullets, primary CTA button.”
+New message: “Create a draft message in the given campaign id, using the given template id, subject Weekly digest, HTML body …, and the listed tag ids.”
+
+For send statistics and campaign listing, use a token belonging to a Manager or Administrator if your organization splits campaign ownership across users; those roles see all campaigns in reports (same idea as the admin panel).
+
+---
+
+# Public routes
+
+URL: https://newsletter.web.ap.it/docs/public-routes/
+
+The following routes are available for public use:
+
+The following routes are available for public use:
+
+RouteMethodDescription
+/subscribeGETSubscription form
+/subscribePOSTProcess subscription (10/min per IP, 5/hour per address)
+/subscribe/confirm/{token}GETConfirm subscription (double opt-in)
+/unsubscribe/{subscriber}GETUnsubscribe form
+/unsubscribe/{subscriber}POSTRFC 8058 one-click unsubscribe (no CSRF token, returns 204)
+/unsubscribe/{subscriber}/confirmPOSTConfirm unsubscribe
+/unsubscribe/testPOSTOne-click target for test sends (no-op, returns 204)
+/track/open/{send}GETOpen-tracking pixel
+/track/click/{send}GETSigned click tracking and redirect
+/subscribe/embeddedPOSTTarget of the sign-up form embedded in another site (snippet in Settings)
+/unsubscribe/{subscriber}/reasonPOSTWhy the person left (optional)
+/preferences/{subscriber}GET, POSTPreference centre (signed link)
+/preferencesGET, POSTAsk for a new link to the preference centre
+/view/{send}GETWeb copy of a message (signed link)
+/senders/{sender}/verify/{token}GETConfirms a sender address
+/webhooks/mail/{provider}POSTDelivery events from Resend, Postmark, Mailgun, Amazon SES
+/r/{token}GETA shared report, and its PDF at /r/{token}/pdf
+
+---
+
+# Languages and time zones
+
+URL: https://newsletter.web.ap.it/docs/languages-time-zones/
+
+The interface speaks six languages: Italian, English, German, French, Spanish, and Portuguese. Each person chooses their language on the Account pageBefore…
+
+The interface speaks six languages: Italian, English, German, French, Spanish, and Portuguese.
+
+Each person chooses their language on the Account page
+Before sign-in, the browser's Accept-Language header picks the closest supported language (English otherwise)
+Notifications and invitations are written in the language of who receives them
+
+Dates are stored in UTC and shown in a time zone people recognise:
+
+Settings → Organisation sets the zone everybody shares; the nightly update, the backups and the other clock-time jobs follow it
+Each person can keep the organisation's zone, follow their browser, or pick a zone of their own
+A message is scheduled in the zone you choose, and the composer says what that is in the organisation's zone
+Days in the dashboard and in reports are days of the reader's zone
+
+---
+
+# Scheduled tasks
+
+URL: https://newsletter.web.ap.it/docs/scheduled-tasks/
+
+Add the Laravel scheduler to your crontab:
+
+Add the Laravel scheduler to your crontab:
+
+Terminal
+* * * * * cd /path-to-your-project && php artisan schedule:run >> /dev/null 2>&1
+
+TaskScheduleDescription
+newsletter:send-scheduledEvery minuteSends messages with scheduled date in the past
+newsletter:process-pendingEvery 5 minutesRe-queues stuck pending sends and completes finished messages
+newsletter:process-bouncesEvery 15 minutesProcesses bounced emails via IMAP (when enabled + package installed)
+newsletter:run-automationsEvery minuteLets new people into the active automations and moves on whoever's wait is over
+newsletter:decide-ab-testsEvery 5 minutesSends the winning subject of finished A/B tests to the rest of the audience
+newsletter:send-reportsDaily at 07:00Emails the scheduled reports that are due
+newsletter:prune-versionsDaily at 03:40Removes unnamed versions of messages sent long ago
+newsletter:prune-personal-dataDaily at 03:50Applies the retention rules of Settings → Privacy
+activitylog:cleanDaily at 03:30Removes audit-log entries older than the retention you set
+backup:runDaily at 03:00Runs application backup
+backup:cleanDaily at 04:00Cleans old backups
+app:update pendingEvery minuteStarts the update an Administrator asked for (see Updates)
+app:update apply --autoDaily at APP_UPDATE_TIMENightly update, while automatic updates are on
+
+---
+
+# Artisan commands
+
+URL: https://newsletter.web.ap.it/docs/artisan-commands/
+
+
+
+CommandDescription
+newsletter:seed-dataSeed a realistic demo dataset (--subscribers=, --force)
+newsletter:send-scheduledManually trigger scheduled message sending
+newsletter:process-pendingProcess pending emails in the queue
+newsletter:process-bouncesProcess bounced emails from IMAP
+newsletter:rate-limitsDisplay current rate limit status
+newsletter:make-userCreate a person from the command line (the first Administrator)
+newsletter:run-automationsMove the automations now
+newsletter:decide-ab-testsClose the A/B tests whose time is up
+newsletter:send-reportsSend the scheduled reports that are due
+newsletter:prune-personal-dataApply the retention rules now
+newsletter:upgrade --checkWhat the upgrade from 2.3 will touch, before it happens
+l5-swagger:generateGenerate or update the OpenAPI specification
+mcp:inspector mcp/newsletterDebug the MCP server locally
+app:updateRelease, channel and updates (see Updates)
+
+---
+
+# Updates
+
+URL: https://newsletter.web.ap.it/docs/updates/
+
+Newsletter keeps itself up to date, with a backup and a way back.
+
+Newsletter keeps itself up to date. Administrators find Updates in the user menu: the installed release and build, the newest one, Check now, Update to … and Force update, the channel and the nightly update, and the log of the last run.
+
+Channels: Stable installs the release tags (2.3.0; v2.3.0 and 2.3 count too) and nothing in between; Beta follows the head of main, for a server you test on.
+Never backwards: a build is installed only when it contains the installed one. Back on stable after beta, Newsletter keeps its main build until a release contains it. Force update installs the channel's newest build again (or one whose history differs), never an older one.
+Every night at APP_UPDATE_TIME (04:00 by default) while automatic updates are on; an update asked for on the page starts within a minute. Both run from the scheduler, so the cron entry is required: the page warns when the scheduler has not run in the last few minutes.
+Safe: each update backs up the database (storage/app/updates/backups, the newest 5 are kept), installs the build, runs composer install --no-dev, builds the assets (npm ci and npm run build), migrates, rebuilds the caches, restarts the queue workers and checks that Newsletter boots. If a step fails, the previous code and the database come back. The log of the last run is on the page and in storage/app/updates/update.log.
+
+Two kinds of installation update themselves:
+
+InstallationHow it is updated
+A git checkout (git clone, as in Installation)in place: maintenance mode, checkout of the new build (detached), build, migrations. Tracked files changed by hand stop the update; Force update discards them.
+A release of a deploy: releases/<x>, current, shared/ (Cipi, Deployer)the new build is cloned into releases/<build> next to the running one, shares its .env and storage, is built and migrated, then current points at it; Cipi's workers restart. A later cipi deploy keeps working as before.
+
+The scheduler's user runs the update, so it needs git, composer and the database client (mysqldump/mysql, pg_dump/psql) on its PATH, and write access to the application. public/build is not committed, so every update builds the assets: npm (Node.js 22+) must be on that PATH too, or set APP_UPDATE_NPM (on Cipi, its own Node build script is used). From the command line:
+
+Terminal
+php artisan app:update status # what the last check and the last run said (JSON)
+php artisan app:update check # what the channel would install
+php artisan app:update apply [--force] # update now
+php artisan app:update channel stable # or beta
+php artisan app:update auto off # or on
+
+VariableDefault
+APP_UPDATESon in productionfalse turns updates off
+APP_UPDATE_REPOSITORYhttps://github.com/andreapollastri/newsletter.gitwhere builds come from
+APP_UPDATE_CHANNELstablethe channel until an Administrator picks one
+APP_UPDATE_AUTOtruethe nightly update until an Administrator switches it
+APP_UPDATE_TIME04:00when the nightly update runs
+APP_UPDATE_BACKUPtruethe database backup before each update
+APP_UPDATE_ASSETStruebuild the assets (npm); leave it on, public/build is not committed
+APP_UPDATE_PHP, APP_UPDATE_COMPOSER, APP_UPDATE_NPM, APP_UPDATE_GITfound on the PATHthe tools, when the scheduler's PATH does not have them
+
+The installed release is in the VERSION file.
+
+Upgrading from 2.3 to 3.0
+
+A 2.3 installation with automatic updates upgrades by itself: everything the upgrade needs runs in php artisan migrate. Before it happens you can see what it will touch:
+
+Terminal
+php artisan newsletter:upgrade --check
+
+What the upgrade does, without losing a row:
+
+Dates are converted from Europe/Rome wall-clock time to UTC. The organisation's zone is set to Europe/Rome, so every date reads as before.
+Roles become permissions: Editor, Manager and Administrator keep exactly what they could do.
+Two-factor authentication: authenticator apps keep working with the same secret. Codes by email no longer exist: whoever used them sets up an authenticator app or a passkey at the next sign-in.
+Sending stays on the newsletters queue until a worker is seen on the default queue, then moves there and tells the Administrators. start-worker.sh listens on both.
+Templates and drafts get version 1 of their history; people already confirmed get a consent record marked as proof not captured.
+The old admin panel is removed entirely: its import/export history tables, the files it exported, its second-factor columns and its notification format.
+
+Administrators find a summary under Settings → What changed in version 3. Requirements change too: PHP 8.4 or newer.
+
+The details — the time-zone conversion, what changes for the API, what to check afterwards — are in UPGRADING.md.
+
+Upgrading from 2.2.0 or earlier
+
+Those versions have no updater: update to 2.3.1 by hand one last time and make sure the cron entry is there. From then on, Newsletter updates itself. On a git checkout:
+
+Terminal
+git fetch --tags
+git checkout 2.3.1
+composer install --no-dev
+npm ci && npm run build
+php artisan migrate --force
+php artisan optimize
+php artisan queue:restart
+
+On Cipi or Deployer, deploy 2.3.0 the way you deployed until now.
+
+---
+
+# Production
+
+URL: https://newsletter.web.ap.it/docs/production/
+
+Once your app is ready, deploy it to any Ubuntu VPS with cipi.sh — an open-source CLI built exclusively for Laravel. Full app isolation — own Linux user, P…
+
+Once your app is ready, deploy it to any Ubuntu VPS with cipi.sh — an open-source CLI built exclusively for Laravel.
+
+Full app isolation — own Linux user, PHP-FPM pool & database per app
+Zero-downtime deploys with instant rollback via Deployer
+Let's Encrypt SSL, Fail2ban, UFW firewall — all automated
+Multi-PHP (7.4 → 8.5), queue workers, S3 backups
+AI Agent ready — any AI with SSH access can deploy & manage your serverTerminal
+wget -O - https://raw.githubusercontent.com/andreapollastri/cipi/refs/heads/latest/install.sh | bash
+
+→ Learn more at cipi.sh
+
+---
+
+# Troubleshooting
+
+URL: https://newsletter.web.ap.it/docs/troubleshooting/
+
+Emails not sending Ensure the queue worker is running: ./start-worker.sh or php artisan queue:workManually process pending: php artisan newsletter:process-…
+
+Emails not sending
+
+Ensure the queue worker is running: ./start-worker.sh or php artisan queue:work
+Manually process pending: php artisan newsletter:process-pending
+Check the jobs table: php artisan tinker --execute="DB::table('jobs')->count()"
+
+Test email delivery
+
+Terminal
+php artisan tinker --execute="Mail::raw('Test', fn(\$m) => \$m->to('test@example.com'))"
+
+Verify rate limits
+
+Terminal
+php artisan newsletter:rate-limits
+
+Frontend changes not visible
+
+Run npm run build or npm run dev to compile assets.
+
+Updates not starting
+
+The Updates page warns when the scheduler has not run in the last few minutes: check the cron entry of the user that runs Newsletter
+Read the log of the last run on the page, or storage/app/updates/update.log
+A tool not found (composer, npm, git): set APP_UPDATE_COMPOSER, APP_UPDATE_NPM or APP_UPDATE_GIT to its path
+
+API issues
+
+Verify the token is valid: check the API tokens page
+Ensure the token has the correct ability (api for REST endpoints, mcp for the MCP server)
+Check the OpenAPI docs at /api/documentation for request/response format
+
+---
+
+# Upgrading from 2.3
+
+URL: https://newsletter.web.ap.it/docs/upgrading/
+
+What the upgrade does, what changes for you, and what to check afterwards.
+
+Version 3 replaces the admin panel (Filament) with a new interface and adds a great deal, but your data stays where it is: same database, same tables, nothing to export and import. This page says what the upgrade does, what changes for you, and what to check afterwards.
+
+Before
+
+PHP 8.4 or newer (8.5 recommended). Node.js 22+ is needed to build the assets, as before.
+Be on 2.3.1. Older versions upgrade to 2.3.1 first.
+See what will be touched, without changing anything:Terminal
+php artisan newsletter:upgrade --check
+
+How it happens
+
+An installation with automatic updates on the Stable channel upgrades by itself the night after the release (3.0.1 is the first one that installs: 3.0.0 was tagged with a VERSION file the updater refuses): the updater of 2.3 backs up the database, installs the new build, runs composer install, builds the assets and migrates. If any step fails it restores the backup and the previous build, and tells the Administrators.
+
+By hand, it is the usual sequence:
+
+Terminal
+php artisan down
+git fetch --tags && git checkout 3.0.1
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+php artisan migrate --force
+php artisan storage:link # once, if it is not there yet
+php artisan optimize
+php artisan up
+
+Everything the upgrade needs is in php artisan migrate: there is no separate command to remember.
+
+What the migration does
+
+Dates become UTC. Version 2 wrote every date as Europe/Rome wall-clock time. They are converted to UTC, and the organisation's time zone is set to Europe/Rome, so every date reads exactly as before. A message scheduled for a future time leaves at the same instant.The one ambiguous hour: on the last Sunday of October, 02:00–02:59 happens twice in Rome, and version 2 did not record which one. Those rows are read as the first occurrence (summer time): at most one hour of error, only for rows written in that hour of that night.
+On MySQL and MariaDB the conversion measures the server's session time zone first, and does the right thing whether the server runs in UTC, in Europe/Rome or elsewhere.
+
+Roles become permissions. Editor, Manager and Administrator keep exactly what they could do; an Analyst role (read-only, with reports) is added. Custom roles can be made from the permission matrix.
+Two-factor authentication. Authenticator apps keep working with the same secret and the same recovery codes. Codes by email no longer exist: whoever used them sets up an authenticator app or a passkey at the next sign-in.
+Sending queue. Version 2 sent on a queue named newsletters; version 3 uses Laravel's default queue. An upgraded installation keeps sending on newsletters until a worker is seen on the default queue, then moves there and tells the Administrators. start-worker.sh listens on both, so most installations need to do nothing.
+History and consent. Templates and draft messages get version 1 of their history. People already confirmed get a consent record marked as proof not captured (version 2 did not keep it).
+The old panel is removed entirely: its import/export history tables and the files it exported, its second-factor columns, its notification format.
+
+Administrators find a summary under Settings → What changed in version 3.
+
+What changes for you
+
+The interface is new and lives at the same address. Pages have new addresses: bookmarks to single pages of the old panel may need to be saved again.
+Opens and clicks are counted differently. opens_count and clicks_count on a send are now totals (every open, every click); the reports show people who opened and people who clicked next to them, and tell machine opens apart. Numbers of old messages stay as they were recorded.
+REST API. The addresses of version 2 (/api/tags, /api/subscribers…) answer as before, with a Deprecation: true header. New things are under /api/v1 only. Errors under /api/v1 are problem details (application/problem+json). When writing a message, status is accepted only as draft or ready — what the documentation always said; other values used to be stored as they came.
+Exports ask for the password again, and are written to the audit log.
+Pictures uploaded with version 2 are in Content → Media.
+Environment. Nothing must change. New, optional: NEWSLETTER_MAILER, NEWSLETTER_API_RATE_LIMIT, the webhook secrets (NEWSLETTER_RESEND_WEBHOOK_SECRET, NEWSLETTER_POSTMARK_WEBHOOK_TOKEN, NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY, NEWSLETTER_SES_TOPIC_ARN) and SSO_OIDC_* for a single sign-on provider set from the environment.
+
+Afterwards, check
+
+Sign in. If you used codes by email, set up an authenticator app or a passkey.
+Settings — the organisation's name, postal address (anti-spam laws ask for it in every message) and time zone.
+Messages — a scheduled message shows the time you expect.
+Send yourself a test of a draft.
+The queue worker and the scheduler's cron entry are running (php artisan newsletter:rate-limits, Updates page).
+Optional: point your mail provider's webhook to the application (see Delivery Events in the README).
+
+Going back
+
+The updater keeps the database backup taken before the upgrade in storage/app/updates/backups. To return to 2.3.1: restore that backup, check out 2.3.1, composer install, npm ci && npm run build. Anything written after the upgrade is lost: decide quickly.
+
+---
+
+# What’s new
+
+URL: https://newsletter.web.ap.it/docs/changelog/
+
+Every release, newest first.
+
+All notable changes to this project will be documented in this file.
+
+The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
+
+[3.0.1] - 2026-12-03
+
+Fixed
+
+Version 3 could not be installed by the updater. 3.0.0 was tagged while the VERSION file still said 3.0.0-dev, and the updater installs a release only when the two agree: every installation refused it (The VERSION file of 3.0.0 does not say 3.0.0; nothing was changed) and stayed as it was. 3.0.1 is the first release of version 3 that installs. A test now fails when VERSION and the newest entry of this file disagree.
+
+Documentation
+
+The website is built again, on the generator shared with Larapilot, Studio and Boogle (tools/docs-site): a home page with clips over the real screens and a recording of the block editor, and the docs as pages written from README.md, UPGRADING.md and this file (php tools/docs-site/build.php).
+
+[3.0.0] - 2026-12-03
+
+Version 3 is a new application on the same data. The admin panel built with Filament is replaced by an interface written with Inertia, React and shadcn/ui; a 2.3 installation upgrades in place, by itself. See UPGRADING.md.
+
+Added
+
+New interface — sidebar, light and dark theme, ⌘K command palette, notifications; every page works on a phone. Six languages (Italian, English, French, German, Spanish, Portuguese), each person their own, with dates in their time zone.
+Roles and permissions — Administrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; account suspension; newsletter:make-user.
+Sign-in — passkeys, two-factor authentication (TOTP) that can be required, and single sign-on with OpenID Connect: presets for Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Checkin, provisioning rules, single-sign-on-only mode.
+Audit log — who signed in and who did what, with filters and CSV export.
+Custom fields and segments — your own data on subscribers; groups described by rules on profile, tags, fields and activity, with a live count.
+Subscriber timeline, preference centre, public tags — everything that happened to a person; a page where people change their data, choose topics, take a break or leave, saying why.
+Import and export — a checked import of CSV and Excel files with a trial run, a report of the rows left out and an undo; the set-up (tags, fields, segments, templates, campaigns) moved between installations as one file.
+Block editor — messages written in blocks with a live preview, saved blocks, a media library and a brand kit; six starter templates drawn with it.
+Composer — preheader, plain-text part, verified sender identities, a pre-send checklist, version history of drafts and templates (compare, name, restore).
+A/B tests of the subject line, with automatic or manual choice of the winner.
+Automations — sequences of emails, waits and tags started by a confirmed subscription or a tag.
+Sending — on Laravel's default queue with any Laravel mail driver (NEWSLETTER_MAILER to pick one); pause, resume and stop; each recipient is sent a message at most once.
+Delivery events from provider webhooks: Resend, Postmark, Mailgun, Amazon SES.
+Reports — an overview and a report per message, as PDF, Excel, CSV and JSON; share links; reports by email on a schedule.
+Privacy — proof of consent, a suppression list kept as keyed hashes, download and erasure of a person's data, tracking modes (full, without request details, off), per-person do-not-track, retention rules.
+REST API v1 under /api/v1: custom fields, segments, automations, suppression list, personal data and erasure; messages with blocks, preheader, segment, sender and A/B test, their checklist, report, versions, pause and resume; overview report; problem-details errors; per-token rate limit.
+MCP — overview-report, message-report and segments tools.
+Demo data — newsletter:seed-data also builds a welcome series with people at every step.
+
+Changed
+
+Dates are stored in UTC and shown in the organisation's or each person's time zone. Existing dates are converted by the upgrade.
+Opens and clicks — opens_count and clicks_count are totals; reports show people next to events and tell machine opens apart.
+The 2.x API addresses (/api/... without /v1) keep working and answer with a Deprecation header. A message's status is accepted only as draft or ready, as the documentation always said.
+Requirements — PHP 8.4 or newer; Laravel 13.
+
+Removed
+
+Filament and Livewire, and everything the panel left in the database and on disk.
+Two-factor codes by email: use an authenticator app or a passkey.
+
+Not in this release
+
+Outgoing webhooks, OAuth for MCP, fine-grained API token scopes, branches and conditions in automations, A/B tests of content, MJML. The four provider webhooks and single sign-on are covered by tests but have not been tried against the live services.
+
+[2.3.1] - 2026-10-15
+
+Fixed
+
+Email sign-in codes were always rejected as invalid. Filament 5.10 keeps the code's expiry date in the cache, and the cache allowed no PHP class to be read back (serializable_classes => false), so the expiry came back incomplete. The cache now allows the Carbon date classes only.
+
+Documentation
+
+Updates documented on the website and in the README: channels, what an update does, installations, settings, command line, upgrading from 2.2.0 or earlier.
+
+[2.3.0] - 2026-10-14
+
+Added
+
+Self-updating — Newsletter keeps itself on the newest build of its channel: Stable follows the release tags, Beta the head of main, and an update never goes backwards. The new Updates page (user menu, Administrators only) shows the installed release and build, the newest one and why an update waits; Check now, Update to … and Force update (both with a confirmation), the channel switch, the nightly update on/off, a live banner while an update runs and the log of the last run. Translated in IT/EN/DE/FR/ES/PT.
+Safe updates — every update backs up the database (storage/app/updates/backups), installs the build, runs composer install --no-dev, builds the assets, migrates, rebuilds the caches, restarts the queue workers and checks that the application boots; if a step fails, the previous code and the database come back. A git checkout is updated in place; a release of a deploy (releases/, current, shared/, as Cipi and Deployer make them) gets the new build next to the running one.
+Scheduler — app:update pending every minute (the update an Administrator asked for) and app:update apply --auto daily at APP_UPDATE_TIME (04:00 by default).
+app:update command — status, check, apply [--force], channel stable|beta, auto on|off.
+Configuration — config/updates.php with APP_UPDATES, APP_UPDATE_REPOSITORY, APP_UPDATE_CHANNEL, APP_UPDATE_AUTO, APP_UPDATE_TIME, APP_UPDATE_BACKUP, APP_UPDATE_ASSETS, APP_UPDATE_PHP, APP_UPDATE_COMPOSER, APP_UPDATE_NPM, APP_UPDATE_GIT (commented in .env.example).
+VERSION file — the installed release, also available as config('app.version').
+
+Changed
+
+OpenAPI scan — l5-swagger:generate scans only app/Http/Controllers/Api and app/OpenApi, where the annotations are, instead of the whole app/ directory: the generated spec is unchanged, the generation is lighter.
+
+[2.2.0] - 2026-10-07
+
+Added
+
+Exclude tags (#12) — messages can exclude subscribers that carry any of the selected tags (e.g. Customers, but not Partners), from Filament, the REST API (excluded_tag_ids) and MCP. Audience badges show exclusions as not {tag}.
+One-click unsubscribe (#10, thanks @bilogic) — List-Unsubscribe and List-Unsubscribe-Post headers (RFC 8058) on newsletters and test sends, with CSRF-exempt POST endpoints.
+Estimated recipients — live count of confirmed subscribers matching the include/exclude tag selection in the message form (Managers and Administrators).
+Email preview — Preview action on messages (table, view and edit pages) and templates; renders the saved email inside its template in a sandboxed iframe.
+Opens in the dashboard chart — the sends chart is now a daily bar chart of emails sent and opens, capped in height.
+Bounces per message — new Bounces statistic on the message page (Message::bounces() relation).
+Realistic demo data — newsletter:seed-data builds a reproducible dataset (400 subscribers by default, --subscribers=), with opens, clicks, bounces, unsubscribes, failed sends, a scheduled message, drafts and a testing-tag message. All addresses use reserved example.* domains; it refuses to run in production without --force.
+Real screenshots in the README and on the docs site, captured from the demo dataset.
+
+Changed
+
+Bounce detection (#9, #13) — "Undelivered Mail Returned to Sender" reports are recognised; RFC 3464 delivery-status fields are parsed when present (only Action: failed recipients bounce, 5.x.x = hard, 4.x.x = soft); delay warnings are ignored; your own sender/mailbox address is never marked as bounced; the original send is found in quoted-printable returned messages too; opens and clicks recorded for a bounced send are discarded (and ignored afterwards), with a migration that cleans existing data.
+Sending pipeline — Send Now and newsletter:send-scheduled share MessageDispatchService: recipients are streamed in chunks, already-queued subscribers are skipped (no duplicate sends), and a due scheduled message without recipients returns to Draft with a notification instead of staying in Sending forever.
+Email HTML — real sends, test sends and previews share App\Support\NewsletterHtml.
+First user is an Administrator — on a fresh install the first account created without a role (e.g. php artisan make:filament-user) becomes an Administrator; later accounts still default to Editor. newsletter:seed-data now creates admin@newsletter.test as an Administrator.
+Panel layout — content width raised to 1536px so the messages table fits without horizontal scrolling; subscribers are sorted newest first; message content renders with typography.
+Dependencies — Laravel Framework 13.35, Filament 5.10, Livewire 4.4.7, Laravel MCP 1.0.1, Laravel Boost 2.10, PHPUnit 13.4, Spatie Laravel Backup 10.3.3; Vite 8, laravel-vite-plugin 3, Tailwind CSS 4.3, concurrently 10, axios 1.20 (shell-quote pinned to a patched release via overrides). This resolves the advisories reported for the previous lockfiles (Filament MFA re-authentication, Laravel debug-page XSS, league/commonmark, shell-quote, source-map-js).
+Queue worker — start-worker.sh also processes the newsletters queue (thanks @bilogic).
+Boost guidelines — AGENTS.md and boost.json refreshed for Laravel Boost 2.10.
+
+Fixed
+
+Unsubscribe links crashed — unsubscribing from an email link (?message_send=…), via the confirmation page or one-click POST, raised a TypeError (message ids are UUIDs); malformed message_send values are now ignored.
+Open redirect on click tracking — tracked links are signed (relative signature, robust to proxies/APP_URL drift); unsigned links are only honoured for an existing send, so emails sent before this release keep working.
+Tracked links with query strings — &amp; in hrefs was not decoded, producing broken destination URLs; mailto:, tel: and #anchor links are no longer wrapped (they used to fail with 400).
+Relative times — "1 day ago ago" in the Sent At column and "in 3 days from now" in Scheduled At.
+Images in emails — /storage/... sources no longer become /storage/storage/...; data:, cid: and protocol-relative sources are left alone.
+Subscription form abuse — POST /subscribe is rate limited (10/min per IP, 5/hour per address) since each request can send a confirmation email.
+Subscriber export 404 (#5) — exports are written to the default filesystem disk.
+Translations — 16 strings that were missing in every locale (including pre-existing Details, Update Status, Add Tags) are now translated in IT/EN/DE/FR/ES/PT; duplicate JSON keys removed.
+Test suite — rate-limit job tests resolve SendNewsletterEmail::handle() dependencies through the container.
+
+[2.1.1] - 2026-07-24
+
+Added
+
+Product docs site — static marketing/docs pages under docs/ (home + 404), deployable via Netlify (netlify.toml, publish directory docs).
+Boogle error tracking — exceptions are reported via Boogle::handle() in the application exception pipeline; config/boogle.php gains HTTP snapshot options (query, payload, cookies; session/headers off by default). Requires BOOGLE_KEY and BOOGLE_PROJECT_KEY (active in production only).
+
+Changed
+
+Dependencies — Composer and npm lockfile refresh; Filament frontend assets republished.
+
+[2.1.0] - 2026-07-21
+
+Added
+
+MessageCompletionService — shared completion logic for send/pending recovery jobs (status transition, notifications, testing-audience purge).
+Scheduled recovery — newsletter:process-pending runs every 5 minutes (withoutOverlapping).
+Unique open/click tracking — one open per message send; one click per send + URL (DB unique indexes + controller dedupe).
+IMAP bounce docs/config — NEWSLETTER_IMAP_ENABLED (default false); optional webklex/laravel-imap dependency documented; bounce rows link to the latest successful message_send when possible.
+
+Changed
+
+Dependencies — Composer lockfile refresh and Filament frontend assets republished. Notable bumps include Laravel Framework 13.21.1, Filament 5.7.1, Livewire 4.3.3, Laravel MCP 0.6.7, Laravel Boost 2.4.8, and Spatie Laravel Backup 10.3.0.
+andreapollastri/checkpoint — moved from require to require-dev (development-only tooling).
+AI / Boost guidelines — refreshed AGENTS.md and boost.json for the updated Laravel Boost stack.
+Subscription confirmation email — subject and body use translation keys (IT/EN/DE/FR/ES/PT) instead of hardcoded Italian.
+IMAP bounce job — no hard Composer dependency; skips cleanly when disabled, unconfigured, or missing the IMAP package.
+
+Removed
+
+Legacy models — unused SendLog / LinkClick (and SendLogFactory) from the pre-MessageSend pipeline.
+
+[2.0.7] - 2026-04-08
+
+Added
+
+README (MCP) — Cursor mcp.json HTTP example, English example prompts for AI clients, and a note that Manager/Administrator tokens see all campaigns in MCP reports (aligned with the admin panel).
+
+Changed
+
+Newsletter reporting & MCP — NewsletterReportingService, list-campaigns, newsletter-report, send-history-analysis, and create-newsletter-message scope campaigns like Filament: Managers and Administrators use all campaigns; Editors remain limited to campaigns they own (User::canAccessCampaign()).
+
+[2.0.6] - 2026-04-08
+
+Added
+
+Password rules - Added Password::defaults() rules to manage secure passwords.
+
+Changed
+
+Click / open tracking after testing-only sends — when per-recipient MessageSend rows are removed after a testing-audience send completes, tracking URLs still resolve: clicks redirect to the original link (without recording a click) and the open pixel still returns a transparent GIF (without recording an open). Invalid non-UUID path segments continue to return 404.
+
+[2.0.5] - 2026-04-08
+
+Changed
+
+Sent / sending messages are immutable — MessagePolicy::update and MessagePolicy::delete now deny modifications and deletion when the message status is sent or sending, for every role (including administrators and managers). Editors remain limited to draft-only edits as before.
+Filament — Messages — the delete action on the message edit page is shown only when MessageResource::canDelete() allows it (same policy rules). The messages table delete action already relied on policy-backed visibility.
+REST API — PUT and DELETE on sent or sending messages align with the policy: 403 Forbidden when authorization fails; partial updates to sent/sending messages with a body still fail validation with 422 and the existing _“Sent or sending messages cannot be modified via API.”_ message (UpdateMessageRequest).
+
+[2.0.4] - 2026-04-08
+
+Changed
+
+Campaign detail — messages relation table inside a campaign now also hides sent testing-only messages.
+Campaign list — messages count per campaign excludes sent testing-only messages.
+Message::scopeExcludeSentTestingOnly() — new reusable Eloquent scope centralising the filtering logic; dashboard widgets already excluded testing-only via forStatistics().
+
+[2.0.3] - 2026-04-08
+
+Changed
+
+Messages list — sent messages whose audience consists entirely of testing tags are now hidden from the table. Non-sent testing messages (draft, ready, sending) remain visible for management.
+Audience column — recipient groups now render as native Filament badges instead of custom HTML spans; "All subscribers" shown as a warning badge, tag names as info badges.
+
+[2.0.2] - 2026-04-08
+
+Added
+
+User roles — UserRole enum (Editor, Manager, Administrator) stored on users.role; Editor focuses on drafting/sending campaigns; Manager and Administrator get dashboard, subscribers, templates, tags, and full campaign management.
+Filament Users — CRUD resource for administrators (UserPolicy); role and locale on create/edit; user menu entry and navigation gated by canManageUsers().
+Migrations — add_role_to_users_table, set_all_existing_users_to_legacy_administrator_role so existing installs keep full access.
+Role-aware policies — CampaignPolicy, MessagePolicy, SubscriberPolicy, TagPolicy, TemplatePolicy, and UserPolicy replace a blanket “allow all authenticated” gate: e.g. editors cannot view sent/sending messages, cannot update/delete except drafts; managers/admins retain broader access per resource.
+
+Changed
+
+Panel home URL — Editors land on campaigns; managers and administrators land on the dashboard (NewsletterPanelProvider).
+ManageApiTokens — visible only to administrators (canManageApiTokens()).
+GET /api/reports/newsletter — returns 403 for users without management features (e.g. Editor), consistent with Filament reporting access.
+Translations — new strings for roles, user resource, and profile labels across supported locales.
+
+Fixed
+
+Filament Messages list (/messages) and campaign → Messages relation table — no longer apply Message::forStatistics() to the query. Messages whose audience is only testing tags were hidden even as drafts; they now appear like any other message. Dashboard statistics and charts still use forStatistics() so testing-only audiences stay out of aggregate metrics; send history for testing sends is still cleared after a completed testing send (existing job behaviour).
+
+[2.0.1] - 2026-04-08
+
+Added
+
+OpenAPI coverage extended for all authenticated REST routes: GET /api/user, GET /api/reports/newsletter, and full CRUD for tags, subscribers, and templates (in addition to campaigns and messages). App\OpenApi\ApiUserEndpoint documents the /api/user route implemented as a closure in routes/api.php.
+L5SwaggerDocumentationTest — asserts /docs serves JSON and the Swagger UI page does not embed a bogus ?api-docs.json query string on the spec URL.
+Composer post-install-cmd runs php artisan l5-swagger:generate so storage/api-docs/api-docs.json is regenerated after composer install (helps production deployments).
+
+Removed
+
+Per-model Laravel policies (Campaign, Message, Subscriber, Tag, Template). Authorization no longer enforces ownership per resource.
+
+Changed
+
+Authorization model — Gate::before in AppServiceProvider allows any authorize() check for authenticated users (shared admin / API access; no per-user isolation via policies).
+Filament Messages — MessageResource lists all messages; the table query is not scoped to campaigns owned by the current user.
+GET /api/campaigns — returns all campaigns (no user_id filter on the index). Creating a campaign still sets user_id to the authenticated user for attribution.
+Filament Messages list (/messages): table rows are clickable — view for sent messages, edit for other statuses (recordUrl). New Audience column shows selected tags as blue badges, or an amber “All subscribers” badge when the message has no tags. New columns Emails sent (count of completed sends) and Opens (total) (sum of opens on sent rows). MessageResource::getEloquentQuery() eager-loads tags/campaign and adds the aggregates.
+Filament Message → Sends relation manager: optional filter “Hide sends to test-only subscribers” (enabled by default) hides rows where the recipient has tags but only testing tags; subscriber.tags is eager-loaded. Labels added for the messages table and filter in all six locales.
+App\Http\Controllers\L5SwaggerController extends the package Swagger controller and fixes documentation file URL generation so Laravel does not append a spurious ?api-docs.json query string to /docs (Swagger UI fetch error in production). Registered via container binding in AppServiceProvider.
+
+Fixed
+
+Swagger / OpenAPI UI could return 404 or fail to load the spec when the generated JSON was missing on the server, or when the UI requested /docs?api-docs.json; URL generation and deploy-time generation (see post-install-cmd above) address this.
+Duplicate message action could fail after loading the list query with withCount / withSum — Message::replicate() now strips aggregate attributes (emails_sent_count, opens_sum) that are not real columns.
+
+[2.0.0] - 2026-04-08
+
+Added
+
+REST API powered by Laravel Sanctum: full CRUD endpoints for subscribers, tags, templates, campaigns, and campaign messages (/api/*), protected by personal access tokens with fine-grained abilities.
+API token management page in the Filament admin panel — create, list, and revoke Sanctum tokens with selectable abilities (api, mcp).
+Newsletter report API endpoint (GET /api/reports/newsletter) with per-campaign filtering, date range, per-message breakdown, and daily timeseries.
+OpenAPI / Swagger documentation via l5-swagger — auto-generated spec available at /api/documentation.
+MCP server (/mcp/newsletter) for AI integrations (Cursor, Claude Code, etc.) using laravel/mcp, authenticated with Sanctum Bearer tokens (mcp ability). Includes six tools: list campaigns, newsletter report, send history analysis, subscriber insights, generate email template HTML, and create newsletter message. Ships with a reusable newsletter-assistant prompt.
+Policies for all API-exposed models (Campaign, Message, Subscriber, Tag, Template) enforcing ownership-based authorization (removed in 2.0.1 in favor of shared access; see that release).
+Eloquent API Resources for consistent JSON serialization (CampaignResource, MessageResource, SubscriberResource, TagResource, TemplateResource).
+Form request classes for API validation (store/update for each resource, plus the newsletter report request).
+NewsletterReportingService — dedicated service class for building report payloads (summary, per-message stats, timeseries), shared between the API and MCP tools.
+Testing tags (is_testing on tags): optional flag in Filament when creating or editing a tag; indicator column in the tags table.
+When a message targets recipients only via testing tags (all tags marked as testing), its sends are excluded from dashboard statistics (emails sent, opens, clicks, bounces, send chart).
+After a testing-audience send completes, per-recipient MessageSend rows (and related bounces) are removed, so they no longer appear in send history.
+Validation on messages: testing tags and normal tags cannot be mixed on the same message.
+User language (locale on users): Italian, English, German, French, Spanish, or Portuguese selectable in the Filament profile; panel UI and notifications use the chosen locale.
+Locale before login: the Filament login page uses the browser Accept-Language header when it matches a supported code; otherwise defaults to English. New users inherit locale from the browser on creation.
+Full translations for all six supported languages (de, en, es, fr, it, pt) — including all new API token and MCP labels.
+
+Changed
+
+Newsletter rate limits: NEWSLETTER_RATE_LIMIT_PER_MINUTE is read from the environment again (alongside NEWSLETTER_RATE_LIMIT_PER_HOUR / _PER_DAY). Config and README describe rolling windows, queue release() behaviour, estimated send time, and worker/retry_after tuning.
+Controller base class now uses AuthorizesRequests trait for policy-based authorization in API controllers.
+User model updated with HasApiTokens trait (Sanctum) and locale support.
+Application routing now includes api.php and ai.php route files; Sanctum abilities middleware registered.
+
+New Dependencies
+
+laravel/sanctum ^4.0
+laravel/mcp ^0.6.5
+darkaonline/l5-swagger ^11.0
+
+[1.0.3] - 2026-04-08
+
+Added
+
+Campaign slug field (unique), pre-filled from the campaign name in the Filament form; automatic numeric suffix when the slug collides with an existing one.
+UTM parameters on outbound newsletter links (utm_source=nl, utm_medium=newsletter, utm_campaign=<campaign slug>, utm_content=<message id>), merged onto HTTP(S) URLs before click tracking.
+
+[1.0.2] - 2026-04-08
+
+Fixed
+
+Env issue while Composer installing
+
+Deleted
+
+MCP configurations
+
+[1.0.1] - 2026-04-08
+
+Fixed
+
+Issue related to Composer dependecies
+
+[1.0.0] - 2026-03-04
+
+Added
+
+Subscriber ManagementCRUD operations for subscribers
+CSV import and export
+Tagging system
+Status management (pending, confirmed, unsubscribed)
+Double opt-in subscription flow
+
+Campaigns & MessagesHierarchical campaign organization
+Message creation with subject, content, and template selection
+Message status workflow (draft, ready, sending, sent)
+Immediate and scheduled sending
+
+HTML TemplatesCustomizable HTML templates
+Placeholder support for personalization
+
+SendingQueue-based email delivery
+Scheduled sending via cron (newsletter:send-scheduled)
+Rate limiting (per-minute, per-hour, per-day)
+
+TrackingOpen tracking
+Click tracking
+Unsubscribe tracking
+Per-recipient send logs
+
+TargetingFilter recipients by tags
+Filter by subscriber status
+
+Admin Panel (Filament 5)Dashboard with statistics and widgets
+Subscribers, Campaigns, Messages, Templates, Tags resources
+Multi-factor authentication (App, Email)
+Top navigation layout
+
+Public Routes/subscribe — subscription form and confirmation
+/unsubscribe/{subscriber} — unsubscribe flow
+
+Artisan Commandsnewsletter:seed-data — seed sample data
+newsletter:send-scheduled — send scheduled messages
+newsletter:process-pending — process pending queue
+newsletter:process-bounces — process IMAP bounces
+newsletter:rate-limits — display rate limit status
+
+Bounce DetectionIMAP integration for bounce processing
+Scheduled newsletter:process-bounces every 15 minutes
+
+BackupSpatie Laravel Backup integration
+SFTP backup destination support
+Daily backup schedule
