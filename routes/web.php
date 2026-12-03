@@ -8,10 +8,12 @@ use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\Web\AccountController;
 use App\Http\Controllers\Web\ApiTokenController;
 use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\BundleController;
 use App\Http\Controllers\Web\CampaignController;
 use App\Http\Controllers\Web\ContentVersionController;
 use App\Http\Controllers\Web\CustomFieldController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\NotificationController;
@@ -103,8 +105,11 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     // Audience
-    Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export');
-    Route::post('/subscribers/import', [SubscriberController::class, 'import'])->name('subscribers.import');
+    Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export')->middleware('password.confirm');
+    Route::post('/imports/{import}/start', [ImportController::class, 'start'])->name('imports.start');
+    Route::post('/imports/{import}/undo', [ImportController::class, 'undo'])->name('imports.undo');
+    Route::get('/imports/{import}/left-out', [ImportController::class, 'leftOut'])->name('imports.left-out');
+    Route::resource('imports', ImportController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::post('/subscribers/bulk', [SubscriberController::class, 'bulk'])->name('subscribers.bulk');
     Route::get('/subscribers/{subscriber}/personal-data', [SubscriberController::class, 'personalData'])->name('subscribers.personal-data');
     Route::post('/subscribers/{subscriber}/erase', [SubscriberController::class, 'erase'])->name('subscribers.erase');
@@ -179,6 +184,11 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/settings/upgrade', [SettingsController::class, 'upgrade'])->name('settings.upgrade');
+    Route::get('/settings/transfer', [BundleController::class, 'index'])->name('settings.transfer');
+    Route::get('/settings/transfer/export', [BundleController::class, 'export'])->name('settings.transfer.export');
+    Route::post('/settings/transfer', [BundleController::class, 'upload'])->name('settings.transfer.upload');
+    Route::post('/settings/transfer/apply', [BundleController::class, 'apply'])->name('settings.transfer.apply');
+    Route::delete('/settings/transfer', [BundleController::class, 'discard'])->name('settings.transfer.discard');
     Route::get('/settings/sso', [SsoProviderController::class, 'index'])->name('settings.sso')->middleware('password.confirm');
     Route::put('/settings/sso/only', [SsoProviderController::class, 'only'])->name('settings.sso.only');
     Route::post('/settings/sso', [SsoProviderController::class, 'store'])->name('settings.sso.store');

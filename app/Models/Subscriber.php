@@ -38,6 +38,7 @@ class Subscriber extends Model
         'unsubscribe_reason',
         'unsubscribe_comment',
         'do_not_track',
+        'data_transfer_id',
     ];
 
     /**

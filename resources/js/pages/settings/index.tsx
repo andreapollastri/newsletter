@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { useViewer } from '@/hooks/use-viewer';
 import { msg, t } from '@/lib/i18n';
 
 interface Props {
@@ -53,6 +54,7 @@ function Days({ id, label, hint, value, error, onChange }: { id: string; label: 
 export default function Settings({ settings, timezones, withoutSecondFactor, upgraded, trackingForcedOff, subscribeUrl, embedUrl }: Props) {
     const snippet = `<form action="${embedUrl}" method="post">\n  <input type="email" name="email" placeholder="you@example.com" required>\n  <input type="text" name="name" placeholder="Name">\n  <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">\n  <button type="submit">Subscribe</button>\n</form>`;
 
+    const viewer = useViewer();
     const form = useForm(settings);
 
     const submit = (event: FormEvent) => {
@@ -66,11 +68,18 @@ export default function Settings({ settings, timezones, withoutSecondFactor, upg
             title={t('Settings')}
             description={t('What applies to the whole organisation.')}
             actions={
-                upgraded && (
-                    <Button variant="outline" asChild>
-                        <Link href="/settings/upgrade">{t('What changed in version 3')}</Link>
-                    </Button>
-                )
+                <>
+                    {viewer.can('data.backup') && (
+                        <Button variant="outline" asChild>
+                            <Link href="/settings/transfer">{t('Move the set-up')}</Link>
+                        </Button>
+                    )}
+                    {upgraded && (
+                        <Button variant="outline" asChild>
+                            <Link href="/settings/upgrade">{t('What changed in version 3')}</Link>
+                        </Button>
+                    )}
+                </>
             }
         >
             <form onSubmit={submit} className="grid gap-6">

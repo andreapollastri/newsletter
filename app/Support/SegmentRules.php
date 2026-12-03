@@ -10,6 +10,7 @@ use App\Models\Tag;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -147,8 +148,9 @@ final class SegmentRules
         return match ($definition['kind']) {
             'text' => is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, 255) : $fail($missing),
             'status', 'choice', 'choices' => is_string($value) && in_array($value, $definition['options'] ?? [], true) ? $value : $fail($missing),
-            'tag' => is_string($value) && Tag::query()->whereKey($value)->exists() ? $value : $fail(__('A rule uses a tag that does not exist (any more).')),
-            'message' => is_string($value) && Message::query()->whereKey($value)->exists() ? $value : $fail(__('A rule uses a message that does not exist (any more).')),
+            // Checked to be an id before asking the database: PostgreSQL refuses anything else for a uuid column.
+            'tag' => Str::isUuid($value) && Tag::query()->whereKey($value)->exists() ? $value : $fail(__('A rule uses a tag that does not exist (any more).')),
+            'message' => Str::isUuid($value) && Message::query()->whereKey($value)->exists() ? $value : $fail(__('A rule uses a message that does not exist (any more).')),
             'date' => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) !== false ? $value : $fail($missing),
             'number' => is_numeric($value) ? $value + 0 : $fail($missing),
             default => $fail($missing),

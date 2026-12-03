@@ -13,9 +13,9 @@ use App\Models\SubscriberFieldValue;
 use App\Models\User;
 use App\Support\Permissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\ImportsSubscribers;
 use Tests\TestCase;
 
 /**
@@ -23,6 +23,7 @@ use Tests\TestCase;
  */
 class CustomFieldsTest extends TestCase
 {
+    use ImportsSubscribers;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -150,15 +151,15 @@ class CustomFieldsTest extends TestCase
         $this->field('topics', 'choices', ['News', 'Offers']);
 
         $csv = "email,name,city,age,vip,topics\nada@example.com,Ada,Milan,36,yes,News|Offers\ngrace@example.com,Grace,=Rome,old,no,\n";
-        $this->post('/subscribers/import', ['file' => UploadedFile::fake()->createWithContent('people.csv', $csv)])->assertSessionHasNoErrors();
+        $import = $this->importFile($csv);
 
         $ada = Subscriber::query()->where('email', 'ada@example.com')->sole();
         $grace = Subscriber::query()->where('email', 'grace@example.com')->sole();
         $this->assertSame(['city' => 'Milan', 'age' => 36, 'vip' => true, 'topics' => ['News', 'Offers']], $ada->fields());
         $this->assertSame(['city' => '=Rome', 'vip' => false], $grace->fields(), 'the value that is not a number is left out, the rest of the row is kept');
-        $this->assertSame(1, Activity::query()->where('event', 'subscribers.imported')->sole()->properties['invalid_values']);
+        $this->assertSame(1, $import->report['invalid_values']);
 
-        $export = $this->get('/subscribers/export')->streamedContent();
+        $export = $this->withSession(['auth.password_confirmed_at' => time()])->get('/subscribers/export')->streamedContent();
         $lines = array_map(str_getcsv(...), array_filter(explode("\n", ltrim($export, "\xEF\xBB\xBF"))));
         $this->assertSame(['city', 'age', 'vip', 'topics'], array_slice($lines[0], -4));
         $rows = collect(array_slice($lines, 1))->keyBy(0);

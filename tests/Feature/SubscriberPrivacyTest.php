@@ -17,11 +17,11 @@ use App\Services\SubscriberPrivacy;
 use App\Support\Permissions;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\ImportsSubscribers;
 use Tests\TestCase;
 
 /**
@@ -29,6 +29,7 @@ use Tests\TestCase;
  */
 class SubscriberPrivacyTest extends TestCase
 {
+    use ImportsSubscribers;
     use RefreshDatabase;
 
     private function privacy(): SubscriberPrivacy
@@ -121,7 +122,7 @@ class SubscriberPrivacyTest extends TestCase
     public function test_imports_and_the_api_say_where_the_consent_came_from(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->post('/subscribers/import', ['file' => UploadedFile::fake()->createWithContent('people.csv', "email,name\nada@example.com,Ada\n")])->assertSessionHasNoErrors();
+        $this->importFile("email,name\nada@example.com,Ada\n");
         $this->assertSame('import', Subscriber::query()->where('email', 'ada@example.com')->sole()->consents()->sole()->source);
 
         Sanctum::actingAs(User::factory()->create(), ['api']);
@@ -165,9 +166,9 @@ class SubscriberPrivacyTest extends TestCase
         $existing = Subscriber::factory()->create(['email' => 'grace@example.com']);
         $this->put("/subscribers/{$existing->id}", ['email' => 'ada@example.com', 'status' => 'confirmed', 'tags' => []])->assertSessionHasErrors('email');
 
-        $this->post('/subscribers/import', ['file' => UploadedFile::fake()->createWithContent('people.csv', "email\nADA@example.com\nnew@example.com\n")]);
+        $import = $this->importFile("email\nADA@example.com\nnew@example.com\n");
         $this->assertSame(['grace@example.com', 'new@example.com'], Subscriber::query()->orderBy('email')->pluck('email')->all());
-        $this->assertSame(1, Activity::query()->where('event', 'subscribers.imported')->sole()->properties['suppressed']);
+        $this->assertSame(1, $import->report['suppressed']);
 
         Sanctum::actingAs(User::factory()->create(), ['api']);
         $this->postJson('/api/subscribers', ['email' => 'ada@example.com', 'status' => 'confirmed'])->assertStatus(422)->assertJsonValidationErrors('email');

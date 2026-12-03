@@ -148,61 +148,10 @@ export function SubscriberDialog({ subscriber, tags, fields, open, onOpenChange 
     );
 }
 
-function ImportDialog({ tags, open, onOpenChange }: { tags: TagOption[]; open: boolean; onOpenChange: (open: boolean) => void }) {
-    const form = useForm<{ file: File | null; tag_id: string }>({ file: null, tag_id: '' });
-
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        form.post('/subscribers/import', { forceFormData: true, preserveScroll: true, onSuccess: () => onOpenChange(false) });
-    };
-
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <form onSubmit={submit} className="grid gap-5">
-                    <DialogHeader>
-                        <DialogTitle>{t('Import subscribers')}</DialogTitle>
-                        <DialogDescription>
-                            {t('A CSV file with a header row: "email" (required), "name", "tags" (comma separated). New addresses are added as confirmed; people who unsubscribed or bounced are never resubscribed.')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <Field label={t('CSV file')} htmlFor="import-file" error={form.errors.file}>
-                        <Input id="import-file" type="file" accept=".csv,text/csv,text/plain" required onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)} />
-                    </Field>
-                    <Field label={t('Add this tag to every row')} htmlFor="import-tag" hint={t('Optional')}>
-                        <Select value={form.data.tag_id || 'none'} onValueChange={(value) => form.setData('tag_id', value === 'none' ? '' : value)}>
-                            <SelectTrigger id="import-tag" className="w-full">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">{t('No tag')}</SelectItem>
-                                {tags.map((tag) => (
-                                    <SelectItem key={tag.id} value={tag.id}>
-                                        {tag.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                            {t('Cancel')}
-                        </Button>
-                        <Button type="submit" disabled={form.processing || !form.data.file}>
-                            {t('Import')}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 export default function SubscribersIndex({ subscribers, filters, tags, fields, counts }: { subscribers: Paginated<Subscriber>; filters: Filters; tags: TagOption[]; fields: CustomFieldDefinition[]; counts: Record<string, number> }) {
     const viewer = useViewer();
     const [editing, setEditing] = useState<Subscriber | null | undefined>(undefined);
     const [deleting, setDeleting] = useState<Subscriber | null>(null);
-    const [importing, setImporting] = useState(false);
     const [selected, setSelected] = useState<string[]>([]);
     const [bulkDelete, setBulkDelete] = useState(false);
     const total = Object.values(counts).reduce((sum, value) => sum + Number(value), 0);
@@ -236,9 +185,11 @@ export default function SubscribersIndex({ subscribers, filters, tags, fields, c
                         </Button>
                     )}
                     {viewer.can('subscribers.import') && (
-                        <Button variant="outline" onClick={() => setImporting(true)}>
-                            <Upload className="size-4" />
-                            {t('Import')}
+                        <Button variant="outline" asChild>
+                            <Link href="/imports">
+                                <Upload className="size-4" />
+                                {t('Import')}
+                            </Link>
                         </Button>
                     )}
                     {viewer.can('subscribers.create') && (
@@ -337,7 +288,7 @@ export default function SubscribersIndex({ subscribers, filters, tags, fields, c
                             <EmptyRow
                                 colSpan={6}
                                 title={total === 0 ? t('No subscribers yet') : t('Nothing found.')}
-                                description={total === 0 ? t('Add people one by one, import a CSV file, or share the public sign-up page.') : t('Try another search or clear the filters.')}
+                                description={total === 0 ? t('Add people one by one, import a file, or share the public sign-up page.') : t('Try another search or clear the filters.')}
                             />
                         )}
                         {subscribers.data.map((subscriber) => (
@@ -398,7 +349,6 @@ export default function SubscribersIndex({ subscribers, filters, tags, fields, c
             <TablePagination page={subscribers} />
 
             {editing !== undefined && <SubscriberDialog key={editing?.id ?? 'new'} subscriber={editing} tags={tags} fields={fields} open onOpenChange={(open) => !open && setEditing(undefined)} />}
-            {importing && <ImportDialog tags={tags} open onOpenChange={setImporting} />}
             <Confirm
                 open={deleting !== null}
                 onOpenChange={(open) => !open && setDeleting(null)}

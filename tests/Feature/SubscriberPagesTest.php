@@ -12,7 +12,6 @@ use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -191,7 +190,9 @@ class SubscriberPagesTest extends TestCase
         Subscriber::factory()->confirmed()->create(['email' => 'ada@example.com', 'name' => '=HYPERLINK("https://evil.test")']);
         Subscriber::factory()->pending()->create(['email' => 'grace@example.com']);
 
-        $response = $this->get('/subscribers/export?status=confirmed')->assertOk();
+        $this->get('/subscribers/export?status=confirmed')->assertRedirect(route('password.confirm'));
+
+        $response = $this->withSession(['auth.password_confirmed_at' => time()])->get('/subscribers/export?status=confirmed')->assertOk();
         $csv = $response->streamedContent();
 
         $this->assertStringContainsString('ada@example.com', $csv);
@@ -200,40 +201,12 @@ class SubscriberPagesTest extends TestCase
         $this->assertSame(1, Activity::query()->where('event', 'subscribers.exported')->count());
     }
 
-    public function test_import_adds_new_people_and_never_resubscribes(): void
-    {
-        $unsubscribed = Subscriber::factory()->unsubscribed()->create(['email' => 'left@example.com']);
-        $bounced = Subscriber::factory()->bounced()->create(['email' => 'bounced@example.com']);
-        Subscriber::factory()->create(['email' => 'gone@example.com'])->delete();
-
-        $csv = "Email;Nome;Tags\nnew@example.com;New Person;news, vip\nLEFT@example.com;Left;news\nbounced@example.com;Bounced;\ngone@example.com;Gone;\nnot-an-email;Nobody;\n";
-
-        $this->post('/subscribers/import', ['file' => UploadedFile::fake()->createWithContent('people.csv', $csv)])
-            ->assertSessionHasNoErrors()
-            ->assertSessionHas('success');
-
-        $new = Subscriber::query()->where('email', 'new@example.com')->firstOrFail();
-        $this->assertSame(SubscriberStatus::Confirmed, $new->status);
-        $this->assertEqualsCanonicalizing(['news', 'vip'], $new->tags->pluck('name')->all());
-
-        $this->assertSame(SubscriberStatus::Unsubscribed, $unsubscribed->fresh()->status);
-        $this->assertSame(SubscriberStatus::Bounced, $bounced->fresh()->status);
-        $this->assertTrue(Subscriber::withTrashed()->where('email', 'gone@example.com')->firstOrFail()->trashed());
-        $this->assertDatabaseMissing('subscribers', ['email' => 'not-an-email']);
-    }
-
-    public function test_import_needs_an_email_column(): void
-    {
-        $this->post('/subscribers/import', ['file' => UploadedFile::fake()->createWithContent('people.csv', "name\nAda\n")])
-            ->assertSessionHasErrors('file');
-    }
-
     public function test_editors_cannot_reach_subscribers(): void
     {
         $this->actingAs(User::factory()->editor()->create());
 
         $this->get('/subscribers')->assertForbidden();
         $this->post('/subscribers', ['email' => 'x@example.com', 'status' => 'pending'])->assertForbidden();
-        $this->get('/subscribers/export')->assertForbidden();
+        $this->withSession(['auth.password_confirmed_at' => time()])->get('/subscribers/export')->assertForbidden();
     }
 }
