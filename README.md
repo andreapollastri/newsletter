@@ -1,8 +1,8 @@
 # Newsletter System
 
-**Version 2.3.1** — [Changelog](CHANGELOG.md) · [Website & docs](https://newsletter.web.ap.it/)
+**Version 3 (in development on the `v3` branch)** — [Changelog](CHANGELOG.md) · [Website & docs](https://newsletter.web.ap.it/)
 
-A complete newsletter management system for Laravel, built with Filament. Manage subscribers, campaigns, HTML templates, scheduled sending, and full tracking — all from a modern admin panel. Includes a REST API, OpenAPI documentation, and an MCP server for AI integrations.
+A complete, self-hosted newsletter system for Laravel. Manage subscribers, campaigns, HTML templates, scheduled sending and tracking from a fast, modern interface; give every person the right role; sign in with a passkey or with your organisation's identity provider. Includes a REST API, OpenAPI documentation, and an MCP server for AI integrations.
 
 ![Newsletter dashboard with delivery KPIs and a daily chart of emails sent and opens](docs/images/dashboard.webp)
 
@@ -14,18 +14,22 @@ A complete newsletter management system for Laravel, built with Filament. Manage
 
 - [Features](#features)
 - [Screenshots](#screenshots)
-- [User Management & Roles](#user-management--roles)
+- [People, Roles & Permissions](#people-roles--permissions)
+- [Sign-in & Security](#sign-in--security)
+- [Single Sign-On](#single-sign-on)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Quick Start](#quick-start)
 - [Sending Newsletters](#sending-newsletters)
+- [Version History](#version-history)
 - [Monitoring & Analytics](#monitoring--analytics)
+- [Privacy & GDPR](#privacy--gdpr)
 - [Rate Limiting](#rate-limiting)
 - [REST API](#rest-api)
 - [MCP Server (AI Integrations)](#mcp-server-ai-integrations)
 - [Testing Tags](#testing-tags)
-- [Multilingual Support](#multilingual-support)
+- [Languages & Time Zones](#languages--time-zones)
 - [Public Routes](#public-routes)
 - [Scheduled Tasks](#scheduled-tasks)
 - [Artisan Commands](#artisan-commands)
@@ -36,110 +40,127 @@ A complete newsletter management system for Laravel, built with Filament. Manage
 
 ## Features
 
-| Feature                   | Description                                                          |
-| ------------------------- | -------------------------------------------------------------------- |
-| **Subscriber Management** | Import/export CSV, tagging, status management                        |
-| **Campaigns & Messages**  | Hierarchical organization of campaigns and messages                  |
-| **HTML Templates**        | Customizable templates with placeholder support                      |
-| **Scheduled Sending**     | Automatic delivery via cron                                          |
-| **Full Tracking**         | Unique opens/clicks per send, plus unsubscribe tracking              |
-| **Targeting**             | Include and exclude tags, with a live estimated recipients count     |
-| **Email Preview**         | Render messages and templates in a sandboxed preview before sending  |
-| **Dashboard**             | Statistics and monitoring widgets                                    |
-| **Rate Limiting**         | Configurable per-minute, per-hour, and per-day limits                |
-| **Bounce Detection**      | Optional IMAP processing of RFC 3464 delivery reports                |
-| **One-click Unsubscribe** | `List-Unsubscribe` + `List-Unsubscribe-Post` headers (RFC 8058)      |
-| **REST API**              | Full CRUD API with Sanctum authentication and OpenAPI docs           |
-| **MCP Server**            | AI integration endpoint for Cursor, Claude Code, and other clients   |
-| **Testing Tags**          | Mark tags as testing to exclude sends from production statistics     |
-| **Multilingual**          | Admin panel in Italian, English, German, French, Spanish, Portuguese |
-| **UTM Tracking**          | Automatic UTM parameters on signed, tracked outbound links           |
-| **Demo Data**             | `newsletter:seed-data` builds a realistic dataset to explore the app |
-| **User Roles**            | Three permission levels: Editor, Manager, Administrator              |
+| Feature                   | Description                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| **Subscriber Management** | Import/export CSV, tagging, status management, consent history                     |
+| **Campaigns & Messages**  | Campaigns group messages; a composer with rich text, preview and test send         |
+| **HTML Templates**        | A code editor with live preview and lint, and placeholders                         |
+| **Version History**       | Every saved state of a draft or a template: compare, name, restore                 |
+| **Scheduled Sending**     | Automatic delivery from Laravel's scheduler and default queue                      |
+| **Full Tracking**         | Unique opens/clicks per send, bounces and unsubscribes                             |
+| **Targeting**             | Include and exclude tags, with a live estimated recipients count                   |
+| **Dashboard**             | Delivery KPIs and charts, by day in your time zone                                 |
+| **Rate Limiting**         | Configurable per-minute, per-hour, and per-day limits                              |
+| **Bounce Detection**      | Optional IMAP processing of RFC 3464 delivery reports                              |
+| **One-click Unsubscribe** | `List-Unsubscribe` + `List-Unsubscribe-Post` headers (RFC 8058)                    |
+| **Roles & Permissions**   | Administrator, Manager, Editor, Analyst, and custom roles from a permission matrix |
+| **Sign-in Security**      | Two-factor authentication (TOTP), passkeys, invitations, account suspension        |
+| **Single Sign-On**        | OpenID Connect: Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…   |
+| **Audit Log**             | Who signed in and who did what, with filters and CSV export                        |
+| **Privacy & GDPR**        | Proof of consent, suppression list, data export and erasure per subscriber         |
+| **REST API**              | Full CRUD API with Sanctum authentication and OpenAPI docs                         |
+| **MCP Server**            | AI integration endpoint for Cursor, Claude Code, and other clients                 |
+| **Testing Tags**          | Mark tags as testing to exclude sends from production statistics                   |
+| **Languages**             | Italian, English, German, French, Spanish, Portuguese                              |
+| **Time Zones**            | Dates stored in UTC, shown in the organisation's or each person's zone             |
+| **UTM Tracking**          | Automatic UTM parameters on signed, tracked outbound links                         |
+| **Self-updating**         | Nightly updates with a database backup and automatic roll-back                     |
+| **Demo Data**             | `newsletter:seed-data` builds a realistic dataset to explore the app               |
 
 ---
 
 ## Screenshots
 
-| Messages and audiences | Include / exclude targeting |
+| Messages and audiences | Composer |
 | --- | --- |
-| ![Messages list with audience badges such as "not Partners", sends, opens, status and schedule](docs/images/messages.webp) | ![Message form with include tags, exclude tags and live estimated recipients](docs/images/message-recipients.webp) |
+| ![Messages list with audience badges, sends, opens, status and schedule](docs/images/messages.webp) | ![Message composer with rich text, audience and schedule](docs/images/message-recipients.webp) |
 | **Email preview** | **Per-message statistics** |
-| ![Email preview modal rendering a message inside its template](docs/images/email-preview.webp) | ![Sent message with sends, opens, clicks, failures, bounces and unsubscribes](docs/images/message-view.webp) |
+| ![Email preview rendering a message inside its template](docs/images/email-preview.webp) | ![Sent message with sends, opens, clicks, failures, bounces and unsubscribes](docs/images/message-view.webp) |
 | **Subscribers** | **API tokens & MCP** |
 | ![Subscribers list with statuses, tags, import and export](docs/images/subscribers.webp) | ![API tokens with API and MCP abilities and the MCP endpoint](docs/images/api-tokens.webp) |
 
 ---
 
-## User Management & Roles
+## People, Roles & Permissions
 
-The application supports three user roles with progressively broader permissions. Every user is assigned exactly one role, stored in the `role` column of the `users` table.
+Every person has one role; a role is a set of permissions. Four roles come with the application and cannot be changed; **Roles** lets Administrators build others from the permission matrix.
 
-### Roles
-
-| Role              | Description                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| **Editor**        | Focused on content creation. Can create and manage **draft** messages within existing campaigns.  |
-| **Manager**       | Full operational access. Manages campaigns, subscribers, tags, templates, and all message states. |
-| **Administrator** | Everything a Manager can do, plus **user management**, **API token management** and **updates**.  |
+| Role              | Description                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| **Administrator** | Everything, including users, roles, single sign-on, settings, the audit log and updates.           |
+| **Manager**       | Full operational access: subscribers, tags, campaigns, templates, every message, sending, reports. |
+| **Editor**        | Writes **draft** messages in existing campaigns. Cannot send.                                      |
+| **Analyst**       | Reads everything and exports reports. Changes nothing.                                             |
 
 ### Permission Matrix
 
-| Area                                  | Editor | Manager | Administrator |
-| ------------------------------------- | :----: | :-----: | :-----------: |
-| **Dashboard**                         |   —    |    ✓    |       ✓       |
-| **Campaigns** (view)                  |   ✓    |    ✓    |       ✓       |
-| **Campaigns** (create/edit/delete)    |   —    |    ✓    |       ✓       |
-| **Messages** (create)                 |   ✓    |    ✓    |       ✓       |
-| **Messages** (view/edit/delete draft) |   ✓    |    ✓    |       ✓       |
-| **Messages** (view sent/sending)      |   —    |    ✓    |       ✓       |
-| **Subscribers**                       |   —    |    ✓    |       ✓       |
-| **Tags**                              |   —    |    ✓    |       ✓       |
-| **Templates**                         |   —    |    ✓    |       ✓       |
-| **Users**                             |   —    |    —    |       ✓       |
-| **API Tokens**                        |   —    |    —    |       ✓       |
-| **Updates**                           |   —    |    —    |       ✓       |
-| **Newsletter Report API**             |   —    |    ✓    |       ✓       |
+| Area                                         | Editor | Analyst | Manager | Administrator |
+| -------------------------------------------- | :----: | :-----: | :-----: | :-----------: |
+| **Dashboard and reports**                    |   —    |    ✓    |    ✓    |       ✓       |
+| **Campaigns** (view)                         |   ✓    |    ✓    |    ✓    |       ✓       |
+| **Campaigns** (create/edit/delete)           |   —    |    —    |    ✓    |       ✓       |
+| **Messages** (write and delete drafts)       |   ✓    |    —    |    ✓    |       ✓       |
+| **Messages** (view sent, schedule and send)  |   —    |  view   |    ✓    |       ✓       |
+| **Subscribers, tags, templates**             |   —    |  view   |    ✓    |       ✓       |
+| **Suppression list**                         |   —    |    —    |    ✓    |       ✓       |
+| **Erase a subscriber's personal data**       |   —    |    —    |    —    |       ✓       |
+| **Users, roles, single sign-on, settings**   |   —    |    —    |    —    |       ✓       |
+| **API tokens, audit log, updates**           |   —    |    —    |    —    |       ✓       |
 
-### Navigation
+Permissions are `area.action` (`messages.send`, `subscribers.erase`, `audit.export`…). The interface hides what a person may not do, and the server refuses it.
 
-- **Editor** — lands on the **Campaigns** page after login; the dashboard is not shown in navigation.
-- **Manager / Administrator** — lands on the **Dashboard**; all navigation items are visible according to the matrix above.
-- **User menu** — the **Users**, **API Tokens** and **Updates** links appear only for Administrators.
+### Managing people
 
-### Managing Users
+Administrators **invite** people from **Users**: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be **suspended** (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted.
 
-Administrators can create, edit, and delete users from the **Users** page in the admin panel. When creating or editing a user, the following fields are available:
+![Users list with roles and sign-in protection](docs/images/users.webp)
 
-- **Name** and **Email** (required)
-- **Password** (required on create, optional on edit — leave blank to keep unchanged)
-- **Role** — select Editor, Manager, or Administrator
-- **Locale** — preferred language for the admin panel UI
+The first account is created from the command line and is always an Administrator:
 
-An administrator cannot delete their own account.
+```bash
+php artisan newsletter:make-user
+```
 
-![Users list with Administrator, Manager and Editor roles](docs/images/users.webp)
+---
 
-### Migrations
+## Sign-in & Security
 
-When upgrading from a version without roles, two migrations handle the transition:
+- **Password** with throttling, and reset by email.
+- **Two-factor authentication** with an authenticator app (TOTP) and recovery codes.
+- **Passkeys** (WebAuthn): sign in with a fingerprint, a face or a security key.
+- **Require a second factor** for everyone from **Settings → Security**: people without one are held on their security page until they set it up.
+- **Sessions**: see where you are signed in and sign out everywhere else.
+- **Audit log**: sign-ins, failed attempts, lock-outs, changes to second factors and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Kept for a configurable number of days (365 by default).
 
-1. `add_role_to_users_table` — adds the `role` column (defaults to `editor`).
-2. `set_all_existing_users_to_legacy_administrator_role` — promotes all pre-existing users to `administrator` so they retain full access.
+---
 
-They run like any other migration: from 2.3.0 on, every [update](#updates) runs them by itself; an installation on 2.2.0 or earlier is updated by hand one last time (see [Upgrading from 2.2.0 or earlier](#upgrading-from-220-or-earlier)).
+## Single Sign-On
 
-On a fresh install, the **first account** created without an explicit role (for example with `php artisan make:filament-user`) becomes an **Administrator**. Later accounts without a role default to **Editor**.
+**Single sign-on** (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for **Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and [Checkin](https://github.com/andreapollastri/checkin)**; any other provider works from its issuer address.
+
+1. Add a provider and copy its **callback address** (`https://your-app/auth/sso/{name}/callback`) into the provider.
+2. Paste the client ID and secret. **Test the connection** reads the provider's configuration without signing anybody in.
+3. Decide who gets in: only people who already have an account, or everyone the provider vouches for (optionally limited to email domains), with a role chosen by a groups claim.
+
+Sign-in uses the Authorization Code flow with PKCE; ID tokens are verified against the provider's published keys. An account is matched by email only when the provider says the address is verified, and by the provider's subject from then on. **Single sign-on only** hides passwords and passkeys for everyone but Administrators, who keep them at `/login?local=1` as the way back in.
+
+One provider can also be described in the environment instead of the interface:
+
+```env
+SSO_OIDC_NAME="Company login"
+SSO_OIDC_ISSUER=https://idp.example.com
+SSO_OIDC_CLIENT_ID=
+SSO_OIDC_CLIENT_SECRET=
+```
 
 ---
 
 ## Requirements
 
-- PHP 8.3+
+- PHP 8.4+
 - Laravel 13
-- Filament 5
-- Database (SQLite, MySQL, or PostgreSQL)
-- Queue driver (database, Redis, etc.)
+- Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)
+- Queue driver (database, Redis, etc.) with a worker on the **default queue**
 - Node.js 22+ (to build the frontend assets, also on the server: every [update](#updates) builds them)
 - Git on the server, for [updates](#updates)
 
@@ -175,10 +196,10 @@ npm install
 npm run build
 ```
 
-1. **Create an admin user** (if not using seed data). The first user becomes an Administrator:
+1. **Create the first user** (if not using seed data). It is always an Administrator:
 
 ```bash
-php artisan make:filament-user
+php artisan newsletter:make-user
 ```
 
 1. **Generate API documentation** (optional):
@@ -281,7 +302,7 @@ Or manually:
 php artisan queue:work --tries=3 --timeout=90
 ```
 
-1. **Access the admin panel:**
+1. **Sign in:**
 
 - **URL:** `https://newsletter.test` (Laravel Herd) or `http://localhost:8000`
 - **Default credentials** (after seeding): `admin@newsletter.test` / `password`
@@ -292,7 +313,7 @@ php artisan queue:work --tries=3 --timeout=90
 
 ### Immediate Sending
 
-1. Go to **Newsletter > Messages**
+1. Go to **Campaigns > Messages**
 2. Create a new message or select an existing one
 3. Set status to **Ready**
 4. Click **Send Now**
@@ -329,11 +350,35 @@ When tracking is enabled, links are rewritten to `/track/click/{send}` with UTM 
 
 ---
 
+## Version History
+
+Every save that changes a **draft message** (subject, body, template, recipients) or a **template** is kept as a version. **History**, in the composer and in the template editor, lists them with author and time and lets you:
+
+- see any version as an email, side by side with the latest, or as a line-by-line difference
+- give a version a name ("Approved by legal") so it is never folded into later saves or pruned
+- **restore** it — which adds a new version: nothing is ever overwritten — or start a **new message** from it
+
+Saves by the same person within ten minutes fold into one version. When a message is sent, the version that went out is marked; unnamed versions of messages sent more than 90 days ago are pruned every night.
+
+---
+
 ## Monitoring & Analytics
 
 - **Dashboard:** Main KPIs plus a daily chart of emails sent and opens, filterable by campaign and period
 - **Messages:** Status, audience and send counts per message
 - **Message Details:** Sends, opens, clicks, failures, bounces and unsubscribes, plus per-recipient tracking
+
+---
+
+## Privacy & GDPR
+
+- **Proof of consent.** The public form uses a double opt-in and keeps both steps: when and from where the person asked, when and from where they confirmed. People added by hand, by an import or through the API get a consent the organisation vouches for, marked as such. Every withdrawal is recorded with its source (unsubscribe link, a person, the API, a bounce).
+- **Suppression list.** Addresses that must never be added or imported again: people who were erased, who complained, or that you put there. Only a keyed hash of each address is stored, so the list can be checked but not read. The interface, the CSV import and the API refuse suppressed addresses; only the person can come back, by subscribing and confirming again.
+- **Right of access and portability.** *Download everything we hold* on a subscriber's page gives one JSON file: profile, tags, consents, messages received with opens and clicks, bounces.
+- **Right to erasure.** *Erase personal data* removes name, address, tags, consents, bounces, the IP addresses and user agents of opens and clicks, and what the audit log said about the person. The numbers of past messages stay, tied to nobody.
+- **One-click unsubscribe** (RFC 8058) in every message.
+
+Exporting and erasing need their own permissions (`subscribers.export`, `subscribers.erase`) and are written to the audit log without the address.
 
 ---
 
@@ -379,7 +424,7 @@ The application exposes a full REST API authenticated via **Laravel Sanctum** pe
 
 ### Authentication
 
-1. Go to the admin panel **user menu > API tokens** (or navigate to `/api-tokens`)
+1. Go to **Developers > API tokens** (or navigate to `/api-tokens`)
 2. Create a token with the **API** ability enabled
 3. Use the token in the `Authorization` header:
 
@@ -462,7 +507,7 @@ The server ships with a `newsletter-assistant` prompt — a reusable skill templ
 
 ### Setup in Your AI Client
 
-1. Create a token in the admin panel with the **MCP** ability
+1. Create a token under **Developers > API tokens** with the **MCP** ability
 2. Configure your AI client to connect to the MCP endpoint with the token as Bearer auth
 3. Debug locally with: `php artisan mcp:inspector mcp/newsletter`
 
@@ -503,7 +548,7 @@ For **send statistics** and **campaign listing**, use a token belonging to a **M
 
 ## Testing Tags
 
-Tags can be marked as **testing** (`is_testing` flag) in the Filament admin panel. When a message targets recipients **only** through testing tags:
+Tags can be marked as **testing** on the **Tags** page. When a message targets recipients **only** through testing tags:
 
 - Sends are **excluded from dashboard statistics** (emails sent, opens, clicks, bounces, charts)
 - After the send completes, per-recipient send rows and related bounces are **removed** from the database
@@ -513,13 +558,20 @@ This allows safe end-to-end testing of the sending pipeline without polluting pr
 
 ---
 
-## Multilingual Support
+## Languages & Time Zones
 
-The admin panel supports six languages: **Italian**, **English**, **German**, **French**, **Spanish**, and **Portuguese**.
+The interface speaks six languages: **Italian**, **English**, **German**, **French**, **Spanish**, and **Portuguese**.
 
-- Logged-in users can choose their language from the **Profile** page
-- Before login, the panel detects the browser `Accept-Language` header and uses the closest supported language (defaults to English)
-- New users automatically inherit the browser language on account creation
+- Each person chooses their language on the **Account** page
+- Before sign-in, the browser's `Accept-Language` header picks the closest supported language (English otherwise)
+- Notifications and invitations are written in the language of who receives them
+
+Dates are **stored in UTC** and shown in a time zone people recognise:
+
+- **Settings → Organisation** sets the zone everybody shares; the nightly update, the backups and the other clock-time jobs follow it
+- Each person can keep the organisation's zone, follow their browser, or pick a zone of their own
+- A message is scheduled in the zone you choose, and the composer says what that is in the organisation's zone
+- Days in the dashboard and in reports are days of the reader's zone
 
 ---
 
@@ -617,6 +669,25 @@ php artisan app:update auto off        # or on
 
 The installed release is in the `VERSION` file.
 
+### Upgrading from 2.3 to 3.0
+
+A 2.3 installation with automatic updates upgrades **by itself**: everything the upgrade needs runs in `php artisan migrate`. Before it happens you can see what it will touch:
+
+```bash
+php artisan newsletter:upgrade --check
+```
+
+What the upgrade does, without losing a row:
+
+- **Dates** are converted from Europe/Rome wall-clock time to UTC. The organisation's zone is set to Europe/Rome, so every date reads as before.
+- **Roles** become permissions: Editor, Manager and Administrator keep exactly what they could do.
+- **Two-factor authentication**: authenticator apps keep working with the same secret. Codes by email no longer exist: whoever used them sets up an authenticator app or a passkey at the next sign-in.
+- **Sending** stays on the `newsletters` queue until a worker is seen on the default queue, then moves there and tells the Administrators. `start-worker.sh` listens on both.
+- **Templates and drafts** get version 1 of their history; people already confirmed get a consent record marked as *proof not captured*.
+- **The old admin panel is removed entirely**: its import/export history tables, the files it exported, its second-factor columns and its notification format.
+
+Administrators find a summary under **Settings → What changed in version 3**. Requirements change too: PHP 8.4 or newer.
+
 ### Upgrading from 2.2.0 or earlier
 
 Those versions have no updater: update to 2.3.1 by hand one last time and make sure the [cron entry](#scheduled-tasks) is there. From then on, Newsletter updates itself. On a git checkout:
@@ -685,7 +756,7 @@ Run `npm run build` or `npm run dev` to compile assets.
 
 ### API issues
 
-1. Verify the token is valid: check the **API tokens** page in the admin panel
+1. Verify the token is valid: check the **API tokens** page
 2. Ensure the token has the correct ability (`api` for REST endpoints, `mcp` for the MCP server)
 3. Check the OpenAPI docs at `/api/documentation` for request/response format
 

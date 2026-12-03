@@ -49,8 +49,6 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
         'two_factor_secret',
         'two_factor_recovery_codes',
         'invitation_token',
-        'app_authentication_secret',
-        'app_authentication_recovery_codes',
     ];
 
     /**

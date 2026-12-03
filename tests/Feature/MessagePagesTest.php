@@ -18,7 +18,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * The message pages (list, composer, report) — the scenarios the Filament resource was tested with.
+ * The message pages: list, composer and report.
  */
 class MessagePagesTest extends TestCase
 {

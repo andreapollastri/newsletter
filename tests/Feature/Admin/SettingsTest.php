@@ -79,15 +79,15 @@ class SettingsTest extends TestCase
         $this->assertNull($user->fresh()->timezone);
     }
 
-    public function test_the_bell_shows_new_notices_and_those_written_by_version_2(): void
+    public function test_the_bell_shows_every_notice_that_has_a_title_whatever_wrote_it(): void
     {
         $user = User::factory()->create();
         $user->notify(new SystemNotification('Sending completed', 'Done.', 'success', '/messages'));
-        // A row as Filament stored it in 2.x.
+        // A row written by something else (a package, an older version): title and text are enough.
         $user->notifications()->create([
             'id' => '11111111-1111-4111-8111-111111111111',
-            'type' => 'Filament\\Notifications\\DatabaseNotification',
-            'data' => ['title' => 'Sending started', 'body' => 'Old row', 'status' => 'success', 'format' => 'filament', 'actions' => []],
+            'type' => 'Some\\Other\\Notification',
+            'data' => ['title' => 'Sending started', 'body' => 'Old row'],
         ]);
         $this->actingAs($user);
 

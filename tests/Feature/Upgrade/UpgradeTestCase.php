@@ -17,7 +17,7 @@ use Tests\TestCase;
  * Builds a database exactly as Newsletter 2.3.1 left it, then lets a test upgrade it.
  *
  * The rows come from `tests/Fixtures/upgrade-2.3.1.json`, written once by a real 2.3.1 application
- * (APP_TIMEZONE Europe/Rome): users with Filament's second factors, messages, sends, tokens, a queued
+ * (APP_TIMEZONE Europe/Rome): users with the second factors of 2.x, messages, sends, tokens, a queued
  * job, a notification — with times on both sides of both daylight-saving changes of 2026.
  */
 abstract class UpgradeTestCase extends TestCase

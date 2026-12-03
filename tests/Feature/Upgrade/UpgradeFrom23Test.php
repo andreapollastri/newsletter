@@ -11,6 +11,7 @@ use App\Models\Message;
 use App\Models\Subscriber;
 use App\Models\Suppression;
 use App\Models\User;
+use App\Notifications\SystemNotification;
 use App\Services\NewsletterReportingService;
 use App\Support\NewsletterHtml;
 use App\Support\Permissions;
@@ -22,6 +23,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -228,6 +231,48 @@ class UpgradeFrom23Test extends UpgradeTestCase
 
         $this->assertSame(0, Suppression::query()->count());
         $this->assertSame(64, strlen((string) Settings::get('privacy.suppression_key')));
+    }
+
+    public function test_nothing_of_the_old_panel_is_left_in_the_database(): void
+    {
+        foreach (['imports', 'exports', 'failed_import_rows'] as $table) {
+            $this->assertFalse(Schema::hasTable($table), "{$table} is gone");
+        }
+
+        foreach (['app_authentication_secret', 'app_authentication_recovery_codes', 'has_email_authentication'] as $column) {
+            $this->assertFalse(Schema::hasColumn('users', $column), "users.{$column} is gone");
+        }
+
+        // Its notifications are ordinary ones now, with what people read and nothing else.
+        $this->assertSame([SystemNotification::class], DB::table('notifications')->distinct()->pluck('type')->all());
+        $notification = DB::table('notifications')->where('data', 'like', '%Sending completed%')->sole();
+        $this->assertEquals(
+            ['title' => 'Sending completed', 'body' => '"Spring release" was sent to 3 recipients.', 'status' => 'success', 'url' => null],
+            json_decode($notification->data, true),
+        );
+    }
+
+    public function test_files_exported_by_the_old_panel_are_deleted_and_the_check_says_so_first(): void
+    {
+        Storage::fake('local');
+        $this->installVersion2();
+        Storage::disk('local')->put('filament_exports/7/subscribers.csv', "email\nada@example.test\n");
+        Storage::disk('local')->put('livewire-tmp/upload.csv', 'x');
+        Storage::disk('local')->put('backups/kept.zip', 'x');
+        DB::table('imports')->insert(['file_name' => 'people.csv', 'file_path' => 'x', 'importer' => 'x', 'total_rows' => 1, 'user_id' => 1, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->artisan('newsletter:upgrade', ['--check' => true])
+            ->expectsOutputToContain('failed_import_rows')
+            ->expectsOutputToContain('filament_exports')
+            ->assertSuccessful();
+        Storage::disk('local')->assertExists('filament_exports/7/subscribers.csv');
+        $this->assertSame(1, DB::table('imports')->count(), 'the check changes nothing');
+
+        $this->upgrade();
+
+        Storage::disk('local')->assertMissing('filament_exports/7/subscribers.csv');
+        Storage::disk('local')->assertMissing('livewire-tmp/upload.csv');
+        Storage::disk('local')->assertExists('backups/kept.zip');
     }
 
     public function test_reports_give_the_numbers_version_2_gave(): void

@@ -8,6 +8,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class Upgrade extends Command
 {
@@ -33,6 +35,8 @@ class Upgrade extends Command
     {
         $conversion = new TimezoneConversion(DB::connection());
 
+        $this->reportWhatThePanelLeft();
+
         if (Schema::hasTable('settings') && Settings::get('upgrade.timezone') !== null) {
             $this->components->info('This database already stores UTC (converted on '.Settings::get('upgrade.timezone')['converted_at'].').');
 
@@ -55,6 +59,34 @@ class Upgrade extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The tables and files of the Filament panel of 2.x: removed by `migrate`, listed here before it
+     * runs, and afterwards if a disk could not be cleaned.
+     */
+    private function reportWhatThePanelLeft(): void
+    {
+        $tables = array_values(array_filter(['imports', 'exports', 'failed_import_rows'], Schema::hasTable(...)));
+
+        if ($tables !== []) {
+            $this->components->info('Tables of the old panel that will be removed for good:');
+            $this->table(['Table', 'Rows'], array_map(fn (string $table): array => [$table, DB::table($table)->count()], $tables));
+        }
+
+        foreach (array_unique(['local', 'public', (string) config('filesystems.default')]) as $disk) {
+            foreach (['filament_exports', 'livewire-tmp'] as $directory) {
+                try {
+                    $left = config("filesystems.disks.{$disk}") !== null && Storage::disk($disk)->directoryExists($directory);
+                } catch (Throwable) {
+                    $left = false;
+                }
+
+                if ($left) {
+                    $this->components->warn("Files of the old panel on the [{$disk}] disk, in [{$directory}]: ".($tables === [] ? 'they could not be deleted, remove them by hand.' : 'they will be deleted.'));
+                }
+            }
+        }
     }
 
     /**

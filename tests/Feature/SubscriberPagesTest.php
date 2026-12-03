@@ -13,7 +13,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * The subscriber pages — the scenarios the Filament resource was tested with, plus import and export.
+ * The subscriber pages: list, filters, create and edit, bulk actions, import and export.
  */
 class SubscriberPagesTest extends TestCase
 {

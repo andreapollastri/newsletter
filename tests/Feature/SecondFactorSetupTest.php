@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * 2.x let people receive their second factor by email. 3.0 does not: whoever relied on it (and
  * everyone, when the organisation requires a second factor) must set up an authenticator app or a
- * passkey before going on. Replaces the test of Filament's email codes.
+ * passkey before going on.
  */
 class SecondFactorSetupTest extends TestCase
 {

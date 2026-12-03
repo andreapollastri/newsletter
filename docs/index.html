@@ -6,12 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Newsletter — Open-source Laravel newsletter platform</title>
   <meta name="description"
-    content="Production-grade newsletter system for Laravel: Filament admin, REST API, MCP for AI agents, tracking, roles, and scheduled sending." />
+    content="Production-grade newsletter system for Laravel: a fast React interface, REST API, MCP for AI agents, tracking, roles, single sign-on and scheduled sending." />
   <meta name="theme-color" content="#1d6fd8" />
   <link rel="canonical" href="https://newsletter.web.ap.it/" />
   <meta property="og:title" content="Newsletter — Open-source Laravel newsletter platform" />
   <meta property="og:description"
-    content="AI-ready · API-first · Filament admin. Manage subscribers, campaigns, templates, and delivery analytics." />
+    content="AI-ready · API-first · self-hosted. Manage subscribers, campaigns, templates, and delivery analytics." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://newsletter.web.ap.it/" />
   <meta property="og:image" content="https://newsletter.web.ap.it/images/og-dashboard.jpg" />
@@ -951,7 +951,7 @@
       </div>
       <h1>AI-ready newsletters<br>for Laravel.</h1>
       <p>
-        MCP for agents, REST for CRM, Filament for operators — subscribers to delivery analytics in one open-source app.
+        MCP for agents, REST for CRM, a fast interface for operators — subscribers to delivery analytics in one open-source app.
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#install">Get started</a>
@@ -980,7 +980,7 @@
       <h2 class="section-title">Built for operators<br>and integrations.</h2>
       <p class="section-lead">
         Three surfaces, one source of truth — the admin panel, the REST API, and an MCP server for AI clients.
-        PHP 8.3+ · Laravel 13 · Filament 5 · MIT · v2.3
+        PHP 8.4+ · Laravel 13 · React 19 · MIT · v3
       </p>
 
       <div class="coverage-list">
@@ -1161,13 +1161,13 @@
           <div class="code-header">
             <span>bash — configure &amp; run</span>
             <button class="copy-btn" type="button"
-              data-copy="cp .env.example .env&#10;php artisan key:generate&#10;php artisan migrate&#10;npm install &amp;&amp; npm run build&#10;php artisan make:filament-user">Copy</button>
+              data-copy="cp .env.example .env&#10;php artisan key:generate&#10;php artisan migrate&#10;npm install &amp;&amp; npm run build&#10;php artisan newsletter:make-user">Copy</button>
           </div>
           <pre><span class="tok-cmd">cp</span> .env.example .env
 <span class="tok-cmd">php artisan</span> <span class="tok-arg">key:generate</span>
 <span class="tok-cmd">php artisan</span> <span class="tok-arg">migrate</span>
 <span class="tok-cmd">npm install</span> &amp;&amp; <span class="tok-cmd">npm run</span> <span class="tok-arg">build</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">make:filament-user</span></pre>
+<span class="tok-cmd">php artisan</span> <span class="tok-arg">newsletter:make-user</span></pre>
         </div>
       </div>
 
@@ -1214,7 +1214,7 @@
         <article class="doc-block" id="doc-overview">
           <h3>Overview</h3>
           <p>
-            Newsletter is a complete newsletter management system for Laravel, built with Filament.
+            Newsletter is a complete, self-hosted newsletter management system for Laravel, with an interface built on Inertia, React and shadcn/ui.
             Manage subscribers, campaigns, HTML templates, scheduled sending, and full tracking from a modern admin
             panel.
           </p>
@@ -1229,7 +1229,7 @@
           <ul>
             <li><strong>PHP</strong> <code>8.3+</code></li>
             <li><strong>Laravel</strong> <code>13</code></li>
-            <li><strong>Filament</strong> <code>5</code></li>
+            
             <li><strong>Database</strong> SQLite, MySQL, or PostgreSQL</li>
             <li><strong>Queue</strong> database, Redis, or similar</li>
             <li><strong>Node.js</strong> <code>22+</code> for Vite asset builds — on the server too, every update
@@ -1257,9 +1257,9 @@
             <div class="code-header">
               <span>bash</span>
               <button class="copy-btn" type="button"
-                data-copy="php artisan make:filament-user&#10;./start-worker.sh">Copy</button>
+                data-copy="php artisan newsletter:make-user&#10;./start-worker.sh">Copy</button>
             </div>
-            <pre><span class="tok-cmd">php artisan</span> <span class="tok-arg">make:filament-user</span>
+            <pre><span class="tok-cmd">php artisan</span> <span class="tok-arg">newsletter:make-user</span>
 <span class="tok-cmd">./start-worker.sh</span></pre>
           </div>
           <p style="margin-top:1rem">
@@ -1428,7 +1428,7 @@
           </p>
           <h4>Testing tags</h4>
           <p>
-            Mark tags as testing in Filament. Messages that target <em>only</em> testing tags are excluded from
+            Mark tags as testing on the Tags page. Messages that target <em>only</em> testing tags are excluded from
             production statistics
             and cleaned up after the send — so you can dry-run the pipeline safely.
           </p>

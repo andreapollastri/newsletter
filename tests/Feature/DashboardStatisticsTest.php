@@ -15,8 +15,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * The numbers of the dashboard — the scenarios the Filament chart widget was tested with,
- * plus the days being days of the reader's time zone.
+ * The numbers of the dashboard, with days being days of the reader's time zone.
  */
 class DashboardStatisticsTest extends TestCase
 {
