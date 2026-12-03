@@ -6,6 +6,7 @@ use App\Enums\SubscriberStatus;
 use App\Mail\SubscriptionConfirmation;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -13,6 +14,14 @@ use Tests\TestCase;
 class SubscribeControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Public sign-up is off on a new installation: these tests are about it being on.
+        Settings::set('subscribe.public', true);
+    }
 
     public function test_can_render_subscription_form(): void
     {

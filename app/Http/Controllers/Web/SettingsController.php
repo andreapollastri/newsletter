@@ -27,6 +27,7 @@ class SettingsController extends Controller
                 'organisation_name' => (string) (Settings::get('organisation.name') ?: config('app.name')),
                 'organisation_timezone' => Timezones::organisation(),
                 'require_two_factor' => Settings::bool('security.require_two_factor'),
+                'public_sign_up' => Organisation::signUpOpen(),
                 'audit_retention_days' => (int) Settings::get('audit.retention_days', config('activitylog.clean_after_days')),
                 'organisation_address' => Organisation::address(),
                 'organisation_privacy_url' => (string) Settings::get('organisation.privacy_url', ''),
@@ -53,6 +54,7 @@ class SettingsController extends Controller
             'organisation_name' => ['required', 'string', 'max:120'],
             'organisation_timezone' => ['required', 'string', 'timezone:all'],
             'require_two_factor' => ['boolean'],
+            'public_sign_up' => ['sometimes', 'boolean'],
             'audit_retention_days' => ['required', 'integer', 'min:30', 'max:3650'],
             'organisation_address' => ['sometimes', 'nullable', 'string', 'max:255'],
             'organisation_privacy_url' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
@@ -77,6 +79,10 @@ class SettingsController extends Controller
             }
         }
 
+        if (array_key_exists('public_sign_up', $data)) {
+            $after['subscribe.public'] = (bool) $data['public_sign_up'];
+        }
+
         if (isset($data['privacy_tracking'])) {
             $after['privacy.tracking'] = $data['privacy_tracking'];
         }
@@ -89,6 +95,9 @@ class SettingsController extends Controller
 
         $before = array_map(fn (string $key): mixed => Settings::get($key), array_combine(array_keys($after), array_keys($after)));
         $before['security.require_two_factor'] = Settings::bool('security.require_two_factor');
+        if (array_key_exists('subscribe.public', $after)) {
+            $before['subscribe.public'] = Organisation::signUpOpen();
+        }
 
         Settings::setMany($after);
 

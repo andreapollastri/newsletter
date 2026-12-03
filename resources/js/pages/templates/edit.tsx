@@ -1,11 +1,14 @@
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, History, Monitor, Smartphone, TriangleAlert } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ArrowLeft, History, ImagePlus, Monitor, Smartphone, TriangleAlert } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import type { InsertIntoEditor } from '@/components/code-editor';
 import { EmailFrame } from '@/components/email-preview';
 import { Field } from '@/components/field';
+import { MediaPicker } from '@/components/media-picker';
 import { Page } from '@/components/page';
 import { VersionHistory } from '@/components/version-history';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -40,9 +43,19 @@ function lint(html: string): string[] {
     return issues;
 }
 
-export default function TemplateEdit({ template, sampleBody }: { template: { id: string | null; name: string; html_content: string }; sampleBody: string }) {
+/** A picture as mail programs want it: absolute address, a description, fluid up to the width of the column. */
+function imageTag(url: string, alt: string): string {
+    const text = alt.trim().replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+
+    return `<img src="${url}" alt="${text}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;">`;
+}
+
+export default function TemplateEdit({ template, sampleBody, sample }: { template: { id: string | null; name: string; html_content: string }; sampleBody: string; sample: Record<string, string> }) {
     const viewer = useViewer();
     const form = useForm({ name: template.name, html_content: template.html_content });
+    const insert = useRef<InsertIntoEditor | null>(null);
+    const [picking, setPicking] = useState(false);
+    const [picture, setPicture] = useState<{ url: string; alt: string } | null>(null);
     const [device, setDevice] = useState('desktop');
     const [history, setHistory] = useState(false);
     const [preview, setPreview] = useState(template.html_content);
@@ -58,11 +71,26 @@ export default function TemplateEdit({ template, sampleBody }: { template: { id:
     const rendered = useMemo(() => {
         const merged = preview.includes('{{body}}') ? preview.replaceAll('{{body}}', sampleBody) : preview + sampleBody;
 
-        return merged
+        return Object.entries(sample)
+            .reduce((html, [placeholder, value]) => html.replaceAll(`{{${placeholder}}}`, value), merged)
             .replaceAll('{{name}}', viewer.user?.name ?? '')
             .replaceAll('{{email}}', viewer.user?.email ?? '')
-            .replaceAll('{{unsubscribe_url}}', '#');
-    }, [preview, sampleBody, viewer.user]);
+            .replaceAll(/\{\{(unsubscribe_url|preferences_url|view_in_browser_url)\}\}/g, '#');
+    }, [preview, sampleBody, sample, viewer.user]);
+
+    const insertPicture = (event: FormEvent) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (picture) {
+            // With the editor not loaded yet there is no cursor: the picture goes at the end.
+            if (insert.current) {
+                insert.current(imageTag(picture.url, picture.alt));
+            } else {
+                form.setData('html_content', `${form.data.html_content}\n${imageTag(picture.url, picture.alt)}`);
+            }
+        }
+        setPicture(null);
+    };
 
     const issues = useMemo(() => lint(form.data.html_content), [form.data.html_content]);
 
@@ -80,7 +108,7 @@ export default function TemplateEdit({ template, sampleBody }: { template: { id:
             <Page
                 width="full"
                 title={exists ? form.data.name || t('Template') : t('New template')}
-                description={t('Placeholders: {{body}}, {{name}}, {{email}}, {{unsubscribe_url}}')}
+                description={t('Placeholders: {{body}}, {{name}}, {{email}}, {{unsubscribe_url}}, {{preferences_url}}, {{view_in_browser_url}}, {{organisation_name}}, {{organisation_address}}')}
                 actions={
                     <>
                         <Button type="button" variant="outline" asChild>
@@ -109,11 +137,17 @@ export default function TemplateEdit({ template, sampleBody }: { template: { id:
                     <div className="grid gap-2">
                         <div className="flex h-9 items-center justify-between">
                             <span className="text-sm font-medium">HTML</span>
-                            <span className="text-xs text-muted-foreground tabular-nums">{(new Blob([form.data.html_content]).size / 1024).toFixed(1)} KB</span>
+                            <div className="flex items-center gap-3">
+                                <span className="text-xs text-muted-foreground tabular-nums">{(new Blob([form.data.html_content]).size / 1024).toFixed(1)} KB</span>
+                                <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)} title={t('Choose a picture from the media library, or upload one: it is written where the cursor is.')}>
+                                    <ImagePlus className="size-4" />
+                                    {t('Insert image')}
+                                </Button>
+                            </div>
                         </div>
                         <div className={cn('h-[62vh] overflow-hidden rounded-md border', form.errors.html_content && 'border-destructive')}>
                             <Suspense fallback={<Skeleton className="h-full w-full rounded-none" />}>
-                                <CodeEditor value={form.data.html_content} onChange={(value) => form.setData('html_content', value)} />
+                                <CodeEditor value={form.data.html_content} onChange={(value) => form.setData('html_content', value)} insertRef={insert} />
                             </Suspense>
                         </div>
                         {form.errors.html_content && <p className="text-xs font-medium text-destructive">{form.errors.html_content}</p>}
@@ -151,6 +185,28 @@ export default function TemplateEdit({ template, sampleBody }: { template: { id:
                 )}
                 {exists && <VersionHistory basePath={`/templates/${template.id}/versions`} open={history} onOpenChange={setHistory} />}
             </Page>
+            <MediaPicker open={picking} onOpenChange={setPicking} onSelect={(url) => setPicture({ url, alt: '' })} />
+            <Dialog open={picture !== null} onOpenChange={(open) => !open && setPicture(null)}>
+                <DialogContent>
+                    {/* A form of its own: sending it must not save the template behind it. */}
+                    <form onSubmit={insertPicture} className="grid gap-5">
+                        <DialogHeader>
+                            <DialogTitle>{t('Insert image')}</DialogTitle>
+                            <DialogDescription>{t('It is written where the cursor is, as wide as the column and smaller on a phone.')}</DialogDescription>
+                        </DialogHeader>
+                        {picture && <img src={picture.url} alt="" className="mx-auto max-h-48 rounded-md border object-contain" />}
+                        <Field label={t('Description')} htmlFor="picture-alt" hint={t('Read aloud by screen readers and shown when pictures are blocked. Leave it empty for a decoration.')}>
+                            <Input id="picture-alt" autoFocus maxLength={200} value={picture?.alt ?? ''} onChange={(event) => picture && setPicture({ ...picture, alt: event.target.value })} />
+                        </Field>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setPicture(null)}>
+                                {t('Cancel')}
+                            </Button>
+                            <Button type="submit">{t('Insert')}</Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </form>
     );
 }

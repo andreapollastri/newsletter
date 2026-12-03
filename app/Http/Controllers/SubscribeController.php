@@ -8,6 +8,7 @@ use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Services\SubscriberPrivacy;
+use App\Support\Organisation;
 use App\Support\UserLocale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,6 +31,8 @@ class SubscribeController extends Controller
 
     public function showForm(): View
     {
+        abort_unless(Organisation::signUpOpen(), 404);
+
         return view('subscribe.form', ['topics' => Tag::publicTopics()]);
     }
 
@@ -39,6 +42,8 @@ class SubscribeController extends Controller
      */
     public function subscribe(Request $request): View
     {
+        abort_unless(Organisation::signUpOpen(), 404);
+
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],

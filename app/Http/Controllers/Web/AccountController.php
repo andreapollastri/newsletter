@@ -81,8 +81,8 @@ class AccountController extends Controller
      */
     public function sendEmailCode(Request $request, EmailCodes $codes): RedirectResponse
     {
-        if (! $codes->send($request->user(), $request->session(), 'setup')) {
-            return back()->with('error', __('Too many codes were asked for. Try again in a few minutes.'));
+        if (($problem = $codes->send($request->user(), $request->session(), 'setup')) !== null) {
+            return back()->with('error', $problem);
         }
 
         return back()->with('success', __('We sent a code to :email.', ['email' => $request->user()->email]));

@@ -6,6 +6,7 @@ use App\Models\Activity;
 use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Testing\AssertableInertia as Assert;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
@@ -101,6 +102,35 @@ class SecondFactorSetupTest extends TestCase
             ->where('users.data.1.second_factor_required', false)
             ->where('users.data.2.email_codes', false)
             ->where('users.data.2.second_factor_required', true));
+    }
+
+    public function test_an_administrator_removes_the_second_factor_of_somebody_who_lost_it(): void
+    {
+        $administrator = User::factory()->create();
+        $person = User::factory()->editor()->create();
+        $person->forceFill(['two_factor_secret' => Crypt::encrypt('secret'), 'two_factor_recovery_codes' => Crypt::encrypt('[]'), 'two_factor_confirmed_at' => now(), 'email_two_factor_at' => now()])->save();
+        $person->passkeys()->create(['name' => 'Laptop', 'credential_id' => 'credential-1', 'credential' => ['publicKey' => 'x']]);
+        $this->actingAs($administrator);
+
+        // Removing somebody's protection asks for the password again.
+        $this->post("/users/{$person->id}/second-factor/reset")->assertRedirect('/user/confirm-password');
+        $this->assertTrue($person->fresh()->hasSecondFactor());
+
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        $this->post("/users/{$person->id}/second-factor/reset")->assertSessionHas('success');
+
+        $person->refresh();
+        $this->assertFalse($person->hasEnabledTwoFactorAuthentication());
+        $this->assertFalse($person->usesEmailCodes());
+        $this->assertSame(0, $person->passkeys()->count());
+        $this->assertNull($person->two_factor_recovery_codes);
+        $entry = Activity::query()->where('event', 'users.second-factor-reset')->sole();
+        $this->assertEquals($person->id, $entry->subject_id);
+        $this->assertSame(1, $entry->properties['passkeys_removed']);
+
+        // Not on oneself (Account → Security is the place), and not by who cannot manage people.
+        $this->post("/users/{$administrator->id}/second-factor/reset")->assertStatus(422);
+        $this->actingAs($person)->withSession(['auth.password_confirmed_at' => time()])->post("/users/{$administrator->id}/second-factor/reset")->assertForbidden();
     }
 
     public function test_managing_the_second_factor_asks_for_the_password_again(): void

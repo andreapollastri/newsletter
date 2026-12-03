@@ -42,6 +42,7 @@ interface Filters {
     search: string;
     status: string | null;
     tag: string | null;
+    segment: number | null;
     sort: string;
     direction: string;
 }
@@ -148,7 +149,21 @@ export function SubscriberDialog({ subscriber, tags, fields, open, onOpenChange 
     );
 }
 
-export default function SubscribersIndex({ subscribers, filters, tags, fields, counts }: { subscribers: Paginated<Subscriber>; filters: Filters; tags: TagOption[]; fields: CustomFieldDefinition[]; counts: Record<string, number> }) {
+export default function SubscribersIndex({
+    subscribers,
+    filters,
+    tags,
+    segments,
+    fields,
+    counts,
+}: {
+    subscribers: Paginated<Subscriber>;
+    filters: Filters;
+    tags: TagOption[];
+    segments: Array<{ id: number; name: string }>;
+    fields: CustomFieldDefinition[];
+    counts: Record<string, number>;
+}) {
     const viewer = useViewer();
     const [editing, setEditing] = useState<Subscriber | null | undefined>(undefined);
     const [deleting, setDeleting] = useState<Subscriber | null>(null);
@@ -229,6 +244,21 @@ export default function SubscribersIndex({ subscribers, filters, tags, fields, c
                         ))}
                     </SelectContent>
                 </Select>
+                {segments.length > 0 && (
+                    <Select value={filters.segment === null ? 'all' : String(filters.segment)} onValueChange={(value) => applyFilters({ segment: value === 'all' ? null : value })}>
+                        <SelectTrigger className="w-48" aria-label={t('Segment')}>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">{t('All segments')}</SelectItem>
+                            {segments.map((segment) => (
+                                <SelectItem key={segment.id} value={String(segment.id)}>
+                                    {segment.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
                 {selected.length > 0 && (
                     <div className="ml-auto flex items-center gap-2 text-sm">
                         <span className="text-muted-foreground">{t(':count selected', { count: selected.length })}</span>

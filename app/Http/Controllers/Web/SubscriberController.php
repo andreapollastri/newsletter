@@ -8,10 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Consent;
 use App\Models\CustomField;
 use App\Models\MessageSend;
+use App\Models\Segment;
 use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Services\SubscriberPrivacy;
 use App\Services\SubscriberTimeline;
+use App\Support\SegmentRules;
 use App\Support\UserLocale;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +42,7 @@ class SubscriberController extends Controller
         return Inertia::render('subscribers/index', [
             'filters' => $filters,
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
+            'segments' => $request->user()->can('segments.view') ? Segment::query()->orderBy('name')->get(['id', 'name']) : [],
             'fields' => $this->fieldDefinitions(),
             'counts' => Subscriber::query()->toBase()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
             'subscribers' => $this->query($filters)
@@ -255,13 +258,15 @@ class SubscriberController extends Controller
             'search' => trim((string) $request->query('search')),
             'status' => SubscriberStatus::tryFrom($status)?->value,
             'tag' => Str::isUuid((string) $request->query('tag')) ? (string) $request->query('tag') : null,
+            // Who matches a segment right now: only for who may see segments.
+            'segment' => $request->user()->can('segments.view') && Segment::query()->whereKey((int) $request->query('segment'))->exists() ? (int) $request->query('segment') : null,
             'sort' => in_array($sort, self::SORTABLE, true) ? $sort : 'created_at',
             'direction' => $request->query('direction') === 'asc' ? 'asc' : 'desc',
         ];
     }
 
     /**
-     * @param  array{search: string, status: ?string, tag: ?string, sort: string, direction: string}  $filters
+     * @param  array{search: string, status: ?string, tag: ?string, segment: ?int, sort: string, direction: string}  $filters
      * @return Builder<Subscriber>
      */
     private function query(array $filters): Builder
@@ -272,6 +277,7 @@ class SubscriberController extends Controller
                 ->orWhereLike('name', "%{$filters['search']}%")))
             ->when($filters['status'], fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['tag'], fn (Builder $query, string $tag) => $query->whereHas('tags', fn (Builder $inner) => $inner->where('tags.id', $tag)))
+            ->when($filters['segment'], fn (Builder $query, int $segment) => SegmentRules::apply($query, Segment::query()->findOrFail($segment)->rules))
             ->orderBy($filters['sort'], $filters['direction'])
             ->orderBy('id');
     }

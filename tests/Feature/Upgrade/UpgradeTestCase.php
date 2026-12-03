@@ -176,9 +176,10 @@ abstract class UpgradeTestCase extends TestCase
     {
         foreach ($this->fixture['tables'] as $table => $rows) {
             $expected = count($rows);
-            // The upgrade notice adds one notification per Administrator (two in the fixture).
+            // Each Administrator (two in the fixture) is told about the upgrade, and that public
+            // sign-up — kept on, since there are subscribers — can now be switched off.
             if ($table === 'notifications') {
-                $expected += 2;
+                $expected += 4;
             }
             $this->assertSame($expected, DB::table($table)->count(), $table);
         }

@@ -128,6 +128,31 @@ class UserController extends Controller
         return back()->with('success', __('Account suspended.'));
     }
 
+    /**
+     * For somebody who lost the phone or the mailbox: takes away every second factor — authenticator
+     * app with its recovery codes, codes by email, passkeys — so that the password is enough to get
+     * back in. Where the organisation requires a second factor, a new one is set up right after.
+     */
+    public function resetSecondFactor(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+        abort_if($user->is($request->user()), 422, __('Use Account → Security for your own account.'));
+
+        $user->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+            'email_two_factor_at' => null,
+            'two_factor_setup_required' => false,
+        ])->save();
+        $passkeys = $user->passkeys()->count();
+        $user->passkeys()->delete();
+
+        Audit::action('users.second-factor-reset', $user, ['passkeys_removed' => $passkeys]);
+
+        return back()->with('success', __('Second factor removed: :name now signs in with the password alone.', ['name' => $user->name]));
+    }
+
     public function resume(User $user): RedirectResponse
     {
         $this->authorize('update', $user);

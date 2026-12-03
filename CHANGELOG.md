@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.0.2] - 2026-12-03
+
+### Added
+
+- **Codes by email are a second factor again.** A 6-digit code sent after the password, switched on from **Account → Security** once a code sent to the mailbox has come back; ten minutes and five attempts per code, in the browser that asked for it, with a limit per person on codes asked for and on wrong ones. With an authenticator app too, the app is asked first and the email is the way in without it. It counts for **Require a second factor**. People who used codes by email in 2.x — whom 3.0.0 and 3.0.1 asked to set up an app or a passkey — get them back with this update.
+- **Remove the second factor** of somebody who lost their phone, from **Users** (asks for your password again, recorded in the audit log).
+- **Public sign-up is a switch**, off on a new installation: **Settings → Sign-up form → Public sign-up**. Off, `/subscribe` and the form for other sites answer "not found"; confirming, leaving and the preference centre keep working. An installation that already has subscribers keeps it **on** — an update must not take a working form down — and its Administrators get a notice telling them where the switch is.
+- **The brand kit dresses the public pages** — sign-up, confirmation, unsubscribe, preference centre — and the emails they send: colours, font, corners and logo. It gains a **secondary colour**, a clearer logo control (upload or choose from the media library, with a preview) and a preview of the public pages next to the one of a message. Its page says where the kit is used.
+- **Twelve gallery templates** instead of six — Spotlight, Duo, Contrast, Frame, Ribbon and Masthead are new — drawn with five colours (primary, secondary, background, surface, text) that start from the brand kit and can be changed for each template before it is added. The HTML opens with a comment listing the colours and what each one does, and marks its parts (`HEADER`, `BODY`, `FOOTER`); the gallery is documented in `app/Support/StarterTemplates.php`.
+- **Insert image** in the template editor: a picture chosen from the media library or uploaded there is written where the cursor is, with its description.
+- **Segments explained and connected**: the page says what a segment is next to a tag and where it is used; each segment leads to who matches it now (the subscribers list has a **segment filter**, which the export follows) and to a new message with the segment as its audience.
+
+### Changed
+
+- **Last access** on the Users page is the last time the person used the application (written at most every quarter of an hour), not only the last time they typed a password.
+- **The public pages change look on update**: they now take colours, font, corners and logo from the brand kit. With a kit never touched, the button goes from black to the kit's blue and the pages keep following the reader's dark mode; with a kit you set, they wear it.
+- The preview of the template editor fills in the organisation's name and address and the links of the footer.
+
+### Fixed
+
+- **"Last access" stayed at "never"** for sessions that outlived their sign-in, such as those that survived the upgrade to version 3.
+- **A second factor looked required when the setting was off**: the upgrade from 2.x had marked whoever used codes by email as having to set up a new factor, whatever the setting. The mark is lifted (they have their codes back), the Users page tells who still owes a factor only when one is owed, and the wording no longer blames "your organisation".
+- **The list of notifications grew past its box** with many or long notices: it now scrolls inside it, and long words wrap.
+- A logo placed over a coloured band of a gallery template could not be read: it now sits on a small plate of the surface colour.
+- A brand kit stored in a form it should not have (a row edited by hand) falls back to the defaults instead of reaching styles and attributes.
+
+---
+
 ## [3.0.1] - 2026-12-03
 
 ### Fixed

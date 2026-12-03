@@ -25,6 +25,16 @@ final class Organisation
         return preg_match('#^https?://#i', $url) === 1 ? $url : null;
     }
 
+    /**
+     * Whether people may subscribe by themselves: the public sign-up page and the form embedded in
+     * other sites. Off unless switched on in Settings; confirming, leaving and the preference centre
+     * work either way.
+     */
+    public static function signUpOpen(): bool
+    {
+        return Settings::bool('subscribe.public');
+    }
+
     /** Whom to write to about personal data. */
     public static function privacyContact(): string
     {

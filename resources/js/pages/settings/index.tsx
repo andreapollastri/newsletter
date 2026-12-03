@@ -17,6 +17,7 @@ interface Props {
         organisation_name: string;
         organisation_timezone: string;
         require_two_factor: boolean;
+        public_sign_up: boolean;
         audit_retention_days: number;
         organisation_address: string;
         organisation_privacy_url: string;
@@ -169,15 +170,32 @@ export default function Settings({ settings, timezones, withoutSecondFactor, upg
                 <Card>
                     <CardHeader>
                         <CardTitle>{t('Sign-up form')}</CardTitle>
-                        <CardDescription>{t('Link the public page, or paste the form into your site. Either way people receive a link and are subscribed only after following it.')}</CardDescription>
+                        <CardDescription>{t('Whether people can subscribe by themselves. Either way they receive a link and are subscribed only after following it.')}</CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-5">
-                        <Field label={t('Public page')} htmlFor="subscribe-url">
-                            <Input id="subscribe-url" readOnly value={subscribeUrl} onFocus={(event) => event.target.select()} />
-                        </Field>
-                        <Field label={t('Form for your site')} htmlFor="embed" hint={t('Style it as you like; keep the names of the fields. The hidden "website" field catches programs that fill in every field.')}>
-                            <Textarea id="embed" readOnly rows={7} className="font-mono text-xs" value={snippet} onFocus={(event) => event.target.select()} />
-                        </Field>
+                        <div className="flex items-start justify-between gap-6">
+                            <div className="space-y-1">
+                                <label htmlFor="public-sign-up" className="text-sm font-medium">
+                                    {t('Public sign-up')}
+                                </label>
+                                <p className="text-sm text-muted-foreground">
+                                    {form.data.public_sign_up
+                                        ? t('The sign-up page and the form for your site are open to everyone.')
+                                        : t('Off: the sign-up page answers "not found" and forms on other sites are refused. You add subscribers yourself, by hand, by import or through the API. Leaving and the preference centre keep working.')}
+                                </p>
+                            </div>
+                            <Switch id="public-sign-up" checked={form.data.public_sign_up} onCheckedChange={(checked) => form.setData('public_sign_up', checked)} />
+                        </div>
+                        {form.data.public_sign_up && (
+                            <>
+                                <Field label={t('Public page')} htmlFor="subscribe-url" hint={settings.public_sign_up ? t('It takes the colours and the logo of the brand kit.') : t('Save to open it.')}>
+                                    <Input id="subscribe-url" readOnly value={subscribeUrl} onFocus={(event) => event.target.select()} />
+                                </Field>
+                                <Field label={t('Form for your site')} htmlFor="embed" hint={t('Style it as you like; keep the names of the fields. The hidden "website" field catches programs that fill in every field.')}>
+                                    <Textarea id="embed" readOnly rows={7} className="font-mono text-xs" value={snippet} onFocus={(event) => event.target.select()} />
+                                </Field>
+                            </>
+                        )}
                     </CardContent>
                 </Card>
 

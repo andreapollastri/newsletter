@@ -49,8 +49,8 @@ A complete, self-hosted newsletter system for Laravel. Segments and custom field
 | --- | --- |
 | **Audience** | Subscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; a suppression list |
 | **Import & export** | A checked, step-by-step CSV import with a trial run and an undo; CSV exports; the whole set-up moved between installations as one file |
-| **Writing** | A simple rich-text editor or a block editor with a live preview; a brand kit; saved blocks; a media library; preheader and plain-text part |
-| **Templates** | A code editor with live preview and checks, six starter templates drawn with your brand kit, version history |
+| **Writing** | A simple rich-text editor or a block editor with a live preview; a brand kit that also dresses the public pages; saved blocks; a media library; preheader and plain-text part |
+| **Templates** | A code editor with live preview and checks, pictures from the media library, twelve gallery templates in your colours, version history |
 | **Version history** | Every saved state of a draft or a template: compare, name, restore |
 | **Sending** | Laravel's scheduler and default queue, any Laravel mail driver, rate limits, a pre-send checklist, verified sender identities, pause, resume and stop |
 | **A/B tests** | Up to four subjects on a test group; the best one goes to everybody else, by itself or when you say so |
@@ -59,7 +59,7 @@ A complete, self-hosted newsletter system for Laravel. Segments and custom field
 | **Reports** | An overview and a report per message, on screen and as PDF, Excel, CSV or JSON; share links; reports by email on a schedule |
 | **Privacy & GDPR** | Double opt-in with proof of consent, a preference centre, tracking modes, retention rules, data export and erasure per person |
 | **People** | Administrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; an audit log |
-| **Sign-in** | Passwords, two-factor authentication (TOTP), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…) |
+| **Sign-in** | Passwords, two-factor authentication (authenticator app or codes by email), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…) |
 | **REST API** | Versioned (`/api/v1`), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit |
 | **MCP server** | An endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages |
 | **Languages & time zones** | Italian, English, German, French, Spanish, Portuguese; dates stored in UTC and shown in each person's zone |
@@ -77,7 +77,7 @@ A complete, self-hosted newsletter system for Laravel. Segments and custom field
 | **Segments** | **Import** |
 | ![Segment editor with rules and a live count of matching subscribers](docs/img/shots/segment-1080.webp) | ![Import wizard showing the result of the trial run](docs/img/shots/import-1080.webp) |
 | **Subscriber timeline** | **Template gallery** |
-| ![Subscriber page with profile, custom fields, consent and a timeline](docs/img/shots/subscriber-1080.webp) | ![Gallery of six starter templates drawn with the brand kit](docs/img/shots/starters-1080.webp) |
+| ![Subscriber page with profile, custom fields, consent and a timeline](docs/img/shots/subscriber-1080.webp) | ![Gallery of twelve templates drawn with the brand kit](docs/img/shots/starters-1080.webp) |
 
 More on the [website](https://newsletter.web.ap.it/).
 
@@ -262,13 +262,25 @@ Fields can be marked as visible on the preference centre, so people keep them up
 
 ### Segments
 
+Tags and segments answer the same question — *who receives this?* — in two different ways, and a message can use both.
+
+| | A tag | A segment |
+| --- | --- | --- |
+| What it is | A label put on a person: "Customer", "Events", "Italian list" | A question asked when you send: "confirmed this year, in Milan, who opened one of the last three messages" |
+| Who is in it | Whoever somebody put there — you, an import, the API, an automation — until somebody takes them out | Whoever matches the rules **at that moment**: nobody is added or removed by hand |
+| Good for | Things you know and decide: a list, a topic people chose, a group of testers | Things that change by themselves: activity, dates, the value of a field |
+
+![The list of segments, with what a segment is next to a tag](docs/img/shots/segments-1080.webp)
+
+So sending by segment does not replace sending by tags: in a message, under **Audience**, the segment narrows the list first and tags then include and exclude within it. Without a segment the message goes by tags alone.
+
 A segment is a group described by **rules**, worked out again every time it is used: who matches when the message leaves is who receives it. Conditions can be combined with *all* / *any* and nested in groups, on:
 
 - the person: email, name, status, tags, when they were added and confirmed, how consent was given
 - custom fields, with operators that fit their type
 - activity: received, opened or clicked something in the last *n* days (or not), received, opened or clicked one particular message (or not), has bounced
 
-The editor shows how many people match as you write the rules, and a sample of them. A message can go to a segment, with tags still including and excluding inside it.
+The editor shows how many people match as you write the rules, and a sample of them. From the list of segments, each one leads to **who matches** it now — the subscribers list filtered by that segment, which can be exported — and to **a new message** with the segment already chosen as its audience.
 
 ![Segment editor with rules and a live count](docs/img/shots/segment-1080.webp)
 
@@ -307,7 +319,16 @@ The HTML of a message in blocks is written by the server with tables and inline 
 
 ### Brand kit
 
-**Content → Brand kit** sets the look once: accent, text, background and surface colours, a font (only those every mail program has), rounded corners, logo. Blocks and starter templates use it. The text on buttons turns black or white by itself, whichever reads better on your accent colour.
+**Content → Brand kit** is where the look of the organisation is set once: a primary and a secondary colour, the colours of text, background and surface, a font (only those every mail program has), rounded corners and a **logo** — uploaded there or chosen from the media library. The text on buttons turns black or white by itself, whichever reads better on your primary colour.
+
+It is used by:
+
+- **messages written in blocks** — buttons, links, headings, corners. A message takes the kit when it is saved; one already sent stays as it went out;
+- **the gallery templates**, which start from its colours;
+- **the public pages** — sign-up, confirmation, unsubscribe, preference centre — which take its colours, font, corners and logo. While the kit still has the colours it ships with and no logo, these pages also follow the reader's dark mode; a brand that was chosen is shown as chosen, to everyone;
+- **the emails those pages send**: "confirm your subscription" and the link to the preferences.
+
+The preview on the brand kit page shows both a message and the public pages, before saving.
 
 ### Media
 
@@ -331,7 +352,19 @@ Tags are replaced literally: no template language is evaluated.
 
 **Content → Templates** holds the HTML frames of your emails. The editor has the code on one side and a live preview on the other (desktop and phone), and warns about a missing `{{body}}` or `{{unsubscribe_url}}`, pictures without alt text, relative addresses and the 102 KB above which Gmail clips a message.
 
-**Start from a template** offers six starters drawn with your brand kit — Essential, Banner, Announcement, Digest, Letter, Midnight — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. Once added, a starter is an ordinary template of yours.
+**Insert image** in the editor opens the media library — choose a picture or upload one — and writes it where the cursor is, with its description and the styles that keep it fluid.
+
+**Start from a template** is a gallery of twelve templates — Essential, Banner, Announcement, Spotlight, Duo, Contrast, Frame, Ribbon, Masthead, Digest, Letter, Midnight — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. They are drawn with five colours that start from your brand kit and can be changed for that template before it is added:
+
+| Colour | Used for |
+| --- | --- |
+| Primary | Buttons, links and the main coloured bands |
+| Secondary | Second bands, footers, small marks |
+| Background | What surrounds the message |
+| Surface | What lies behind the text |
+| Text | Headings and paragraphs |
+
+Once added, a template is ordinary HTML of yours. It opens with a comment that lists its colours and what each one does — to change one later, search for its value and replace it — and each part is announced by a comment (`HEADER`, `BODY`, `FOOTER`). A logo sits on a small plate when the band behind it is not one of the colours it was drawn for. The gallery itself is one documented class, `app/Support/StarterTemplates.php`.
 
 ![Gallery of starter templates](docs/img/shots/starters-1080.webp)
 
@@ -528,7 +561,7 @@ Permissions are `area.action` (`messages.send`, `subscribers.erase`, `audit.expo
 
 ### Managing people
 
-Administrators **invite** people from **Users**: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be **suspended** (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted.
+Administrators **invite** people from **Users**: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be **suspended** (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted. For somebody who lost the phone, **Remove the second factor** takes away authenticator app, recovery codes, codes by email and passkeys, so that the password is enough to get back in. The list shows how each person is protected and when they last used the application.
 
 ![Users list with roles and sign-in protection](docs/img/shots/users-1080.webp)
 
@@ -544,8 +577,9 @@ php artisan newsletter:make-user
 
 - **Password** with throttling, and reset by email.
 - **Two-factor authentication** with an authenticator app (TOTP) and recovery codes.
+- **Codes by email**: a 6-digit code sent after the password, switched on from **Account → Security** once a code sent to the mailbox has come back. It works for ten minutes and five attempts, in the browser that asked for it. With an authenticator app as well, the app is asked first and the email is the way in when it is not at hand. As safe as the mailbox is — simpler than an app, weaker than a passkey.
 - **Passkeys** (WebAuthn): sign in with a fingerprint, a face or a security key.
-- **Require a second factor** for everyone from **Settings → Security**: people without one are held on their security page until they set it up.
+- **Require a second factor** for everyone from **Settings → Security**: people without one — app, codes by email or passkey — are held on their security page until they set it up. Off, each person chooses.
 - **Sessions**: see where you are signed in and sign out everywhere else.
 - **Audit log**: sign-ins, failed attempts, lock-outs, changes to second factors and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Kept for a configurable number of days (365 by default).
 
@@ -759,11 +793,11 @@ Dates are **stored in UTC** and shown in a time zone people recognise:
 
 ## Public Routes
 
-The following routes are available for public use:
+The following routes are available for public use. **Sign-up is off on a new installation**: `/subscribe` and `/subscribe/embedded` answer `404` until **Settings → Sign-up form → Public sign-up** is switched on. Everything people already on the list need — confirming, leaving, the preference centre — works either way. The pages take their colours, font and logo from the brand kit.
 
 | Route                               | Method | Description                                                   |
 | ----------------------------------- | ------ | ------------------------------------------------------------- |
-| `/subscribe`                        | GET    | Subscription form                                             |
+| `/subscribe`                        | GET    | Subscription form (when public sign-up is on)                 |
 | `/subscribe`                        | POST   | Process subscription (10/min per IP, 5/hour per address)      |
 | `/subscribe/confirm/{token}`        | GET    | Confirm subscription (double opt-in)                          |
 | `/unsubscribe/{subscriber}`         | GET    | Unsubscribe form                                              |
@@ -883,7 +917,7 @@ What the upgrade does, without losing a row:
 
 - **Dates** are converted from Europe/Rome wall-clock time to UTC. The organisation's zone is set to Europe/Rome, so every date reads as before.
 - **Roles** become permissions: Editor, Manager and Administrator keep exactly what they could do.
-- **Two-factor authentication**: authenticator apps keep working with the same secret. Codes by email no longer exist: whoever used them sets up an authenticator app or a passkey at the next sign-in.
+- **Two-factor authentication**: authenticator apps keep working with the same secret, and whoever used codes by email keeps receiving them (3.0.0 and 3.0.1 asked those people to set up an app or a passkey instead: 3.0.2 gives the codes back).
 - **Sending** stays on the `newsletters` queue until a worker is seen on the default queue, then moves there and tells the Administrators. `start-worker.sh` listens on both.
 - **Templates and drafts** get version 1 of their history; people already confirmed get a consent record marked as *proof not captured*.
 - **The old admin panel is removed entirely**: its import/export history tables, the files it exported, its second-factor columns and its notification format.

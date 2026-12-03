@@ -7,6 +7,7 @@ use App\Models\Template;
 use App\Support\BrandKit;
 use App\Support\EmailBlocks;
 use App\Support\NewsletterHtml;
+use App\Support\Organisation;
 use App\Support\StarterTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,7 @@ class TemplateController extends Controller
         return Inertia::render('templates/edit', [
             'template' => ['id' => null, 'name' => '', 'html_content' => self::starter()],
             'sampleBody' => NewsletterHtml::SAMPLE_BODY,
+            'sample' => self::sample(),
         ]);
     }
 
@@ -69,7 +71,18 @@ class TemplateController extends Controller
         return Inertia::render('templates/edit', [
             'template' => ['id' => $template->id, 'name' => $template->name, 'html_content' => $template->html_content],
             'sampleBody' => NewsletterHtml::SAMPLE_BODY,
+            'sample' => self::sample(),
         ]);
+    }
+
+    /**
+     * What the editor's preview writes in place of the placeholders about the organisation.
+     *
+     * @return array{organisation_name: string, organisation_address: string}
+     */
+    private static function sample(): array
+    {
+        return ['organisation_name' => e(Organisation::name()), 'organisation_address' => e(Organisation::address())];
     }
 
     public function update(Request $request, Template $template): RedirectResponse
@@ -113,17 +126,27 @@ class TemplateController extends Controller
         $this->authorize('create', Template::class);
 
         return Inertia::render('templates/starters', [
-            'starters' => collect(StarterTemplates::catalogue())->map(fn (array $starter, string $key): array => ['key' => $key] + $starter)->values(),
+            'starters' => collect(StarterTemplates::catalogue())->map(fn (array $starter, string $key): array => ['key' => $key, 'colours' => StarterTemplates::colours($key)] + $starter)->values(),
             'canEditBrand' => request()->user()->can('settings.manage'),
         ]);
     }
 
+    /**
+     * A starter with sample content, in the colours of the query string where it gives any.
+     */
     public function starterPreview(Request $request, string $starter): HttpResponse
     {
         abort_unless($request->user()->can('templates.view') && StarterTemplates::exists($starter), 404);
 
+        $brand = BrandKit::get();
+        $colours = StarterTemplates::onlyColours($request->query()) + StarterTemplates::colours($starter, $brand);
+
         return $this->sandboxed(NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::mergeIntoTemplate(StarterTemplates::html($starter), EmailBlocks::render(EmailBlocks::sample(), $starter === 'midnight' ? ['text' => '#e5e7eb', 'surface' => '#111827'] + BrandKit::get() : null)),
+            NewsletterHtml::mergeIntoTemplate(
+                StarterTemplates::html($starter, $brand, $colours),
+                // The sample is written in the colours of the template, as a message in blocks would be.
+                EmailBlocks::render(EmailBlocks::sample(), ['accent' => $colours['primary'], 'text' => $colours['text'], 'surface' => $colours['surface']] + $brand),
+            ),
             $request->user()->name,
             $request->user()->email,
             '#',
@@ -131,12 +154,18 @@ class TemplateController extends Controller
     }
 
     /**
-     * Adds a starter to the templates, as HTML that can be edited like any other.
+     * Adds a starter to the templates, as HTML that can be edited like any other. Colours chosen in
+     * the gallery replace those of the brand kit, for this template only.
      */
-    public function useStarter(string $starter): RedirectResponse
+    public function useStarter(Request $request, string $starter): RedirectResponse
     {
         $this->authorize('create', Template::class);
         abort_unless(StarterTemplates::exists($starter), 404);
+
+        $data = $request->validate([
+            'colours' => ['sometimes', 'array:'.implode(',', StarterTemplates::COLOURS)],
+            'colours.*' => ['string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ]);
 
         $base = StarterTemplates::catalogue()[$starter]['name'];
         $name = $base;
@@ -144,7 +173,11 @@ class TemplateController extends Controller
             $name = "{$base} {$n}";
         }
 
-        $template = Template::create(['name' => $name, 'html_content' => StarterTemplates::html($starter), 'placeholders' => ['body', 'unsubscribe_url', 'preferences_url', 'view_in_browser_url', 'organisation_name', 'organisation_address']]);
+        $template = Template::create([
+            'name' => $name,
+            'html_content' => StarterTemplates::html($starter, null, $data['colours'] ?? []),
+            'placeholders' => ['body', 'unsubscribe_url', 'preferences_url', 'view_in_browser_url', 'organisation_name', 'organisation_address'],
+        ]);
 
         return redirect()->route('templates.edit', $template)->with('success', __('Template added. It is yours now: change whatever you like.'));
     }

@@ -22,8 +22,8 @@ class RedirectToSecondFactor extends RedirectIfTwoFactorAuthenticatable
         }
 
         if ($user instanceof User && $user->usesEmailCodes()) {
-            if (! app(EmailCodes::class)->send($user, $request->session(), 'login')) {
-                throw ValidationException::withMessages([Fortify::username() => __('Too many codes were asked for. Try again in a few minutes.')]);
+            if (($problem = app(EmailCodes::class)->send($user, $request->session(), 'login')) !== null) {
+                throw ValidationException::withMessages([Fortify::username() => $problem]);
             }
 
             $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => $request->boolean('remember')]);

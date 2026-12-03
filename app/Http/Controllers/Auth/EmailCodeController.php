@@ -71,8 +71,8 @@ class EmailCodeController extends Controller
             return redirect()->route('login');
         }
 
-        if (! $codes->send($user, $request->session(), 'login')) {
-            throw ValidationException::withMessages(['code' => __('Too many codes were asked for. Try again in a few minutes.')]);
+        if (($problem = $codes->send($user, $request->session(), 'login')) !== null) {
+            throw ValidationException::withMessages(['code' => $problem]);
         }
 
         return redirect()->route('email-code.show')->with('status', __('We sent you a new code.'));

@@ -8,9 +8,11 @@ use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use PragmaRX\Google2FA\Google2FA;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 /**
@@ -261,6 +263,21 @@ class EmailCodesTest extends TestCase
 
         Mail::assertNothingSent();
         $this->assertFalse($user->fresh()->usesEmailCodes());
+    }
+
+    public function test_a_mail_server_that_is_down_is_said_and_reported_instead_of_breaking_the_page(): void
+    {
+        Exceptions::fake();
+        $this->userWithEmailCodes();
+        Mail::shouldReceive('to')->andThrow(new TransportException('Connection refused'));
+
+        $this->post('/login', ['email' => 'ada@example.com', 'password' => self::PASSWORD])
+            ->assertRedirect()
+            ->assertSessionHasErrors(['email' => 'The code could not be sent. Try again in a while, or ask an Administrator.']);
+
+        $this->assertGuest();
+        $this->get('/email-code')->assertRedirect('/login');
+        Exceptions::assertReported(TransportException::class);
     }
 
     public function test_the_code_is_written_in_the_language_of_the_person(): void

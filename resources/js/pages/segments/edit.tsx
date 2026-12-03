@@ -373,6 +373,25 @@ export default function SegmentEdit({ segment, catalogue, operators, tags, messa
                                     {preview.subscribers > preview.sample.length && <p className="text-xs text-muted-foreground">{t('…and :count more.', { count: viewer.number(preview.subscribers - preview.sample.length) })}</p>}
                                 </>
                             )}
+                            <p className="border-t pt-4 text-sm text-pretty text-muted-foreground">
+                                {exists
+                                    ? t('To send to this segment, choose it under Audience when you write a message. It is worked out again when the message goes out.')
+                                    : t('Once created, the segment can be chosen under Audience when you write a message.')}
+                            </p>
+                            {exists && (
+                                <div className="flex flex-wrap gap-2">
+                                    {viewer.can('messages.create') && (
+                                        <Button type="button" variant="outline" size="sm" asChild>
+                                            <Link href={`/messages/create?segment=${segment.id}`}>{t('Write a message for this segment')}</Link>
+                                        </Button>
+                                    )}
+                                    {viewer.can('subscribers.view') && (
+                                        <Button type="button" variant="outline" size="sm" asChild>
+                                            <Link href={`/subscribers?segment=${segment.id}`}>{t('See who matches')}</Link>
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </div>

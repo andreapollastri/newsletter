@@ -32,6 +32,14 @@ class SubscriberPrivacyTest extends TestCase
     use ImportsSubscribers;
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Public sign-up is off on a new installation: these tests are about it being on.
+        Settings::set('subscribe.public', true);
+    }
+
     private function privacy(): SubscriberPrivacy
     {
         return app(SubscriberPrivacy::class);

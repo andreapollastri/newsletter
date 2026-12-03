@@ -186,6 +186,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::post('/users/{user}/resume', [UserController::class, 'resume'])->name('users.resume');
     Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation'])->name('users.invitation');
+    Route::post('/users/{user}/second-factor/reset', [UserController::class, 'resetSecondFactor'])->name('users.second-factor.reset')->middleware('password.confirm');
     Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('roles', RoleController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');

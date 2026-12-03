@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Throwable;
 
 /**
  * Six-digit codes sent by email, as a second factor.
@@ -27,15 +28,27 @@ class EmailCodes
     private const int FAILURES = 10;
 
     /**
-     * False when too many codes were asked for: nothing is sent.
+     * Sends a new code. Returns nothing when it went, or what to tell the person when it did not:
+     * too many codes were asked for, or the mail could not be handed over.
      */
-    public function send(User $user, Session $session, string $purpose): bool
+    public function send(User $user, Session $session, string $purpose): ?string
     {
         if (! RateLimiter::attempt("email-code-sends:{$user->getKey()}", self::SENDS, fn (): bool => true, 900)) {
-            return false;
+            return __('Too many codes were asked for. Try again in a few minutes.');
         }
 
         $code = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
+
+        try {
+            // The mail of the application, not the one newsletters go out with; in the person's language.
+            Mail::to($user->email)->locale($user->preferredLocale())->send(new SignInCode($code, self::MINUTES));
+        } catch (Throwable $exception) {
+            // A mail server that is down must not look like a broken page: it is reported, and said.
+            report($exception);
+            $session->forget("email_code.{$purpose}");
+
+            return __('The code could not be sent. Try again in a while, or ask an Administrator.');
+        }
 
         $session->put("email_code.{$purpose}", [
             'user' => $user->getKey(),
@@ -44,10 +57,7 @@ class EmailCodes
             'attempts' => 0,
         ]);
 
-        // The mail of the application, not the one newsletters go out with; in the person's language.
-        Mail::to($user->email)->locale($user->preferredLocale())->send(new SignInCode($code, self::MINUTES));
-
-        return true;
+        return null;
     }
 
     /**
