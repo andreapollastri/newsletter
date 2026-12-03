@@ -186,13 +186,18 @@ class BlockEditorTest extends TestCase
 
     public function test_the_gallery_adds_a_starter_as_a_template_of_ours(): void
     {
-        $this->get('/templates/starters')->assertInertia(fn (Assert $page) => $page->component('templates/starters')->has('starters', 6));
+        $this->get('/templates/starters')->assertInertia(fn (Assert $page) => $page
+            ->component('templates/starters')
+            ->has('starters', 12)
+            ->where('starters.0.colours', ['primary' => '#2563eb', 'secondary' => '#0f172a', 'background' => '#f3f4f6', 'surface' => '#ffffff', 'text' => '#1f2937']));
 
         foreach (array_keys(StarterTemplates::catalogue()) as $key) {
             $html = StarterTemplates::html($key);
-            foreach (['{{body}}', '{{unsubscribe_url}}', '{{preferences_url}}', '{{organisation_address}}', 'role="presentation"'] as $needed) {
+            foreach (['{{unsubscribe_url}}', '{{preferences_url}}', '{{organisation_address}}', 'role="presentation"'] as $needed) {
                 $this->assertStringContainsString($needed, $html, "{$key} lacks {$needed}");
             }
+            // Once and only once: a second one — in the comment that lists the colours, say — would print the message twice.
+            $this->assertSame(1, substr_count($html, '{{body}}'), "{$key} must hold the body exactly once");
 
             $preview = $this->get("/templates/starters/{$key}/preview")->assertOk();
             $this->assertStringContainsString('sandbox', $preview->headers->get('Content-Security-Policy'));
@@ -209,6 +214,45 @@ class BlockEditorTest extends TestCase
         $this->asAnalyst();
         $this->get('/templates/starters')->assertForbidden();
         $this->post('/templates/starters/banner')->assertForbidden();
+    }
+
+    public function test_a_starter_takes_the_colours_chosen_in_the_gallery(): void
+    {
+        $colours = ['primary' => '#B91C1C', 'secondary' => '#fde68a', 'background' => '#fff7ed', 'surface' => '#fffbeb', 'text' => '#292524'];
+
+        $preview = $this->get('/templates/starters/duo/preview?'.http_build_query($colours + ['font' => 'x', 'junk' => '#000000']))->assertOk()->getContent();
+        $this->assertStringContainsString('bgcolor="#fde68a"', $preview, 'the band takes the secondary colour');
+        $this->assertStringContainsString('background-color:#b91c1c', $preview, 'the rule and the button take the primary colour');
+        $this->assertStringNotContainsString('#2563eb', $preview);
+
+        $this->post('/templates/starters/duo', ['colours' => $colours])->assertRedirect();
+        $html = Template::query()->where('name', 'Duo')->sole()->html_content;
+
+        // The colours are listed, with what each one does, in a comment at the top of the HTML.
+        $this->assertMatchesRegularExpression('/<!--.*primary\s+#b91c1c\s+bands, links, buttons.*on secondary\s+#111827.*-->/s', $html);
+        $this->assertStringContainsString('<!-- HEADER', $html);
+        $this->assertStringContainsString('<!-- FOOTER', $html);
+        $this->assertStringNotContainsString('#2563eb', $html);
+        $this->assertStringNotContainsString('#0f172a', $html);
+
+        // A colour left out comes from the brand kit; one that is not a colour is refused.
+        $this->post('/templates/starters/banner', ['colours' => ['primary' => '#16a34a']])->assertRedirect();
+        $banner = Template::query()->where('name', 'Banner')->sole()->html_content;
+        $this->assertStringContainsString('bgcolor="#16a34a"', $banner);
+        $this->assertStringContainsString('#f3f4f6', $banner);
+
+        $this->post('/templates/starters/banner', ['colours' => ['primary' => 'red;}</style>']])->assertSessionHasErrors('colours.primary');
+        $this->post('/templates/starters/banner', ['colours' => ['accent' => '#16a34a']])->assertSessionHasErrors('colours');
+        // In the preview, a colour that is not one is left out, never written into the page.
+        $this->assertStringNotContainsString('<script>', $this->get('/templates/starters/banner/preview?primary='.urlencode('red;}</style><script>'))->assertOk()->getContent());
+        $this->assertSame(1, Template::query()->where('name', 'like', 'Banner%')->count());
+    }
+
+    public function test_midnight_keeps_its_dark_colours_whatever_the_brand_kit(): void
+    {
+        $this->assertSame(['background' => '#0b1120', 'surface' => '#111827', 'text' => '#e5e7eb', 'primary' => '#2563eb', 'secondary' => '#0f172a'], StarterTemplates::colours('midnight'));
+        $this->assertStringContainsString('content="dark"', StarterTemplates::html('midnight'));
+        $this->assertStringContainsString('content="light"', StarterTemplates::html('essential'));
     }
 
     public function test_the_media_library_keeps_pictures_and_only_pictures(): void

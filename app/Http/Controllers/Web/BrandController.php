@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Audit\Audit;
 use App\Http\Controllers\Controller;
+use App\Models\Tag;
 use App\Support\BrandKit;
 use App\Support\EmailBlocks;
 use App\Support\NewsletterHtml;
@@ -47,13 +48,21 @@ class BrandController extends Controller
     }
 
     /**
-     * A sample message drawn with a brand kit that is not saved yet.
+     * A sample message — or the sign-up page — drawn with a brand kit that is not saved yet.
      */
     public function preview(Request $request): HttpResponse
     {
         abort_unless($request->user()->can('settings.manage'), 403);
 
         $brand = BrandKit::validate($request->all());
+
+        // The public pages wear the kit too: the sign-up page stands for all of them.
+        if ($request->input('show') === 'page') {
+            return response(BrandKit::previewing($brand, fn (): string => view('subscribe.form', ['topics' => Tag::publicTopics()])->render()))
+                ->header('Content-Type', 'text/html; charset=UTF-8')
+                ->header('Content-Security-Policy', "sandbox; default-src 'none'; img-src * data:; style-src 'unsafe-inline'")
+                ->header('X-Robots-Tag', 'noindex');
+        }
 
         return response(NewsletterHtml::fillPlaceholders(
             NewsletterHtml::mergeIntoTemplate(StarterTemplates::html('banner', $brand), EmailBlocks::render(EmailBlocks::sample(), $brand)),

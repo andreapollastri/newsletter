@@ -22,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -255,6 +256,43 @@ class SegmentsTest extends TestCase
         $this->delete("/segments/{$segment->id}")->assertForbidden();
 
         $this->actingAs(User::factory()->editor()->create())->get('/segments')->assertForbidden();
+    }
+
+    public function test_a_segment_leads_to_who_matches_it_and_to_a_message_for_it(): void
+    {
+        $this->audience();
+        $this->actingAs(User::factory()->manager()->create());
+        $segment = Segment::query()->create(['name' => 'Acme people', 'rules' => ['match' => 'all', 'rules' => [['field' => 'email', 'operator' => 'ends_with', 'value' => 'acme.test']]]]);
+
+        $this->get('/segments')->assertInertia(fn (Assert $page) => $page->where('canWrite', true)->where('canSeeSubscribers', true));
+
+        // The subscribers list narrowed to who matches now, together with the other filters.
+        $this->get("/subscribers?segment={$segment->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('filters.segment', $segment->id)
+            ->where('segments.0.name', 'Acme people')
+            ->has('subscribers.data', 3));
+        $this->get("/subscribers?segment={$segment->id}&status=confirmed&search=grace")->assertInertia(fn (Assert $page) => $page
+            ->has('subscribers.data', 1)
+            ->where('subscribers.data.0.email', 'grace@acme.test'));
+        $this->get('/subscribers?segment=999999')->assertInertia(fn (Assert $page) => $page->where('filters.segment', null)->has('subscribers.data', 5));
+
+        // The export follows the same filter.
+        $csv = $this->withSession(['auth.password_confirmed_at' => time()])->get("/subscribers/export?segment={$segment->id}")->assertOk()->streamedContent();
+        $this->assertStringContainsString('ada@acme.test', $csv);
+        $this->assertStringNotContainsString('linus@other.test', $csv);
+
+        // A new message starts with the segment as its audience.
+        $this->get("/messages/create?segment={$segment->id}")->assertInertia(fn (Assert $page) => $page->where('message.segment_id', $segment->id));
+        $this->get('/messages/create?segment=999999')->assertInertia(fn (Assert $page) => $page->where('message.segment_id', null));
+
+        // A role that sees subscribers but not segments: the filter is not offered and is ignored.
+        Role::query()->create(['name' => 'Support', 'guard_name' => 'web'])->givePermissionTo('subscribers.view');
+        $support = User::factory()->create();
+        $support->assignSingleRole('Support');
+        $this->actingAs($support)->get("/subscribers?segment={$segment->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('filters.segment', null)
+            ->where('segments', [])
+            ->has('subscribers.data', 5));
     }
 
     public function test_a_message_goes_to_confirmed_people_of_its_segment_within_its_tags(): void

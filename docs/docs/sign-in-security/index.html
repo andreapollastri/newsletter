@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sign-in and security — Newsletter</title>
-<meta name="description" content="Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Passkeys (WebAuthn): sign in wit…">
+<meta name="description" content="Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Codes by email: a 6-digit code s…">
 <link rel="canonical" href="https://newsletter.web.ap.it/docs/sign-in-security/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#f9f8fc" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Newsletter">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Sign-in and security">
-<meta property="og:description" content="Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Passkeys (WebAuthn): sign in wit…">
+<meta property="og:description" content="Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Codes by email: a 6-digit code s…">
 <meta property="og:url" content="https://newsletter.web.ap.it/docs/sign-in-security/">
 <meta property="og:image" content="https://newsletter.web.ap.it/og/sign-in-security.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Sign-in and security — Newsletter, a newsletter system you host yourself">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Sign-in and security">
-<meta name="twitter:description" content="Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Passkeys (WebAuthn): sign in wit…">
+<meta name="twitter:description" content="Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Codes by email: a 6-digit code s…">
 <meta name="twitter:image" content="https://newsletter.web.ap.it/og/sign-in-security.png">
 <meta name="twitter:image:alt" content="Sign-in and security — Newsletter, a newsletter system you host yourself">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,12 +34,12 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=c5d29df23d">
 <script>(function(){try{var t=localStorage.getItem('newsletter-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Sign-in and security","description":"Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Passkeys (WebAuthn): sign in wit…","url":"https://newsletter.web.ap.it/docs/sign-in-security/","image":"https://newsletter.web.ap.it/og/sign-in-security.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Sign-in and security","item":"https://newsletter.web.ap.it/docs/sign-in-security/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Sign-in and security","description":"Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Codes by email: a 6-digit code s…","url":"https://newsletter.web.ap.it/docs/sign-in-security/","image":"https://newsletter.web.ap.it/og/sign-in-security.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Sign-in and security","item":"https://newsletter.web.ap.it/docs/sign-in-security/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.0.1</span></a>
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.0.2</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -79,7 +79,7 @@
       <h1>Sign-in and security</h1>
           </header>
     <article class="prose">
-<ul><li><strong>Password</strong> with throttling, and reset by email.</li><li><strong>Two-factor authentication</strong> with an authenticator app (TOTP) and recovery codes.</li><li><strong>Passkeys</strong> (WebAuthn): sign in with a fingerprint, a face or a security key.</li><li><strong>Require a second factor</strong> for everyone from <strong>Settings → Security</strong>: people without one are held on their security page until they set it up.</li><li><strong>Sessions</strong>: see where you are signed in and sign out everywhere else.</li><li><strong>Audit log</strong>: sign-ins, failed attempts, lock-outs, changes to second factors and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Kept for a configurable number of days (365 by default).</li></ul>    </article>
+<ul><li><strong>Password</strong> with throttling, and reset by email.</li><li><strong>Two-factor authentication</strong> with an authenticator app (TOTP) and recovery codes.</li><li><strong>Codes by email</strong>: a 6-digit code sent after the password, switched on from <strong>Account → Security</strong> once a code sent to the mailbox has come back. It works for ten minutes and five attempts, in the browser that asked for it. With an authenticator app as well, the app is asked first and the email is the way in when it is not at hand. As safe as the mailbox is — simpler than an app, weaker than a passkey.</li><li><strong>Passkeys</strong> (WebAuthn): sign in with a fingerprint, a face or a security key.</li><li><strong>Require a second factor</strong> for everyone from <strong>Settings → Security</strong>: people without one — app, codes by email or passkey — are held on their security page until they set it up. Off, each person chooses.</li><li><strong>Sessions</strong>: see where you are signed in and sign out everywhere else.</li><li><strong>Audit log</strong>: sign-ins, failed attempts, lock-outs, changes to second factors and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Kept for a configurable number of days (365 by default).</li></ul>    </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/people-roles-permissions/"><small>← Previous</small>People and roles</a>      <a class="next" href="/docs/single-sign-on/"><small>Next →</small>Single sign-on</a>    </nav>
   </main>

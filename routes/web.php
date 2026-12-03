@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Controllers\MailWebhookController;
 use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\SharedReportController;
@@ -86,6 +87,11 @@ Route::get('/track/click/{messageSend}', [TrackingController::class, 'click'])->
 Route::middleware('guest')->group(function (): void {
     Route::get('/invitations/{user}/{token}', [InvitationController::class, 'show'])->name('invitations.show')->middleware('signed');
     Route::post('/invitations/{user}/{token}', [InvitationController::class, 'accept'])->name('invitations.accept')->middleware(['signed', 'throttle:6,1']);
+
+    // The code sent by email after the password, for whoever uses it as second factor.
+    Route::get('/email-code', [EmailCodeController::class, 'show'])->name('email-code.show');
+    Route::post('/email-code', [EmailCodeController::class, 'store'])->name('email-code.store');
+    Route::post('/email-code/resend', [EmailCodeController::class, 'resend'])->name('email-code.resend');
 });
 
 /*
@@ -180,6 +186,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::post('/users/{user}/resume', [UserController::class, 'resume'])->name('users.resume');
     Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation'])->name('users.invitation');
+    Route::post('/users/{user}/second-factor/reset', [UserController::class, 'resetSecondFactor'])->name('users.second-factor.reset')->middleware('password.confirm');
     Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('roles', RoleController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
@@ -225,6 +232,9 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::put('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile.update');
     Route::get('/account/security', [AccountController::class, 'security'])->name('account.security')->middleware('password.confirm');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password')->middleware('throttle:6,1');
+    Route::post('/account/email-codes', [AccountController::class, 'sendEmailCode'])->name('account.email-codes.send')->middleware('password.confirm');
+    Route::put('/account/email-codes', [AccountController::class, 'enableEmailCodes'])->name('account.email-codes.enable')->middleware('password.confirm');
+    Route::delete('/account/email-codes', [AccountController::class, 'disableEmailCodes'])->name('account.email-codes.disable')->middleware('password.confirm');
     Route::delete('/account/sessions', [AccountController::class, 'logoutOtherSessions'])->name('account.sessions.destroy');
     Route::delete('/account/sign-ins/{identity}', [AccountController::class, 'destroyIdentity'])->name('account.identities.destroy');
 

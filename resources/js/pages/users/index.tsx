@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { KeyRound, MoreHorizontal, ShieldCheck, UserRoundPlus } from 'lucide-react';
+import { KeyRound, Mail, MoreHorizontal, ShieldCheck, UserRoundPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { EmptyRow, SearchInput, TablePagination, Toolbar } from '@/components/data-table';
@@ -32,6 +32,7 @@ interface UserRow {
     timezone?: string | null;
     two_factor: boolean;
     passkeys: number;
+    email_codes: boolean;
     second_factor_required: boolean;
     invited: boolean;
     suspended_at: string | null;
@@ -135,6 +136,7 @@ export default function UsersIndex({ users, roles, filters }: { users: Paginated
     const [editing, setEditing] = useState<UserRow | null | undefined>(undefined);
     const [suspending, setSuspending] = useState<UserRow | null>(null);
     const [deleting, setDeleting] = useState<UserRow | null>(null);
+    const [resetting, setResetting] = useState<UserRow | null>(null);
 
     return (
         <Page
@@ -157,7 +159,7 @@ export default function UsersIndex({ users, roles, filters }: { users: Paginated
                             <TableHead>{t('Name')}</TableHead>
                             <TableHead>{t('Role')}</TableHead>
                             <TableHead className="hidden md:table-cell">{t('Sign-in protection')}</TableHead>
-                            <TableHead className="hidden lg:table-cell">{t('Last sign-in')}</TableHead>
+                            <TableHead className="hidden lg:table-cell">{t('Last access')}</TableHead>
                             <TableHead className="w-12" />
                         </TableRow>
                     </TableHeader>
@@ -196,7 +198,17 @@ export default function UsersIndex({ users, roles, filters }: { users: Paginated
                                                 <TooltipContent>{t('Passkeys')}</TooltipContent>
                                             </Tooltip>
                                         )}
-                                        {!user.two_factor && user.passkeys === 0 && <span className="text-xs">{user.second_factor_required ? t('must set up at next sign-in') : t('password only')}</span>}
+                                        {user.email_codes && (
+                                            <Tooltip>
+                                                <TooltipTrigger>
+                                                    <Mail className="size-4 text-success" />
+                                                </TooltipTrigger>
+                                                <TooltipContent>{t('Codes by email')}</TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                        {!user.two_factor && !user.email_codes && user.passkeys === 0 && (
+                                            <span className="text-xs">{user.second_factor_required ? t('must set up at next sign-in') : t('password only')}</span>
+                                        )}
                                     </div>
                                 </TableCell>
                                 <TableCell className="hidden text-muted-foreground lg:table-cell">{user.last_login_at ? <DateTime value={user.last_login_at} relative /> : t('never')}</TableCell>
@@ -211,6 +223,9 @@ export default function UsersIndex({ users, roles, filters }: { users: Paginated
                                             <DropdownMenuItem onClick={() => setEditing(user)}>{t('Edit')}</DropdownMenuItem>
                                             {user.invited && (
                                                 <DropdownMenuItem onClick={() => router.post(`/users/${user.id}/invitation`, {}, { preserveScroll: true })}>{t('Send the invitation again')}</DropdownMenuItem>
+                                            )}
+                                            {!user.is_self && (user.two_factor || user.email_codes || user.passkeys > 0) && (
+                                                <DropdownMenuItem onClick={() => setResetting(user)}>{t('Remove the second factor')}</DropdownMenuItem>
                                             )}
                                             {!user.is_self && (
                                                 <>
@@ -236,6 +251,15 @@ export default function UsersIndex({ users, roles, filters }: { users: Paginated
             <TablePagination page={users} />
 
             {editing !== undefined && <UserDialog key={editing?.id ?? 'new'} user={editing} roles={roles} open onOpenChange={(open) => !open && setEditing(undefined)} />}
+            <Confirm
+                open={resetting !== null}
+                onOpenChange={(open) => !open && setResetting(null)}
+                title={t('Remove the second factor of :name?', { name: resetting?.name })}
+                description={t('For somebody who lost the phone or the mailbox. Authenticator app, recovery codes, codes by email and passkeys are removed: the password alone signs in, until a new second factor is set up.')}
+                confirmLabel={t('Remove')}
+                destructive
+                onConfirm={() => resetting && router.post(`/users/${resetting.id}/second-factor/reset`, {}, { preserveScroll: true, onFinish: () => setResetting(null) })}
+            />
             <Confirm
                 open={suspending !== null}
                 onOpenChange={(open) => !open && setSuspending(null)}

@@ -20,7 +20,7 @@ By hand, it is the usual sequence:
 
 ```bash
 php artisan down
-git fetch --tags && git checkout 3.0.1
+git fetch --tags && git checkout 3.0.2
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -37,7 +37,7 @@ Everything the upgrade needs is in `php artisan migrate`: there is no separate c
   - *The one ambiguous hour:* on the last Sunday of October, 02:00–02:59 happens twice in Rome, and version 2 did not record which one. Those rows are read as the first occurrence (summer time): at most one hour of error, only for rows written in that hour of that night.
   - On MySQL and MariaDB the conversion measures the server's session time zone first, and does the right thing whether the server runs in UTC, in Europe/Rome or elsewhere.
 - **Roles become permissions.** Editor, Manager and Administrator keep exactly what they could do; an *Analyst* role (read-only, with reports) is added. Custom roles can be made from the permission matrix.
-- **Two-factor authentication.** Authenticator apps keep working with the same secret and the same recovery codes. Codes by email no longer exist: whoever used them sets up an authenticator app or a passkey at the next sign-in.
+- **Two-factor authentication.** Authenticator apps keep working with the same secret; the recovery codes are replaced, because 2.x stored them in a form that cannot be carried over. Whoever used codes by email keeps receiving them: a code is sent after the password, as before. (3.0.0 and 3.0.1 dropped the codes and asked those people to set up an authenticator app or a passkey at the next sign-in; 3.0.2 brings the codes back and lifts that request for whoever had not done it yet.)
 - **Sending queue.** Version 2 sent on a queue named `newsletters`; version 3 uses Laravel's default queue. An upgraded installation keeps sending on `newsletters` until a worker is seen on the default queue, then moves there and tells the Administrators. `start-worker.sh` listens on both, so most installations need to do nothing.
 - **History and consent.** Templates and draft messages get version 1 of their history. People already confirmed get a consent record marked as *proof not captured* (version 2 did not keep it).
 - **The old panel is removed entirely**: its import/export history tables and the files it exported, its second-factor columns, its notification format.
@@ -51,12 +51,14 @@ Administrators find a summary under **Settings → What changed in version 3**.
 - **REST API.** The addresses of version 2 (`/api/tags`, `/api/subscribers`…) answer as before, with a `Deprecation: true` header. New things are under `/api/v1` only. Errors under `/api/v1` are problem details (`application/problem+json`). When writing a message, `status` is accepted only as `draft` or `ready` — what the documentation always said; other values used to be stored as they came.
 - **Exports ask for the password again**, and are written to the audit log.
 - **Pictures** uploaded with version 2 are in **Content → Media**.
+- **Public sign-up is a switch** (since 3.0.2), off on a new installation. An installation that already has subscribers keeps it on, and the Administrators find a notice pointing to **Settings → Sign-up form**: switch it off there if you do not use the sign-up page or a form on your site.
+- **The public pages wear the brand kit** (since 3.0.2): sign-up, confirmation, unsubscribe and the preference centre take their colours, font and logo from **Content → Brand kit**.
 - **Environment.** Nothing must change. New, optional: `NEWSLETTER_MAILER`, `NEWSLETTER_API_RATE_LIMIT`, the webhook secrets (`NEWSLETTER_RESEND_WEBHOOK_SECRET`, `NEWSLETTER_POSTMARK_WEBHOOK_TOKEN`, `NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY`, `NEWSLETTER_SES_TOPIC_ARN`) and `SSO_OIDC_*` for a single sign-on provider set from the environment.
 
 ## Afterwards, check
 
-1. Sign in. If you used codes by email, set up an authenticator app or a passkey.
-2. **Settings** — the organisation's name, postal address (anti-spam laws ask for it in every message) and time zone.
+1. Sign in. If you used codes by email, a code is still sent to you after the password.
+2. **Settings** — the organisation's name, postal address (anti-spam laws ask for it in every message) and time zone; whether **Public sign-up** is as you want it.
 3. **Messages** — a scheduled message shows the time you expect.
 4. Send yourself a test of a draft.
 5. The queue worker and the scheduler's cron entry are running (`php artisan newsletter:rate-limits`, **Updates** page).
@@ -65,3 +67,12 @@ Administrators find a summary under **Settings → What changed in version 3**.
 ## Going back
 
 The updater keeps the database backup taken before the upgrade in `storage/app/updates/backups`. To return to 2.3.1: restore that backup, check out `2.3.1`, `composer install`, `npm ci && npm run build`. Anything written after the upgrade is lost: decide quickly.
+
+## From 3.0.0 or 3.0.1 to 3.0.2
+
+Nothing to do: the update migrates by itself. What you will notice:
+
+- People who used **codes by email** in version 2, and had been asked to set up an authenticator app or a passkey, are no longer held on their security page: a code is sent to them after the password, as before. Whoever set up an app or a passkey in the meantime keeps it.
+- **Public sign-up** stays on if the installation has subscribers (see above); the Administrators get a notice.
+- The **public pages** take the look of the brand kit.
+- **Last access** on the Users page starts to fill in as people use the application.

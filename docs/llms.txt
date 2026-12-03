@@ -36,7 +36,7 @@ Install: `git clone https://github.com/andreapollastri/newsletter.git && cd news
 ## People and security
 
 - [People and roles](https://newsletter.web.ap.it/docs/people-roles-permissions/): Every person has one role; a role is a set of permissions. Four roles come with the application and cannot be changed; Roles lets Administrators build othe…
-- [Sign-in and security](https://newsletter.web.ap.it/docs/sign-in-security/): Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Passkeys (WebAuthn): sign in wit…
+- [Sign-in and security](https://newsletter.web.ap.it/docs/sign-in-security/): Password with throttling, and reset by email.Two-factor authentication with an authenticator app (TOTP) and recovery codes.Codes by email: a 6-digit code s…
 - [Single sign-on](https://newsletter.web.ap.it/docs/single-sign-on/): Single sign-on (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for Microsoft Entra ID, Google, Okta, Keycloak, Auth…
 
 ## Privacy
@@ -47,7 +47,7 @@ Install: `git clone https://github.com/andreapollastri/newsletter.git && cd news
 
 - [REST API](https://newsletter.web.ap.it/docs/rest-api/): Versioned, documented with OpenAPI, one token per integration.
 - [MCP server](https://newsletter.web.ap.it/docs/mcp-server/): Reports, segments and drafts for the AI client you already use.
-- [Public routes](https://newsletter.web.ap.it/docs/public-routes/): The following routes are available for public use:
+- [Public routes](https://newsletter.web.ap.it/docs/public-routes/): The following routes are available for public use. Sign-up is off on a new installation: /subscribe and /subscribe/embedded answer 404 until Settings → Sig…
 
 ## Run
 

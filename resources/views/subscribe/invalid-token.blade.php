@@ -8,7 +8,9 @@
     <h1>{{ __('Invalid link') }}</h1>
     <p class="lead">{{ __('The confirmation link is invalid or has already been used.') }}</p>
 
-    <div class="actions">
-        <a class="button quiet" href="{{ route('subscribe.form') }}">{{ __('Subscribe again') }}</a>
-    </div>
+    @if (\App\Support\Organisation::signUpOpen())
+        <div class="actions">
+            <a class="button quiet" href="{{ route('subscribe.form') }}">{{ __('Subscribe again') }}</a>
+        </div>
+    @endif
 @endsection

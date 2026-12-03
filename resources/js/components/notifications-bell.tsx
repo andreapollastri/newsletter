@@ -3,7 +3,6 @@ import { Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useViewer } from '@/hooks/use-viewer';
 import { request } from '@/lib/http';
 import { t } from '@/lib/i18n';
@@ -54,9 +53,10 @@ export function NotificationsBell() {
                     )}
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-88 p-0">
-                <div className="border-b px-4 py-3 text-sm font-semibold">{t('Notifications')}</div>
-                <ScrollArea className="max-h-96">
+            <PopoverContent align="end" className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden p-0">
+                <div className="shrink-0 border-b px-4 py-3 text-sm font-semibold">{t('Notifications')}</div>
+                {/* A plain scrolling box: the list never grows past the popover, however many notices or how long. */}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     {notices === null && <p className="px-4 py-6 text-sm text-muted-foreground">{t('Loading…')}</p>}
                     {notices?.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">{t('Nothing new.')}</p>}
                     {notices?.map((notice) => {
@@ -64,8 +64,8 @@ export function NotificationsBell() {
                             <div className="flex gap-3 px-4 py-3">
                                 <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', dot[notice.status] ?? dot.info, notice.read && 'opacity-30')} />
                                 <div className="min-w-0 space-y-0.5">
-                                    <p className="text-sm font-medium">{notice.title}</p>
-                                    {notice.body && <p className="text-sm text-muted-foreground">{notice.body}</p>}
+                                    <p className="text-sm font-medium wrap-anywhere">{notice.title}</p>
+                                    {notice.body && <p className="text-sm text-muted-foreground wrap-anywhere">{notice.body}</p>}
                                     <p className="text-xs text-muted-foreground">{viewer.relative(notice.at)}</p>
                                 </div>
                             </div>
@@ -81,7 +81,7 @@ export function NotificationsBell() {
                             </div>
                         );
                     })}
-                </ScrollArea>
+                </div>
             </PopoverContent>
         </Popover>
     );

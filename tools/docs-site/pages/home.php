@@ -83,9 +83,9 @@ return [
         <h2>Write in blocks, see the email as you go</h2>
         <p>Headings, texts, pictures, buttons, two columns: a message is a list of blocks, and the preview beside it is drawn by the server — so it is exactly what will be stored and sent. Or write it as plain rich text, or bring your own HTML template.</p>
         <ul class="ticks">
-          <li><strong>A brand kit</strong> — colours, font, corners and logo, set once</li>
+          <li><strong>A brand kit</strong> — colours, font, corners and logo, set once: messages, templates and the public pages all wear it</li>
           <li><strong>Saved blocks</strong> — a signature, a footer note, an offer box, one click away</li>
-          <li><strong>Six starter templates</strong> — drawn in your colours, with the footer a newsletter needs</li>
+          <li><strong>Twelve gallery templates</strong> — in your colours, changeable one by one, with the footer a newsletter needs</li>
           <li><strong>Version history</strong> — every save, to compare and restore</li>
         </ul>
         <a class="more" href="/docs/writing-messages/">Writing messages <?= icon('arrow') ?></a>
@@ -154,7 +154,7 @@ return [
         ['message-report', 'One message', 'From sent to clicked, links, bounces, unsubscribes and their reasons, and who did what.'],
         ['subscriber', 'A subscriber', 'Profile, custom fields, consent, and a timeline of everything that happened.'],
         ['import', 'Import', 'A trial run says what would be added, updated and left out before anything changes.'],
-        ['starters', 'Templates', 'Six starters in the colours of your brand kit, or your own HTML in a code editor.'],
+        ['starters', 'Templates', 'Twelve templates in the colours of your brand kit, or your own HTML in a code editor.'],
         ['dashboard-dark', 'Dark', 'Light, dark, or the system’s.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="The panel" data-tabs>
@@ -233,7 +233,7 @@ return [
     <div class="connectors">
       <?php foreach ([
           ['/docs/people-roles-permissions/', 'users', 'Roles', 'Four roles and your own, from a matrix'],
-          ['/docs/sign-in-security/', 'fingerprint', 'Passkeys and 2FA', 'Authenticator codes, recovery codes'],
+          ['/docs/sign-in-security/', 'fingerprint', 'Passkeys and 2FA', 'Authenticator app, codes by email, recovery codes'],
           ['/docs/single-sign-on/', 'key', 'Single sign-on', 'Entra ID, Google, Okta, Keycloak…'],
           ['/docs/privacy-gdpr/', 'shield', 'Privacy', 'Consent, erasure, tracking modes'],
           ['/docs/reports/', 'activity', 'Reports', 'PDF, Excel, share links, by email'],

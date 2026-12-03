@@ -106,6 +106,7 @@ const screens = {
     automation: [automation && `${automation}/edit`, (p) => ({ trigger: text(p, 'It starts when'), email: text(p, 'Send an email'), wait: text(p, 'Wait'), tag: text(p, 'Change a tag'), inside: text(p, 'Inside now'), pause: button(p, /Pause/) }), { themes: true }],
     automations: ['/automations', () => ({}), {}],
     segment: [segment && `${segment}/edit`, (p) => ({ rules: text(p, 'Rules'), save: button(p, 'Save') }), {}],
+    segments: ['/segments', () => ({}), {}],
     subscribers: ['/subscribers', (p) => ({ import: p.getByRole('link', { name: /Import/ }) }), {}],
     subscriber: [subscriber, (p) => ({ timeline: text(p, 'Timeline'), details: text(p, 'Details') }), {}],
     import: [dataImport, () => ({}), {}],

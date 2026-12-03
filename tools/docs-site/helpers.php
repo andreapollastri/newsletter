@@ -238,6 +238,7 @@ function shot_url(string $name): string
         '/^(email)$/' => '/view/01a2…',
         '/^(automations)$/' => '/automations',
         '/^(automation.*)$/' => '/automations/1/edit',
+        '/^(segments)$/' => '/segments',
         '/^(segment.*)$/' => '/segments/1/edit',
         '/^(subscribers)$/' => '/subscribers',
         '/^(subscriber)$/' => '/subscribers/01a2…',

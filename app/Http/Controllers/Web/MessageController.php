@@ -90,7 +90,8 @@ class MessageController extends Controller
                 'scheduled_at' => null,
                 'tag_ids' => [],
                 'excluded_tag_ids' => [],
-                'segment_id' => null,
+                // "Write a message for this segment", from the segments page.
+                'segment_id' => Segment::query()->whereKey((int) $request->query('segment'))->value('id'),
                 'preheader' => '',
                 'sender_identity_id' => null,
                 'text_content' => '',

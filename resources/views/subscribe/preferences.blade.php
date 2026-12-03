@@ -13,7 +13,7 @@
     @endif
 
     @if ($subscriber->status !== \App\Enums\SubscriberStatus::Confirmed)
-        <p class="notice">{{ __('You are not receiving our emails at the moment.') }} <a href="{{ route('subscribe.form') }}">{{ __('Subscribe again') }}</a></p>
+        <p class="notice">{{ __('You are not receiving our emails at the moment.') }} @if (\App\Support\Organisation::signUpOpen())<a href="{{ route('subscribe.form') }}">{{ __('Subscribe again') }}</a>@endif</p>
     @else
         <form action="{{ $action }}" method="POST">
             @csrf

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Web;
 
 use App\Audit\Audit;
+use App\Auth\EmailCodes;
 use App\Http\Controllers\Controller;
 use App\Models\SsoIdentity;
 use App\Models\SsoProvider;
 use App\Models\User;
+use App\Support\Settings;
 use App\Support\Timezones;
 use App\Support\UserLocale;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Passkeys\Passkey;
@@ -53,7 +56,12 @@ class AccountController extends Controller
             'twoFactor' => [
                 'enabled' => $user->hasEnabledTwoFactorAuthentication(),
                 'pending' => $user->two_factor_secret !== null && $user->two_factor_confirmed_at === null,
-                'required' => (bool) $user->two_factor_setup_required,
+                'required' => (bool) $user->two_factor_setup_required || (Settings::bool('security.require_two_factor') && ! $user->hasSecondFactor()),
+            ],
+            'emailCodes' => [
+                'enabled' => $user->usesEmailCodes(),
+                'pending' => app(EmailCodes::class)->isPending($request->session(), 'setup'),
+                'email' => $user->email,
             ],
             'passkeys' => $user->passkeys()->latest()->get()->map(fn (Passkey $passkey): array => [
                 'id' => $passkey->id,
@@ -65,6 +73,42 @@ class AccountController extends Controller
             'identities' => $this->identities($user),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
+    }
+
+    /**
+     * Codes by email are switched on once a code sent to the mailbox has come back: it proves the
+     * address receives them.
+     */
+    public function sendEmailCode(Request $request, EmailCodes $codes): RedirectResponse
+    {
+        if (($problem = $codes->send($request->user(), $request->session(), 'setup')) !== null) {
+            return back()->with('error', $problem);
+        }
+
+        return back()->with('success', __('We sent a code to :email.', ['email' => $request->user()->email]));
+    }
+
+    public function enableEmailCodes(Request $request, EmailCodes $codes): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:12']]);
+        $user = $request->user();
+
+        if (! $codes->check($user, $request->session(), 'setup', $data['code'])) {
+            throw ValidationException::withMessages(['code' => __('The code is not right.')]);
+        }
+
+        $user->forceFill(['email_two_factor_at' => now(), 'two_factor_setup_required' => false])->save();
+        Audit::access('auth.email-codes-enabled', $user);
+
+        return back()->with('success', __('Codes by email are on: you will be asked for one after your password.'));
+    }
+
+    public function disableEmailCodes(Request $request): RedirectResponse
+    {
+        $request->user()->forceFill(['email_two_factor_at' => null])->save();
+        Audit::access('auth.email-codes-disabled', $request->user());
+
+        return back()->with('success', __('Codes by email are off.'));
     }
 
     /**

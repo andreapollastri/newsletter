@@ -37,6 +37,8 @@ class SegmentController extends Controller
                 'updated_at' => $segment->updated_at?->toIso8601String(),
             ]),
             'canManage' => $request->user()->can('segments.manage'),
+            'canWrite' => $request->user()->can('create', Message::class),
+            'canSeeSubscribers' => $request->user()->can('viewAny', Subscriber::class),
         ]);
     }
 

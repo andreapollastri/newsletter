@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Signs out suspended accounts and holds people who still owe a second factor on the page where
- * they can set one up (users who had email codes in 2.x, or everyone when the organisation requires it).
+ * they can set one up (everyone without one, when the organisation requires it). Keeps "last access" current.
  * Enforces "single sign-on only" for everyone but Administrators.
  */
 class EnsureAccountIsUsable
@@ -20,7 +20,7 @@ class EnsureAccountIsUsable
     /** Routes that stay reachable while a second factor is being set up. */
     private const array SETUP_ROUTES = [
         'account.security', 'account.password', 'logout', 'two-factor.*', 'passkey.*', 'password.confirm*',
-        'notifications.*', 'account.profile*',
+        'notifications.*', 'account.profile*', 'account.email-codes.*',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -60,7 +60,14 @@ class EnsureAccountIsUsable
                 return $next($request);
             }
 
-            return redirect()->route('account.security')->with('warning', __('Set up an authenticator app or a passkey to continue.'));
+            return redirect()->route('account.security')->with('warning', __('Set up a second factor to continue: an authenticator app, a passkey or codes by email.'));
+        }
+
+        // "Last access" is the last time the person used the application, not only the last time they
+        // typed a password: a session can last for weeks. Written at most every quarter of an hour.
+        if ($user->last_login_at === null || $user->last_login_at->lt(now()->subMinutes(15))) {
+            $user->newQuery()->toBase()->where('id', $user->id)->update(['last_login_at' => $now = now()]);
+            $user->setAttribute('last_login_at', $now)->syncOriginalAttribute('last_login_at');
         }
 
         return $next($request);

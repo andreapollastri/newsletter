@@ -10,6 +10,7 @@ use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Services\MessageRenderer;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -20,6 +21,14 @@ use Tests\TestCase;
 class PreferenceCentreTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Public sign-up is off on a new installation: these tests are about it being on.
+        Settings::set('subscribe.public', true);
+    }
 
     public function test_the_sign_up_form_offers_the_public_topics_and_remembers_the_language(): void
     {
