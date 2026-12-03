@@ -76,7 +76,8 @@ class EmailCodes
             return false;
         }
 
-        if (! is_array($pending) || ($pending['user'] ?? null) !== $user->getKey() || ($pending['expires_at'] ?? 0) < now()->getTimestamp()) {
+        // Keys are compared as text: a driver may hand an id back as a string where the session kept a number.
+        if (! is_array($pending) || (string) ($pending['user'] ?? '') !== (string) $user->getKey() || ($pending['expires_at'] ?? 0) < now()->getTimestamp()) {
             $session->forget("email_code.{$purpose}");
 
             return false;
