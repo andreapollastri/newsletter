@@ -1,4 +1,4 @@
-import { Activity, FileCode2, Fingerprint, KeyRound, LayoutDashboard, Megaphone, RefreshCw, Send, Settings, ShieldCheck, Tag, Users, UsersRound } from 'lucide-react';
+import { Activity, Ban, FileCode2, Fingerprint, KeyRound, LayoutDashboard, Megaphone, RefreshCw, Send, Settings, ShieldCheck, Tag, Users, UsersRound } from 'lucide-react';
 import { msg } from '@/lib/i18n';
 import type { NavItem } from '@/types';
 
@@ -12,6 +12,7 @@ export const navigation: Array<{ label: string; items: NavItem[] }> = [
         items: [
             { title: msg('Subscribers'), href: '/subscribers', icon: UsersRound, permission: 'subscribers.view' },
             { title: msg('Tags'), href: '/tags', icon: Tag, permission: 'tags.manage' },
+            { title: msg('Suppression list'), href: '/suppression', icon: Ban, permission: 'suppression.manage' },
         ],
     },
     {

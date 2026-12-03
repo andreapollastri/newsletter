@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SubscriberStatus;
+use App\Services\SubscriberPrivacy;
 use Database\Factories\SubscriberFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -42,6 +43,7 @@ class Subscriber extends Model
             'status' => SubscriberStatus::class,
             'confirmed_at' => 'datetime',
             'unsubscribed_at' => 'datetime',
+            'erased_at' => 'datetime',
         ];
     }
 
@@ -67,6 +69,21 @@ class Subscriber extends Model
     public function unsubscribedFromMessage(): BelongsTo
     {
         return $this->belongsTo(Message::class, 'unsubscribed_from_message_id');
+    }
+
+    /**
+     * @return HasMany<Consent, $this>
+     */
+    public function consents(): HasMany
+    {
+        return $this->hasMany(Consent::class);
+    }
+
+    protected static function booted(): void
+    {
+        // Whoever changes the status — the public pages, a person, an import, the API — the record of
+        // consent follows.
+        static::saved(fn (Subscriber $subscriber) => app(SubscriberPrivacy::class)->follow($subscriber));
     }
 
     public function getActivitylogOptions(): LogOptions

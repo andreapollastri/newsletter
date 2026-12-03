@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Web;
 use App\Audit\Audit;
 use App\Enums\SubscriberStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Consent;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\Tag;
+use App\Services\SubscriberPrivacy;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +56,23 @@ class SubscriberController extends Controller
                 'unsubscribed_from' => $subscriber->unsubscribedFromMessage?->subject,
             ],
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
+            'consents' => $subscriber->consents()->with('recorder:id,name')->latest('id')->get()->map(fn (Consent $consent): array => [
+                'id' => $consent->id,
+                'source' => $consent->source,
+                'proof_captured' => $consent->proof_captured,
+                'wording' => $consent->wording,
+                'requested_at' => $consent->requested_at?->toIso8601String(),
+                'request_ip' => $consent->request_ip,
+                'granted_at' => $consent->granted_at?->toIso8601String(),
+                'ip_address' => $consent->ip_address,
+                'recorded_by' => $consent->recorder?->name,
+                'revoked_at' => $consent->revoked_at?->toIso8601String(),
+                'revoked_source' => $consent->revoked_source,
+            ]),
+            'can' => [
+                'export' => request()->user()->can('subscribers.export'),
+                'erase' => request()->user()->can('subscribers.erase'),
+            ],
             'sends' => $subscriber->messageSends()
                 ->with('message:id,subject')
                 ->latest()
@@ -200,8 +221,9 @@ class SubscriberController extends Controller
         $nameColumn = collect(['name', 'nome', 'full_name', 'fullname'])->map(fn (string $key) => array_search($key, $header, true))->first(fn ($index) => $index !== false);
         $tagsColumn = collect(['tags', 'tag', 'etichette'])->map(fn (string $key) => array_search($key, $header, true))->first(fn ($index) => $index !== false);
 
-        $created = $updated = $skipped = 0;
+        $created = $updated = $skipped = $suppressed = 0;
         $tagCache = [];
+        $privacy = app(SubscriberPrivacy::class);
 
         while (($row = fgetcsv($handle, null, $delimiter)) !== false) {
             $email = Str::lower(trim((string) ($row[$emailColumn] ?? '')));
@@ -211,16 +233,24 @@ class SubscriberController extends Controller
                 continue;
             }
 
+            // Erased people and addresses that complained never come back through a file.
+            if ($privacy->isSuppressed($email)) {
+                $skipped++;
+                $suppressed++;
+
+                continue;
+            }
+
             $name = $nameColumn === null ? null : (trim((string) ($row[$nameColumn] ?? '')) ?: null);
             $subscriber = Subscriber::withTrashed()->where('email', $email)->first();
 
             if ($subscriber === null) {
-                $subscriber = Subscriber::create([
+                $subscriber = SubscriberPrivacy::from('import', fn (): Subscriber => Subscriber::create([
                     'email' => $email,
                     'name' => $name === null ? null : Str::limit($name, 255, ''),
                     'status' => SubscriberStatus::Confirmed,
                     'confirmed_at' => now(),
-                ]);
+                ]));
                 $created++;
             } elseif ($subscriber->trashed()) {
                 // Deleted on purpose: an import does not bring the person back.
@@ -250,10 +280,40 @@ class SubscriberController extends Controller
         Audit::action('subscribers.imported', null, [
             'file' => $request->file('file')->getClientOriginalName(),
             'sha256' => hash_file('sha256', $request->file('file')->getRealPath()),
-            'created' => $created, 'updated' => $updated, 'skipped' => $skipped,
+            'created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'suppressed' => $suppressed,
         ]);
 
         return back()->with('success', __('Import finished: :created added, :updated already known, :skipped skipped.', compact('created', 'updated', 'skipped')));
+    }
+
+    /**
+     * Everything held about one person, as a file to hand over (right of access and portability).
+     */
+    public function personalData(Request $request, Subscriber $subscriber, SubscriberPrivacy $privacy): JsonResponse
+    {
+        $this->authorize('view', $subscriber);
+        abort_unless($request->user()->can('subscribers.export'), 403);
+
+        Audit::action('subscribers.personal-data-exported', $subscriber);
+
+        return response()->json($privacy->export($subscriber), 200, [
+            'Content-Disposition' => 'attachment; filename="personal-data-'.Str::slug($subscriber->email).'.json"',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * The right to be forgotten. The address typed must match: this cannot be undone.
+     */
+    public function erase(Request $request, Subscriber $subscriber, SubscriberPrivacy $privacy): RedirectResponse
+    {
+        $this->authorize('view', $subscriber);
+        abort_unless($request->user()->can('subscribers.erase'), 403);
+
+        $request->validate(['email' => ['required', 'string', Rule::in([$subscriber->email])]], ['email.in' => __('Type the address exactly to confirm.')]);
+
+        $privacy->erase($subscriber, $request->user());
+
+        return redirect()->route('subscribers.index')->with('success', __('Personal data erased. The address is now on the suppression list.'));
     }
 
     /**
@@ -310,8 +370,14 @@ class SubscriberController extends Controller
      */
     private function validated(Request $request, ?Subscriber $subscriber = null): array
     {
+        $notSuppressed = function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && app(SubscriberPrivacy::class)->isSuppressed($value)) {
+                $fail(__('This address is on the suppression list: it asked not to be contacted again.'));
+            }
+        };
+
         return $request->validate([
-            'email' => ['required', 'email', 'max:255', Rule::unique('subscribers', 'email')->ignore($subscriber)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('subscribers', 'email')->ignore($subscriber), $notSuppressed],
             'name' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::enum(SubscriberStatus::class)],
             'tags' => ['array'],

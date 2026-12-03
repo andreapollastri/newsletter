@@ -9,9 +9,11 @@ use App\Http\Requests\Api\UpdateSubscriberRequest;
 use App\Http\Resources\SubscriberResource;
 use App\Models\Subscriber;
 use App\Models\Tag;
+use App\Services\SubscriberPrivacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 class SubscriberController extends Controller
@@ -134,6 +136,10 @@ class SubscriberController extends Controller
         $data = $request->validated();
         $tagIds = $data['tag_ids'] ?? [];
         unset($data['tag_ids']);
+
+        if (app(SubscriberPrivacy::class)->isSuppressed((string) $data['email'])) {
+            throw ValidationException::withMessages(['email' => __('This address is on the suppression list: it asked not to be contacted again.')]);
+        }
 
         $subscriber = Subscriber::query()->create($data);
         $this->syncTags($subscriber, $tagIds);

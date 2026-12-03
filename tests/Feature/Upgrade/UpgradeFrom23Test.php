@@ -5,8 +5,11 @@ namespace Tests\Feature\Upgrade;
 use App\Enums\MessageStatus;
 use App\Jobs\SendNewsletterEmail;
 use App\Models\Campaign;
+use App\Models\Consent;
 use App\Models\ContentVersion;
 use App\Models\Message;
+use App\Models\Subscriber;
+use App\Models\Suppression;
 use App\Models\User;
 use App\Services\NewsletterReportingService;
 use App\Support\NewsletterHtml;
@@ -202,6 +205,29 @@ class UpgradeFrom23Test extends UpgradeTestCase
 
         // Messages that already went out are their own record.
         $this->assertSame($drafts->count(), ContentVersion::query()->where('subject_type', 'message')->count());
+    }
+
+    public function test_people_who_subscribed_before_get_a_consent_without_invented_proof(): void
+    {
+        $subscribers = collect($this->fixture['tables']['subscribers']);
+        $confirmedOnce = $subscribers->whereNotNull('confirmed_at');
+        $this->assertGreaterThan(0, $confirmedOnce->count());
+
+        $this->assertSame($confirmedOnce->count(), Consent::query()->count());
+
+        foreach ($confirmedOnce as $row) {
+            $consent = Consent::query()->where('subscriber_id', $row['id'])->sole();
+            $subscriber = Subscriber::withTrashed()->findOrFail($row['id']);
+
+            $this->assertSame('legacy', $consent->source);
+            $this->assertFalse($consent->proof_captured);
+            $this->assertNull($consent->ip_address);
+            $this->assertTrue($consent->granted_at->equalTo($subscriber->confirmed_at));
+            $this->assertSame($row['status'] === 'confirmed', $consent->revoked_at === null, "consent of a {$row['status']} subscriber");
+        }
+
+        $this->assertSame(0, Suppression::query()->count());
+        $this->assertSame(64, strlen((string) Settings::get('privacy.suppression_key')));
     }
 
     public function test_reports_give_the_numbers_version_2_gave(): void

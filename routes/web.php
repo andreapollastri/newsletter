@@ -16,6 +16,7 @@ use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SsoController;
 use App\Http\Controllers\Web\SsoProviderController;
 use App\Http\Controllers\Web\SubscriberController;
+use App\Http\Controllers\Web\SuppressionController;
 use App\Http\Controllers\Web\TagController;
 use App\Http\Controllers\Web\TemplateController;
 use App\Http\Controllers\Web\UpdateController;
@@ -76,6 +77,9 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export');
     Route::post('/subscribers/import', [SubscriberController::class, 'import'])->name('subscribers.import');
     Route::post('/subscribers/bulk', [SubscriberController::class, 'bulk'])->name('subscribers.bulk');
+    Route::get('/subscribers/{subscriber}/personal-data', [SubscriberController::class, 'personalData'])->name('subscribers.personal-data');
+    Route::post('/subscribers/{subscriber}/erase', [SubscriberController::class, 'erase'])->name('subscribers.erase');
+    Route::resource('suppression', SuppressionController::class)->only(['index', 'store', 'destroy']);
     Route::resource('subscribers', SubscriberController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::resource('tags', TagController::class)->only(['index', 'store', 'update', 'destroy']);
 

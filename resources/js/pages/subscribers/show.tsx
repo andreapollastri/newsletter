@@ -1,17 +1,20 @@
-import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft, Download, Eraser, Pencil, ShieldCheck, ShieldQuestion, Trash2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { EmptyRow } from '@/components/data-table';
+import { Field } from '@/components/field';
 import { DateTime } from '@/components/date-time';
 import { Page } from '@/components/page';
 import { SubscriberStatus, ToneBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useViewer } from '@/hooks/use-viewer';
-import { t } from '@/lib/i18n';
+import { msg, t } from '@/lib/i18n';
 import type { TagOption } from '@/types';
 import { SubscriberDialog, type Subscriber } from './index';
 
@@ -26,10 +29,130 @@ interface Send {
     clicks: number;
 }
 
-export default function SubscriberShow({ subscriber, tags, sends }: { subscriber: Subscriber & { unsubscribed_at: string | null; unsubscribed_from: string | null }; tags: TagOption[]; sends: Send[] }) {
+interface Consent {
+    id: number;
+    source: string;
+    proof_captured: boolean;
+    wording: string | null;
+    requested_at: string | null;
+    request_ip: string | null;
+    granted_at: string | null;
+    ip_address: string | null;
+    recorded_by: string | null;
+    revoked_at: string | null;
+    revoked_source: string | null;
+}
+
+const consentSources: Record<string, string> = {
+    form: msg('Sign-up form with confirmation by email'),
+    admin: msg('Added by a person of the organisation'),
+    import: msg('Imported from a file'),
+    api: msg('Added through the API'),
+    legacy: msg('Subscribed before version 3'),
+    system: msg('Added by the system'),
+};
+
+const revocationSources: Record<string, string> = {
+    link: msg('with the unsubscribe link'),
+    admin: msg('by a person of the organisation'),
+    api: msg('through the API'),
+    bounce: msg('after the address bounced'),
+    complaint: msg('after a complaint'),
+    manual: msg('when the address was put on the suppression list'),
+    legacy: msg('before version 3'),
+    system: msg('by the system'),
+};
+
+function ConsentCard({ consents }: { consents: Consent[] }) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('Consent')}</CardTitle>
+                <CardDescription>{t('When and how this person agreed to receive email.')}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+                {consents.length === 0 && <p className="text-sm text-muted-foreground">{t('No consent on record.')}</p>}
+                {consents.map((consent) => (
+                    <div key={consent.id} className="grid gap-1 rounded-md border px-3 py-2.5 text-sm">
+                        <p className="flex items-center gap-2 font-medium">
+                            {consent.proof_captured ? <ShieldCheck className="size-4 shrink-0 text-success" /> : <ShieldQuestion className="size-4 shrink-0 text-muted-foreground" />}
+                            {t(consentSources[consent.source] ?? consent.source)}
+                        </p>
+                        {consent.requested_at && (
+                            <p className="text-xs text-muted-foreground">
+                                {t('Asked')} <DateTime value={consent.requested_at} /> {consent.request_ip && <>· {consent.request_ip}</>}
+                            </p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                            {consent.granted_at ? (
+                                <>
+                                    {t('Given')} <DateTime value={consent.granted_at} /> {consent.ip_address && <>· {consent.ip_address}</>} {consent.recorded_by && <>· {consent.recorded_by}</>}
+                                </>
+                            ) : (
+                                t('Waiting for the confirmation by email.')
+                            )}
+                        </p>
+                        {!consent.proof_captured && <p className="text-xs text-muted-foreground">{t('No proof from the person was captured: the organisation vouches for it.')}</p>}
+                        {consent.revoked_at && (
+                            <p className="text-xs font-medium text-destructive">
+                                {t('Withdrawn')} <DateTime value={consent.revoked_at} /> {consent.revoked_source && t(revocationSources[consent.revoked_source] ?? consent.revoked_source)}
+                            </p>
+                        )}
+                    </div>
+                ))}
+            </CardContent>
+        </Card>
+    );
+}
+
+function EraseDialog({ subscriber, open, onOpenChange }: { subscriber: Subscriber; open: boolean; onOpenChange: (open: boolean) => void }) {
+    const form = useForm({ email: '' });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(`/subscribers/${subscriber.id}/erase`);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <form onSubmit={submit} className="grid gap-5">
+                    <DialogHeader>
+                        <DialogTitle>{t('Erase personal data')}</DialogTitle>
+                        <DialogDescription>
+                            {t('Name, address, tags, consent records, IP addresses and bounces of this person are deleted for good. The numbers of the messages already sent stay, tied to nobody. The address goes on the suppression list and cannot be added or imported again.')}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <Field label={t('Type :email to confirm', { email: subscriber.email })} htmlFor="erase-email" error={form.errors.email}>
+                        <Input id="erase-email" autoComplete="off" required value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} />
+                    </Field>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                            {t('Cancel')}
+                        </Button>
+                        <Button type="submit" variant="destructive" disabled={form.processing || form.data.email !== subscriber.email}>
+                            {t('Erase for good')}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+interface Props {
+    subscriber: Subscriber & { unsubscribed_at: string | null; unsubscribed_from: string | null };
+    tags: TagOption[];
+    sends: Send[];
+    consents: Consent[];
+    can: { export: boolean; erase: boolean };
+}
+
+export default function SubscriberShow({ subscriber, tags, sends, consents, can }: Props) {
     const viewer = useViewer();
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [erasing, setErasing] = useState(false);
 
     return (
         <Page
@@ -107,7 +230,35 @@ export default function SubscriberShow({ subscriber, tags, sends }: { subscriber
                     </CardContent>
                 </Card>
 
-                <Card className="overflow-hidden lg:col-span-2">
+                <div className="grid content-start gap-6 lg:col-span-2">
+                <ConsentCard consents={consents} />
+
+                {(can.export || can.erase) && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{t('Personal data')}</CardTitle>
+                            <CardDescription>{t('For requests of access, portability and erasure (GDPR articles 15, 17 and 20).')}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex flex-wrap gap-2">
+                            {can.export && (
+                                <Button variant="outline" asChild>
+                                    <a href={`/subscribers/${subscriber.id}/personal-data`}>
+                                        <Download className="size-4" />
+                                        {t('Download everything we hold')}
+                                    </a>
+                                </Button>
+                            )}
+                            {can.erase && (
+                                <Button variant="outline" className="text-destructive" onClick={() => setErasing(true)}>
+                                    <Eraser className="size-4" />
+                                    {t('Erase personal data')}
+                                </Button>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                <Card className="overflow-hidden">
                     <CardHeader>
                         <CardTitle>{t('Messages received')}</CardTitle>
                     </CardHeader>
@@ -151,7 +302,10 @@ export default function SubscriberShow({ subscriber, tags, sends }: { subscriber
                         </TableBody>
                     </Table>
                 </Card>
+                </div>
             </div>
+
+            {erasing && <EraseDialog subscriber={subscriber} open onOpenChange={setErasing} />}
 
             {editing && <SubscriberDialog subscriber={subscriber} tags={tags} open onOpenChange={setEditing} />}
             <Confirm

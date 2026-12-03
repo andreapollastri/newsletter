@@ -6,6 +6,7 @@ use App\Enums\SubscriberStatus;
 use App\Mail\SubscriptionConfirmation;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
+use App\Services\SubscriberPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Mail;
@@ -14,6 +15,16 @@ use Illuminate\View\View;
 
 class SubscribeController extends Controller
 {
+    public function __construct(private readonly SubscriberPrivacy $privacy) {}
+
+    /**
+     * What the person agreed to, kept with the proof of consent.
+     */
+    private function wording(): string
+    {
+        return __('Subscription form, confirmed by the link sent by email (double opt-in).');
+    }
+
     /**
      * Show subscription form.
      */
@@ -55,6 +66,7 @@ class SubscribeController extends Controller
                 'unsubscribed_at' => null,
             ]);
 
+            $this->privacy->requested($existing, $request, $this->wording());
             Mail::to($existing->email)->send(new SubscriptionConfirmation($existing));
 
             return view('subscribe.pending');
@@ -67,6 +79,8 @@ class SubscribeController extends Controller
             'status' => SubscriberStatus::Pending,
             'confirmation_token' => Str::random(64),
         ]);
+
+        $this->privacy->requested($subscriber, $request, $this->wording());
 
         // Send confirmation email
         Mail::to($subscriber->email)->send(new SubscriptionConfirmation($subscriber));
@@ -92,6 +106,9 @@ class SubscribeController extends Controller
             'confirmed_at' => now(),
             'confirmation_token' => null,
         ]);
+
+        // Asking again and confirming is the person's own choice: it lifts an earlier "never again".
+        $this->privacy->lift($subscriber->email);
 
         return view('subscribe.confirmed');
     }
