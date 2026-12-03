@@ -6,7 +6,10 @@ use App\Mcp\Prompts\NewsletterAssistantPrompt;
 use App\Mcp\Tools\CreateNewsletterMessageTool;
 use App\Mcp\Tools\GenerateEmailTemplateHtmlTool;
 use App\Mcp\Tools\ListCampaignsTool;
+use App\Mcp\Tools\MessageReportTool;
 use App\Mcp\Tools\NewsletterReportTool;
+use App\Mcp\Tools\OverviewReportTool;
+use App\Mcp\Tools\SegmentsTool;
 use App\Mcp\Tools\SendHistoryAnalysisTool;
 use App\Mcp\Tools\SubscriberInsightsTool;
 use Laravel\Mcp\Server;
@@ -35,6 +38,9 @@ class NewsletterMcpServer extends Server
     protected array $tools = [
         ListCampaignsTool::class,
         NewsletterReportTool::class,
+        OverviewReportTool::class,
+        MessageReportTool::class,
+        SegmentsTool::class,
         SendHistoryAnalysisTool::class,
         SubscriberInsightsTool::class,
         GenerateEmailTemplateHtmlTool::class,

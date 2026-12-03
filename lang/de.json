@@ -1297,5 +1297,10 @@
     "Two columns cannot be read as the same thing.": "Zwei Spalten können nicht als dasselbe gelesen werden.",
     "Check the file first.": "Prüfen Sie zuerst die Datei.",
     "The import has started: you can leave this page.": "Der Import wurde gestartet: Sie können diese Seite verlassen.",
-    "Import removed from the list. The people it added stay.": "Import aus der Liste entfernt. Die hinzugefügten Personen bleiben."
+    "Import removed from the list. The people it added stay.": "Import aus der Liste entfernt. Die hinzugefügten Personen bleiben.",
+    "Send a valid token: Authorization: Bearer …": "Senden Sie ein gültiges Token: Authorization: Bearer …",
+    "There is no custom field with this key.": "Es gibt kein benutzerdefiniertes Feld mit diesem Schlüssel.",
+    "Type the address of the subscriber to confirm.": "Geben Sie zur Bestätigung die Adresse des Abonnenten ein.",
+    "Choose a key for this field: one could not be made from its name.": "Wählen Sie einen Schlüssel für dieses Feld: Aus dem Namen ließ sich keiner bilden.",
+    "A message waiting to go out uses this segment.": "Eine Nachricht, die auf den Versand wartet, verwendet dieses Segment."
 }

@@ -1297,5 +1297,10 @@
     "Two columns cannot be read as the same thing.": "Two columns cannot be read as the same thing.",
     "Check the file first.": "Check the file first.",
     "The import has started: you can leave this page.": "The import has started: you can leave this page.",
-    "Import removed from the list. The people it added stay.": "Import removed from the list. The people it added stay."
+    "Import removed from the list. The people it added stay.": "Import removed from the list. The people it added stay.",
+    "Send a valid token: Authorization: Bearer …": "Send a valid token: Authorization: Bearer …",
+    "There is no custom field with this key.": "There is no custom field with this key.",
+    "Type the address of the subscriber to confirm.": "Type the address of the subscriber to confirm.",
+    "Choose a key for this field: one could not be made from its name.": "Choose a key for this field: one could not be made from its name.",
+    "A message waiting to go out uses this segment.": "A message waiting to go out uses this segment."
 }

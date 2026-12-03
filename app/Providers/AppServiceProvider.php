@@ -46,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
         );
 
         // Every public subscribe request may send a confirmation email: cap per client and per address.
+        // Per token, so that one integration cannot use up what the others are allowed.
+        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute((int) config('newsletter.api.rate_limit', 120))
+            ->by((string) ($request->user()?->currentAccessToken()?->id ?? $request->user()?->id ?? $request->ip())));
+
         RateLimiter::for('subscribe', fn (Request $request): array => [
             Limit::perMinute(10)->by('ip:'.$request->ip()),
             Limit::perHour(5)->by('email:'.Str::lower((string) $request->input('email'))),

@@ -67,6 +67,20 @@ return [
         'ses' => ['topic_arn' => env('NEWSLETTER_SES_TOPIC_ARN')],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | API
+    |--------------------------------------------------------------------------
+    |
+    | Requests per minute each token may make. Answers carry the usual
+    | X-RateLimit-* headers; past the limit the API answers 429.
+    |
+    */
+
+    'api' => [
+        'rate_limit' => (int) env('NEWSLETTER_API_RATE_LIMIT', 120),
+    ],
+
     'tracking' => [
         'enabled' => env('NEWSLETTER_TRACKING_ENABLED', true),
     ],

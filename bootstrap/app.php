@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\ApiProblem;
 use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
@@ -8,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -34,4 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->reportable(function (Throwable $e) {
             Boogle::handle($e);
         });
+
+        // The API answers errors as problem details; pages keep their own.
+        $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') ? ApiProblem::from($e) : null);
     })->create();
