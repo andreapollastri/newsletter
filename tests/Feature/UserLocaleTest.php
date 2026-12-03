@@ -12,7 +12,7 @@ class UserLocaleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_filament_panel_sets_app_locale_from_authenticated_user(): void
+    public function test_the_interface_sets_app_locale_from_authenticated_user(): void
     {
         $user = User::factory()->create(['locale' => 'en']);
 
@@ -22,7 +22,7 @@ class UserLocaleTest extends TestCase
         $this->assertSame('en', app()->getLocale());
     }
 
-    public function test_filament_panel_uses_italian_when_user_prefers_it(): void
+    public function test_the_interface_uses_italian_when_user_prefers_it(): void
     {
         $user = User::factory()->create(['locale' => 'it']);
 
@@ -32,7 +32,7 @@ class UserLocaleTest extends TestCase
         $this->assertSame('it', app()->getLocale());
     }
 
-    public function test_filament_panel_sets_german_locale(): void
+    public function test_the_interface_sets_german_locale(): void
     {
         $user = User::factory()->create(['locale' => 'de']);
 

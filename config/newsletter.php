@@ -36,6 +36,51 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Mailer
+    |--------------------------------------------------------------------------
+    |
+    | The mailer of config/mail.php newsletters go out with. Empty means the
+    | application's default mailer; "failover" and "roundrobin" work too.
+    |
+    */
+
+    'mailer' => env('NEWSLETTER_MAILER'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Provider webhooks
+    |--------------------------------------------------------------------------
+    |
+    | What the mail provider reports after an email has left: delivered,
+    | bounced, marked as spam. Point the provider's webhook to
+    | /webhooks/mail/{resend|ses|postmark|mailgun} and set its secret here;
+    | an endpoint without a secret answers 404.
+    |
+    */
+
+    'webhooks' => [
+        'resend' => ['secret' => env('NEWSLETTER_RESEND_WEBHOOK_SECRET')],
+        'postmark' => ['token' => env('NEWSLETTER_POSTMARK_WEBHOOK_TOKEN')],
+        'mailgun' => ['signing_key' => env('NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY')],
+        'ses' => ['topic_arn' => env('NEWSLETTER_SES_TOPIC_ARN')],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | API
+    |--------------------------------------------------------------------------
+    |
+    | Requests per minute each token may make. Answers carry the usual
+    | X-RateLimit-* headers; past the limit the API answers 429.
+    |
+    */
+
+    'api' => [
+        'rate_limit' => (int) env('NEWSLETTER_API_RATE_LIMIT', 120),
+    ],
+
     'tracking' => [
         'enabled' => env('NEWSLETTER_TRACKING_ENABLED', true),
     ],

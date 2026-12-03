@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Bounce;
+use App\Models\MessageClick;
+use App\Models\MessageOpen;
 use App\Models\MessageSend;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -35,16 +38,79 @@ class TrackingControllerTest extends TestCase
         $this->assertEquals(1, $messageSend->opens_count);
     }
 
-    public function test_open_tracking_deduplicates_repeat_opens(): void
+    public function test_repeat_opens_add_to_the_total_of_the_same_record(): void
     {
         $messageSend = MessageSend::factory()->sent()->create(['opens_count' => 0]);
 
         $this->get(route('tracking.open', $messageSend))->assertSuccessful();
+        $this->travel(5)->minutes();
         $this->get(route('tracking.open', $messageSend))->assertSuccessful();
 
-        $messageSend->refresh();
-        $this->assertEquals(1, $messageSend->opens_count);
-        $this->assertDatabaseCount('message_opens', 1);
+        $open = MessageOpen::query()->sole();
+        $this->assertSame(2, $messageSend->refresh()->opens_count);
+        $this->assertSame(2, $open->opens_total);
+        $this->assertTrue($open->last_opened_at->gt($open->opened_at));
+    }
+
+    public function test_an_open_made_by_a_machine_is_kept_apart_until_a_person_opens(): void
+    {
+        $messageSend = MessageSend::factory()->sent()->create(['opens_count' => 0]);
+
+        // Apple Mail Privacy Protection: Apple's network, a bare user agent.
+        $this->withServerVariables(['REMOTE_ADDR' => '17.58.100.1'])->withHeader('User-Agent', 'Mozilla/5.0')->get(route('tracking.open', $messageSend))->assertSuccessful();
+
+        $open = MessageOpen::query()->sole();
+        $this->assertTrue($open->is_machine);
+        $this->assertSame(0, $messageSend->refresh()->opens_count);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
+            ->get(route('tracking.open', $messageSend))->assertSuccessful();
+
+        $open->refresh();
+        $this->assertFalse($open->is_machine);
+        $this->assertSame(['Apple Mail', 'mobile', 'iOS', '203.0.113.9'], [$open->client, $open->device, $open->os, $open->ip_address]);
+        $this->assertSame(1, $messageSend->refresh()->opens_count);
+    }
+
+    public function test_the_anonymous_mode_counts_without_keeping_who_asked(): void
+    {
+        Settings::set('privacy.tracking', 'anonymous');
+        $messageSend = MessageSend::factory()->sent()->create(['opens_count' => 0, 'clicks_count' => 0]);
+
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36')->get(route('tracking.open', $messageSend))->assertSuccessful();
+        $this->get($this->signedClickUrl($messageSend->id, 'https://example.com/a'))->assertRedirect('https://example.com/a');
+
+        $this->assertSame([1, 1], [$messageSend->refresh()->opens_count, $messageSend->clicks_count]);
+        $this->assertSame([null, null, null, null, null], array_values(MessageOpen::query()->sole()->only(['ip_address', 'user_agent', 'client', 'device', 'os'])));
+        $this->assertSame([null, null], array_values(MessageClick::query()->sole()->only(['ip_address', 'user_agent'])));
+    }
+
+    public function test_nothing_is_recorded_when_tracking_is_off_and_links_still_work(): void
+    {
+        Settings::set('privacy.tracking', 'off');
+        $messageSend = MessageSend::factory()->sent()->create(['opens_count' => 0, 'clicks_count' => 0]);
+
+        $this->get(route('tracking.open', $messageSend))->assertSuccessful()->assertHeader('Content-Type', 'image/gif');
+        $this->get($this->signedClickUrl($messageSend->id, 'https://example.com/a'))->assertRedirect('https://example.com/a');
+
+        $this->assertDatabaseCount('message_opens', 0);
+        $this->assertDatabaseCount('message_clicks', 0);
+        $this->assertSame([0, 0], [$messageSend->refresh()->opens_count, $messageSend->clicks_count]);
+    }
+
+    public function test_a_link_followed_by_a_scanner_is_not_a_click(): void
+    {
+        $messageSend = MessageSend::factory()->sent()->create(['clicks_count' => 0]);
+        $link = $this->signedClickUrl($messageSend->id, 'https://example.com/offer');
+
+        $this->withHeader('User-Agent', 'Barracuda Sentinel (EE)')->get($link)->assertRedirect('https://example.com/offer');
+        $this->assertSame(0, $messageSend->refresh()->clicks_count);
+        $this->assertTrue(MessageClick::query()->sole()->is_machine);
+
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15')->get($link)->assertRedirect('https://example.com/offer');
+        $this->assertSame(1, $messageSend->refresh()->clicks_count);
+        $this->assertSame([false, 'Safari', 'desktop', 'macOS'], array_values(MessageClick::query()->sole()->only(['is_machine', 'client', 'device', 'os'])));
     }
 
     public function test_click_tracking_creates_message_click_record(): void
@@ -77,24 +143,16 @@ class TrackingControllerTest extends TestCase
         $this->assertEquals(1, $messageSend->clicks_count);
     }
 
-    public function test_click_tracking_deduplicates_repeat_clicks_for_same_url(): void
+    public function test_repeat_clicks_on_a_link_add_to_the_total_of_the_same_record(): void
     {
         $messageSend = MessageSend::factory()->sent()->create(['clicks_count' => 0]);
         $url = 'https://example.com/test-page';
 
-        $this->get(route('tracking.click', [
-            'messageSend' => $messageSend,
-            'url' => base64_encode($url),
-        ]))->assertRedirect($url);
+        $this->get(route('tracking.click', ['messageSend' => $messageSend, 'url' => base64_encode($url)]))->assertRedirect($url);
+        $this->get(route('tracking.click', ['messageSend' => $messageSend, 'url' => base64_encode($url)]))->assertRedirect($url);
 
-        $this->get(route('tracking.click', [
-            'messageSend' => $messageSend,
-            'url' => base64_encode($url),
-        ]))->assertRedirect($url);
-
-        $messageSend->refresh();
-        $this->assertEquals(1, $messageSend->clicks_count);
-        $this->assertDatabaseCount('message_clicks', 1);
+        $this->assertSame(2, $messageSend->refresh()->clicks_count);
+        $this->assertSame(2, MessageClick::query()->sole()->clicks_total);
     }
 
     public function test_click_tracking_counts_distinct_urls_separately(): void

@@ -3,19 +3,20 @@
 namespace Tests\Feature;
 
 use App\Enums\MessageStatus;
-use App\Filament\Resources\Messages\Pages\ListMessages;
+use App\Jobs\ProbeDefaultQueue;
 use App\Jobs\SendNewsletterEmail;
 use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Models\User;
+use App\Notifications\SystemNotification;
 use App\Services\MessageDispatchService;
-use Filament\Notifications\DatabaseNotification;
+use App\Support\SendingQueue;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class MessageDispatchServiceTest extends TestCase
@@ -43,8 +44,9 @@ class MessageDispatchServiceTest extends TestCase
         $this->assertSame(MessageStatus::Sending, $message->fresh()->status);
         $this->assertSame(3, $message->sends()->count());
         Queue::assertPushed(SendNewsletterEmail::class, 3);
-        Queue::assertPushedOn('newsletters', SendNewsletterEmail::class);
-        NotificationFacade::assertSentToTimes($user, DatabaseNotification::class, 1);
+        // Laravel's default queue: no dedicated queue on a new installation.
+        Queue::assertPushed(SendNewsletterEmail::class, fn (SendNewsletterEmail $job): bool => $job->queue === null);
+        NotificationFacade::assertSentToTimes($user, SystemNotification::class, 1);
     }
 
     public function test_dispatch_is_idempotent_for_subscribers_already_queued(): void
@@ -91,7 +93,7 @@ class MessageDispatchServiceTest extends TestCase
         $this->artisan('newsletter:send-scheduled')->assertSuccessful();
 
         $this->assertSame(MessageStatus::Draft, $message->fresh()->status);
-        NotificationFacade::assertSentToTimes($user, DatabaseNotification::class, 1);
+        NotificationFacade::assertSentToTimes($user, SystemNotification::class, 1);
         Queue::assertNothingPushed();
     }
 
@@ -118,11 +120,32 @@ class MessageDispatchServiceTest extends TestCase
         $message = Message::factory()->ready()->create();
         $message->tags()->attach($tag->id);
 
-        Livewire::test(ListMessages::class)
-            ->callTableAction('sendNow', $message)
-            ->assertNotified(__('No recipients'));
+        $this->post("/messages/{$message->id}/send")
+            ->assertRedirect()
+            ->assertSessionHas('warning', __('No confirmed subscribers match this message audience.'));
 
         $this->assertSame(MessageStatus::Ready, $message->fresh()->status);
         Queue::assertNothingPushed();
+    }
+
+    public function test_an_installation_upgraded_from_version_2_keeps_its_queue_until_the_default_one_is_consumed(): void
+    {
+        Settings::set('sending.queue', 'newsletters');
+        $administrator = User::factory()->create();
+        $message = Message::factory()->ready()->create();
+        Subscriber::factory()->confirmed()->create();
+
+        app(MessageDispatchService::class)->dispatch($message);
+        Queue::assertPushedOn('newsletters', SendNewsletterEmail::class);
+
+        // A worker ran the probe on the default queue: sending moves there, administrators are told.
+        (new ProbeDefaultQueue)->handle();
+
+        $this->assertNull(SendingQueue::name());
+        NotificationFacade::assertSentTo($administrator, SystemNotification::class, fn (SystemNotification $notification): bool => $notification->status === 'success' && str_contains((string) $notification->body, 'newsletters'));
+
+        $second = Message::factory()->ready()->create();
+        app(MessageDispatchService::class)->dispatch($second);
+        Queue::assertPushed(SendNewsletterEmail::class, fn (SendNewsletterEmail $job): bool => $job->queue === null && $job->messageSendId === $second->sends()->firstOrFail()->id);
     }
 }

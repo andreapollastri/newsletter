@@ -25,8 +25,15 @@ class UpdateMessageRequest extends FormRequest
         return [
             'template_id' => ['sometimes', 'uuid', 'exists:templates,id'],
             'subject' => ['sometimes', 'string', 'max:255'],
-            'html_content' => ['sometimes', 'string'],
-            'status' => ['sometimes', Rule::enum(MessageStatus::class)],
+            'html_content' => ['sometimes', 'nullable', 'string'],
+            'status' => ['sometimes', Rule::in([MessageStatus::Draft->value, MessageStatus::Ready->value])],
+            // What version 3 added. `blocks` are drawn into `html_content` by the server.
+            'blocks' => ['sometimes', 'nullable', 'array'],
+            'preheader' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'text_content' => ['sometimes', 'nullable', 'string', 'max:200000'],
+            'segment_id' => ['sometimes', 'nullable', 'integer', 'exists:segments,id'],
+            'sender_identity_id' => ['sometimes', 'nullable', 'integer', Rule::exists('sender_identities', 'id')->whereNotNull('verified_at')],
+            'ab_test' => ['sometimes', 'nullable', 'array'],
             'scheduled_at' => ['nullable', 'date'],
             'tag_ids' => ['sometimes', 'array'],
             'tag_ids.*' => ['uuid', 'exists:tags,id'],
@@ -44,13 +51,13 @@ class UpdateMessageRequest extends FormRequest
                 return;
             }
 
-            if ($message->status === MessageStatus::Sent || $message->status === MessageStatus::Sending) {
+            if ($message->status->isOut()) {
                 if ($this->hasAny(['template_id', 'subject', 'html_content', 'status', 'scheduled_at', 'tag_ids', 'excluded_tag_ids'])) {
                     $validator->errors()->add('status', __('Sent or sending messages cannot be modified via API.'));
                 }
             }
 
-            if ($message->status === MessageStatus::Sending && $this->has('status')) {
+            if (in_array($message->status, [MessageStatus::Sending, MessageStatus::Paused], true) && $this->has('status')) {
                 $validator->errors()->add('status', __('Cannot change status while the message is sending.'));
             }
 

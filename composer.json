@@ -1,24 +1,32 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "andreapollastri/newsletter",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Self-hosted email marketing platform built with Laravel.",
     "keywords": [
         "laravel",
-        "framework"
+        "newsletter",
+        "email-marketing",
+        "self-hosted"
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "andreapollastri/boogle-client": "^1.0",
         "darkaonline/l5-swagger": "^11.0",
-        "filament/filament": "^5.0",
+        "dompdf/dompdf": "^3.1",
+        "firebase/php-jwt": "^7.0",
+        "inertiajs/inertia-laravel": "^3.0",
+        "laravel/fortify": "^1.44",
         "laravel/framework": "^13.0",
         "laravel/mcp": "^1.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
-        "spatie/laravel-backup": "^10.0"
+        "openspout/openspout": "^5.15",
+        "spatie/laravel-activitylog": "^5.0",
+        "spatie/laravel-backup": "^10.0",
+        "spatie/laravel-permission": "^8.0"
     },
     "require-dev": {
         "andreapollastri/checkpoint": "^1.0",
@@ -62,8 +70,7 @@
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
-            "@php artisan package:discover --ansi",
-            "@php artisan filament:upgrade"
+            "@php artisan package:discover --ansi"
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"

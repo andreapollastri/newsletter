@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\MessageStatus;
+use App\Support\NewsletterHtml;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+
+/**
+ * A sequence each person goes through on their own: emails, waits, tags.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $status
+ * @property string $trigger
+ * @property ?string $trigger_tag_id
+ * @property list<array<string, mixed>> $steps
+ * @property ?Carbon $activated_at
+ */
+class Automation extends Model
+{
+    use LogsActivity;
+
+    public const string DRAFT = 'draft';
+
+    public const string ACTIVE = 'active';
+
+    public const string PAUSED = 'paused';
+
+    /** What starts a run: a confirmed subscription, or a tag given to somebody. */
+    public const array TRIGGERS = ['subscribed', 'tag_added'];
+
+    protected $fillable = ['name', 'status', 'trigger', 'trigger_tag_id', 'steps', 'activated_at', 'created_by'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['steps' => 'array', 'activated_at' => 'datetime'];
+    }
+
+    /**
+     * @return HasMany<AutomationRun, $this>
+     */
+    public function runs(): HasMany
+    {
+        return $this->hasMany(AutomationRun::class);
+    }
+
+    /**
+     * @return BelongsTo<Tag, $this>
+     */
+    public function triggerTag(): BelongsTo
+    {
+        return $this->belongsTo(Tag::class, 'trigger_tag_id');
+    }
+
+    /**
+     * The messages its steps send.
+     *
+     * @return list<string>
+     */
+    public function messageIds(): array
+    {
+        return array_values(array_filter(array_column(array_filter($this->steps ?? [], fn (array $step): bool => $step['type'] === 'send'), 'message_id')));
+    }
+
+    /**
+     * Why it cannot be switched on yet, or null when it can: every email must exist, still be a
+     * draft, and have a subject and content.
+     */
+    public function problemBeforeActivation(): ?string
+    {
+        foreach ($this->messageIds() as $messageId) {
+            $message = Message::query()->with('template')->find($messageId);
+
+            if ($message === null || $message->status !== MessageStatus::Draft) {
+                return __('One of the emails no longer exists or has been sent on its own: choose another one.');
+            }
+
+            if (trim($message->subject) === '' || trim(strip_tags(NewsletterHtml::compose($message))) === '') {
+                return __('The email ":subject" has no subject or no content yet.', ['subject' => $message->subject]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A message is "automated" while a step of any automation sends it: it stays a draft that
+     * cannot be sent to a whole audience, or deleted, by mistake. Call it after automations change.
+     */
+    public static function markMessages(): void
+    {
+        $used = self::query()->get()->flatMap(fn (Automation $automation): array => $automation->messageIds())->unique()->values()->all();
+
+        Message::query()->where('is_automated', true)->whereNotIn('id', $used)->update(['is_automated' => false]);
+        Message::query()->where('is_automated', false)->whereIn('id', $used)->update(['is_automated' => true]);
+    }
+
+    /**
+     * How many people entered, are inside, finished and left before the end.
+     *
+     * @return array{entered: int, inside: int, finished: int, left: int}
+     */
+    public function people(): array
+    {
+        $counts = $this->runs()->selectRaw('status, count(*) as people')->groupBy('status')->pluck('people', 'status');
+
+        return [
+            'entered' => (int) $counts->sum(),
+            'inside' => (int) ($counts[AutomationRun::RUNNING] ?? 0),
+            'finished' => (int) ($counts[AutomationRun::DONE] ?? 0),
+            'left' => (int) ($counts[AutomationRun::EXITED] ?? 0),
+        ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->useLogName('automations')->logOnly(['name', 'status', 'trigger', 'trigger_tag_id', 'steps'])->logOnlyDirty()->dontLogEmptyChanges();
+    }
+}

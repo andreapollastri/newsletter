@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\User;
+use App\Support\Timezones;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -36,10 +37,14 @@ class NewsletterReportingService
      *     timeseries: list<array{date: string, sends: int}>
      * }
      */
-    public function build(User $user, ?string $campaignId, Carbon $start, Carbon $end): array
+    public function build(User $user, ?string $campaignId, Carbon $start, Carbon $end, ?string $timezone = null): array
     {
-        $start = $start->copy()->startOfDay();
-        $end = $end->copy()->endOfDay();
+        // Timestamps are stored in UTC; the dates of a report are calendar days in a zone
+        // (the reader's, by default the organisation's).
+        $timezone ??= Timezones::forUser($user);
+        $startDate = $start->toDateString();
+        $endDate = $end->toDateString();
+        [$start, $end] = Timezones::dayRangeInUtc($startDate, $endDate, $timezone);
 
         $campaignQuery = Campaign::query();
         if (! $user->canAccessManagementFeatures()) {
@@ -54,8 +59,8 @@ class NewsletterReportingService
             return [
                 'filters' => [
                     'campaign_id' => $campaignId,
-                    'start_date' => $start->toDateString(),
-                    'end_date' => $end->copy()->startOfDay()->toDateString(),
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
                 ],
                 'summary' => [
                     'sends' => 0,
@@ -78,8 +83,8 @@ class NewsletterReportingService
             return [
                 'filters' => [
                     'campaign_id' => $campaignId,
-                    'start_date' => $start->toDateString(),
-                    'end_date' => $end->copy()->startOfDay()->toDateString(),
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
                 ],
                 'summary' => [
                     'sends' => 0,
@@ -169,22 +174,16 @@ class NewsletterReportingService
 
         usort($byMessageRows, fn (array $a, array $b): int => $b['sends'] <=> $a['sends']);
 
-        $timeseriesRaw = (clone $sendsInPeriod)
-            ->select([DB::raw('DATE(sent_at) as date'), DB::raw('COUNT(*) as sends')])
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        $timeseries = $timeseriesRaw->map(fn ($r): array => [
-            'date' => (string) $r->date,
-            'sends' => (int) $r->sends,
-        ])->values()->all();
+        $timeseries = [];
+        foreach (Timezones::countByDay((clone $sendBase)->whereNotNull('sent_at'), 'sent_at', $start, $end, $timezone) as $date => $sends) {
+            $timeseries[] = ['date' => $date, 'sends' => $sends];
+        }
 
         return [
             'filters' => [
                 'campaign_id' => $campaignId,
-                'start_date' => $start->toDateString(),
-                'end_date' => $end->copy()->startOfDay()->toDateString(),
+                'start_date' => $startDate,
+                'end_date' => $endDate,
             ],
             'summary' => [
                 'sends' => $sendsCount,

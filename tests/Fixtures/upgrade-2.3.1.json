@@ -1,0 +1,1047 @@
+{
+    "about": "Rows written by Newsletter 2.3.1 (main @ 154f4e4) with APP_TIMEZONE Europe/Rome. Generated once; do not edit by hand.",
+    "app_key": "base64:Zml4dHVyZS1rZXktZm9yLXVwZ3JhZGUtdGVzdHMtMzI=",
+    "migrations": [
+        "0001_01_01_000000_create_users_table",
+        "0001_01_01_000001_create_cache_table",
+        "0001_01_01_000002_create_jobs_table",
+        "2026_01_22_213537_create_subscribers_table",
+        "2026_01_22_213538_create_campaigns_table",
+        "2026_01_22_213538_create_tags_table",
+        "2026_01_22_213539_00_create_templates_table",
+        "2026_01_22_213539_01_create_messages_table",
+        "2026_01_22_213540_01_create_message_sends_table",
+        "2026_01_22_213540_02_create_message_opens_table",
+        "2026_01_22_213540_03_create_message_clicks_table",
+        "2026_01_22_213541_create_bounces_table",
+        "2026_01_22_213551_create_subscriber_tag_table",
+        "2026_01_22_213552_create_message_tag_table",
+        "2026_01_22_231840_update_message_statuses_to_new_format",
+        "2026_01_22_232547_restore_message_statuses",
+        "2026_01_22_233015_remove_color_from_tags_table",
+        "2026_01_23_102740_create_imports_table",
+        "2026_01_23_102741_create_exports_table",
+        "2026_01_23_102742_create_failed_import_rows_table",
+        "2026_01_23_102808_create_notifications_table",
+        "2026_01_23_134244_add_unsubscribed_from_message_id_to_subscribers_table",
+        "2026_01_23_200000_add_multi_factor_authentication_to_users_table",
+        "2026_04_08_114646_add_slug_to_campaigns_table",
+        "2026_04_08_115807_add_is_testing_to_tags_table",
+        "2026_04_08_120747_add_locale_to_users_table",
+        "2026_04_08_121409_update_users_locale_default_to_english",
+        "2026_04_08_124133_create_personal_access_tokens_table",
+        "2026_04_08_153657_add_role_to_users_table",
+        "2026_04_08_154344_set_all_existing_users_to_legacy_administrator_role",
+        "2026_07_21_233248_add_unique_indexes_to_message_tracking_tables",
+        "2026_09_14_020600_create_message_excluded_tag_table",
+        "2026_09_14_020700_discard_engagement_for_bounced_message_sends"
+    ],
+    "credentials": {
+        "password": "Fixture-Passw0rd!",
+        "totp_secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+        "totp_user": "ada@example.test",
+        "email_code_user": "marco@example.test",
+        "tokens": {
+            "api": "1|cqhR04R2oEItngZvKlF5zT8lD0z0VwtUq1f9bPR031af49f7",
+            "mcp": "2|SEMKWqOwQm0RFGIxt2RA6zfWuqTBe9vK9DF5O16R69e2aa86",
+            "wildcard": "3|IGdpc4mIzshKNqX3wOn08vfFR93Hg1fRC4COHnSs59de78b2"
+        }
+    },
+    "wall_clock_to_utc": {
+        "2026-01-15 12:00:00": "2026-01-15 11:00:00",
+        "2026-03-29 01:30:00": "2026-03-29 00:30:00",
+        "2026-03-29 03:30:00": "2026-03-29 01:30:00",
+        "2026-07-15 12:00:00": "2026-07-15 10:00:00",
+        "2026-10-25 01:30:00": "2026-10-24 23:30:00",
+        "2026-10-25 02:30:00": "2026-10-25 00:30:00",
+        "2026-10-25 03:30:00": "2026-10-25 02:30:00",
+        "2027-06-15 09:00:00": "2027-06-15 07:00:00"
+    },
+    "rendered": {
+        "7f5093b2-4838-4a3f-8949-17ef54d35a26": {
+            "subject": "Draft by the editor",
+            "composed": "<div class=\"wrap\">\n<p>Header without placeholder</p>\n</div><p>Work in progress &amp; more</p>",
+            "preview": "<div class=\"wrap\">\n<p>Header without placeholder</p>\n</div><p>Work in progress &amp; more</p>"
+        },
+        "cc55dd36-15af-40ee-ae90-6c94698f85e9": {
+            "subject": "Going out now",
+            "composed": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello {{name}}</h1>\n    <p>Autumn edition</p>\n    <p style=\"font-size:12px\">You receive this at {{email}} — <a href=\"{{unsubscribe_url}}\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>",
+            "preview": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"https://newsletter.example.test/storage/logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello Ada</h1>\n    <p>Autumn edition</p>\n    <p style=\"font-size:12px\">You receive this at ada@example.test — <a href=\"#\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>"
+        },
+        "3d3e1bac-aab3-4471-b89d-ab75d9aa28f0": {
+            "subject": "Internal test only",
+            "composed": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello {{name}}</h1>\n    <p>Test</p>\n    <p style=\"font-size:12px\">You receive this at {{email}} — <a href=\"{{unsubscribe_url}}\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>",
+            "preview": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"https://newsletter.example.test/storage/logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello Ada</h1>\n    <p>Test</p>\n    <p style=\"font-size:12px\">You receive this at ada@example.test — <a href=\"#\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>"
+        },
+        "0e1e3aac-cdbb-4769-8032-e34625489c55": {
+            "subject": "Scheduled for next June",
+            "composed": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello {{name}}</h1>\n    <p>See you in June, {{name}}.</p>\n    <p style=\"font-size:12px\">You receive this at {{email}} — <a href=\"{{unsubscribe_url}}\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>",
+            "preview": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"https://newsletter.example.test/storage/logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello Ada</h1>\n    <p>See you in June, Ada.</p>\n    <p style=\"font-size:12px\">You receive this at ada@example.test — <a href=\"#\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>"
+        },
+        "456c256d-d4c8-4ff5-9837-5ceb60b19a1b": {
+            "subject": "Spring release",
+            "composed": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello {{name}}</h1>\n    <h2>Spring release</h2><p>Dear {{name}}, here is <strong>what changed</strong>.</p><p><a href=\"https://example.test/changelog?ref=a&amp;b=1\">Read the changelog</a></p><p><img src=\"uploads/chart.png\" alt=\"Chart\"></p>\n    <p style=\"font-size:12px\">You receive this at {{email}} — <a href=\"{{unsubscribe_url}}\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>",
+            "preview": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"https://newsletter.example.test/storage/logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello Ada</h1>\n    <h2>Spring release</h2><p>Dear Ada, here is <strong>what changed</strong>.</p><p><a href=\"https://example.test/changelog?ref=a&amp;b=1\">Read the changelog</a></p><p><img src=\"https://newsletter.example.test/storage/uploads/chart.png\" alt=\"Chart\"></p>\n    <p style=\"font-size:12px\">You receive this at ada@example.test — <a href=\"#\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>"
+        },
+        "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04": {
+            "subject": "Summer note (no template)",
+            "composed": "<p>Hi {{name}} — <a href=\"{{unsubscribe_url}}\">leave</a></p>",
+            "preview": "<p>Hi Ada — <a href=\"#\">leave</a></p>"
+        }
+    },
+    "reports": {
+        "year-admin": {
+            "user": "ada@example.test",
+            "campaign_id": null,
+            "from": "2026-01-01",
+            "to": "2026-12-31",
+            "result": {
+                "filters": {
+                    "campaign_id": null,
+                    "start_date": "2026-01-01",
+                    "end_date": "2026-12-31"
+                },
+                "summary": {
+                    "sends": 6,
+                    "failed_sends": 1,
+                    "opens": 7,
+                    "clicks": 3,
+                    "bounces": 1,
+                    "unique_messages_with_sends": 3
+                },
+                "by_message": [
+                    {
+                        "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                        "subject": "Spring release",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 3,
+                        "failed_sends": 1,
+                        "opens": 4,
+                        "clicks": 2
+                    },
+                    {
+                        "message_id": "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04",
+                        "subject": "Summer note (no template)",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 2,
+                        "failed_sends": 0,
+                        "opens": 2,
+                        "clicks": 1
+                    },
+                    {
+                        "message_id": "cc55dd36-15af-40ee-ae90-6c94698f85e9",
+                        "subject": "Going out now",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 1,
+                        "failed_sends": 0,
+                        "opens": 1,
+                        "clicks": 0
+                    }
+                ],
+                "timeseries": [
+                    {
+                        "date": "2026-03-29",
+                        "sends": 3
+                    },
+                    {
+                        "date": "2026-07-15",
+                        "sends": 2
+                    },
+                    {
+                        "date": "2026-10-25",
+                        "sends": 1
+                    }
+                ]
+            }
+        },
+        "spring-day-admin": {
+            "user": "ada@example.test",
+            "campaign_id": null,
+            "from": "2026-03-29",
+            "to": "2026-03-29",
+            "result": {
+                "filters": {
+                    "campaign_id": null,
+                    "start_date": "2026-03-29",
+                    "end_date": "2026-03-29"
+                },
+                "summary": {
+                    "sends": 3,
+                    "failed_sends": 1,
+                    "opens": 4,
+                    "clicks": 2,
+                    "bounces": 0,
+                    "unique_messages_with_sends": 1
+                },
+                "by_message": [
+                    {
+                        "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                        "subject": "Spring release",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 3,
+                        "failed_sends": 1,
+                        "opens": 4,
+                        "clicks": 2
+                    }
+                ],
+                "timeseries": [
+                    {
+                        "date": "2026-03-29",
+                        "sends": 3
+                    }
+                ]
+            }
+        },
+        "autumn-admin": {
+            "user": "ada@example.test",
+            "campaign_id": null,
+            "from": "2026-10-24",
+            "to": "2026-10-26",
+            "result": {
+                "filters": {
+                    "campaign_id": null,
+                    "start_date": "2026-10-24",
+                    "end_date": "2026-10-26"
+                },
+                "summary": {
+                    "sends": 1,
+                    "failed_sends": 0,
+                    "opens": 1,
+                    "clicks": 0,
+                    "bounces": 0,
+                    "unique_messages_with_sends": 1
+                },
+                "by_message": [
+                    {
+                        "message_id": "cc55dd36-15af-40ee-ae90-6c94698f85e9",
+                        "subject": "Going out now",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 1,
+                        "failed_sends": 0,
+                        "opens": 1,
+                        "clicks": 0
+                    }
+                ],
+                "timeseries": [
+                    {
+                        "date": "2026-10-25",
+                        "sends": 1
+                    }
+                ]
+            }
+        },
+        "campaign-manager": {
+            "user": "marco@example.test",
+            "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+            "from": "2026-01-01",
+            "to": "2026-12-31",
+            "result": {
+                "filters": {
+                    "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                    "start_date": "2026-01-01",
+                    "end_date": "2026-12-31"
+                },
+                "summary": {
+                    "sends": 6,
+                    "failed_sends": 1,
+                    "opens": 7,
+                    "clicks": 3,
+                    "bounces": 1,
+                    "unique_messages_with_sends": 3
+                },
+                "by_message": [
+                    {
+                        "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                        "subject": "Spring release",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 3,
+                        "failed_sends": 1,
+                        "opens": 4,
+                        "clicks": 2
+                    },
+                    {
+                        "message_id": "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04",
+                        "subject": "Summer note (no template)",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 2,
+                        "failed_sends": 0,
+                        "opens": 2,
+                        "clicks": 1
+                    },
+                    {
+                        "message_id": "cc55dd36-15af-40ee-ae90-6c94698f85e9",
+                        "subject": "Going out now",
+                        "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                        "campaign_name": "Product news",
+                        "sends": 1,
+                        "failed_sends": 0,
+                        "opens": 1,
+                        "clicks": 0
+                    }
+                ],
+                "timeseries": [
+                    {
+                        "date": "2026-03-29",
+                        "sends": 3
+                    },
+                    {
+                        "date": "2026-07-15",
+                        "sends": 2
+                    },
+                    {
+                        "date": "2026-10-25",
+                        "sends": 1
+                    }
+                ]
+            }
+        },
+        "year-editor": {
+            "user": "elena@example.test",
+            "campaign_id": null,
+            "from": "2026-01-01",
+            "to": "2026-12-31",
+            "result": {
+                "filters": {
+                    "campaign_id": null,
+                    "start_date": "2026-01-01",
+                    "end_date": "2026-12-31"
+                },
+                "summary": {
+                    "sends": 0,
+                    "failed_sends": 0,
+                    "opens": 0,
+                    "clicks": 0,
+                    "bounces": 0,
+                    "unique_messages_with_sends": 0
+                },
+                "by_message": [],
+                "timeseries": []
+            }
+        }
+    },
+    "audiences": {
+        "456c256d-d4c8-4ff5-9837-5ceb60b19a1b": [
+            "anna@example.test",
+            "bruno@example.test",
+            "carla@example.test"
+        ],
+        "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04": [
+            "anna@example.test",
+            "bruno@example.test",
+            "carla@example.test"
+        ],
+        "7f5093b2-4838-4a3f-8949-17ef54d35a26": [
+            "anna@example.test",
+            "bruno@example.test",
+            "carla@example.test",
+            "gaia@example.test",
+            "tester@example.test"
+        ],
+        "0e1e3aac-cdbb-4769-8032-e34625489c55": [
+            "bruno@example.test",
+            "carla@example.test"
+        ],
+        "cc55dd36-15af-40ee-ae90-6c94698f85e9": [
+            "anna@example.test",
+            "bruno@example.test",
+            "carla@example.test"
+        ],
+        "3d3e1bac-aab3-4471-b89d-ab75d9aa28f0": [
+            "tester@example.test"
+        ]
+    },
+    "tables": {
+        "bounces": [
+            {
+                "id": "7464655f-4cae-45af-9ea1-3ad2bdafb37d",
+                "message_send_id": "9b511f40-6f84-443d-be0a-1ba3469cf89a",
+                "email": "eva@example.test",
+                "type": "hard",
+                "raw_message": "Final-Recipient: rfc822; eva@example.test\nStatus: 5.1.1",
+                "detected_at": "2026-07-15 12:00:00",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            }
+        ],
+        "campaigns": [
+            {
+                "id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                "user_id": 2,
+                "name": "Product news",
+                "description": "About Product news",
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-01-15 12:00:00",
+                "deleted_at": null,
+                "slug": "product-news"
+            },
+            {
+                "id": "90eead68-3782-4c52-b29d-5b71b32249db",
+                "user_id": 3,
+                "name": "Editor’s corner",
+                "description": "About Editor’s corner",
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00",
+                "deleted_at": null,
+                "slug": "editors-corner"
+            },
+            {
+                "id": "eaf52f08-51a6-40f3-98d4-71f26b20c7df",
+                "user_id": 2,
+                "name": "Archived",
+                "description": "About Archived",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "deleted_at": "2026-10-25 03:30:00",
+                "slug": "archived"
+            }
+        ],
+        "failed_jobs": [
+            {
+                "id": 1,
+                "uuid": "8bcff507-a033-4f2a-b594-164ffc7d1d00",
+                "connection": "database",
+                "queue": "newsletters",
+                "payload": "{\"displayName\":\"App\\\\Jobs\\\\SendNewsletterEmail\"}",
+                "exception": "RuntimeException: boom",
+                "failed_at": "2026-07-15 12:00:00"
+            }
+        ],
+        "jobs": [
+            {
+                "id": 1,
+                "queue": "newsletters",
+                "payload": "{\"uuid\":\"ca7b524e-8641-4ed0-9168-7da1deb5e5b2\",\"displayName\":\"App\\\\Jobs\\\\SendNewsletterEmail\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"60\",\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"App\\\\Jobs\\\\SendNewsletterEmail\",\"command\":\"O:28:\\\"App\\\\Jobs\\\\SendNewsletterEmail\\\":2:{s:13:\\\"messageSendId\\\";s:324:\\\"{\\\"id\\\":\\\"2eab1d49-91c3-47c0-a7ae-5ddf0d400ad0\\\",\\\"message_id\\\":\\\"cc55dd36-15af-40ee-ae90-6c94698f85e9\\\",\\\"subscriber_id\\\":\\\"8399ab8d-cfd4-48b0-a86f-df124a6dae74\\\",\\\"sent_at\\\":null,\\\"failed_at\\\":null,\\\"error_message\\\":null,\\\"opens_count\\\":0,\\\"clicks_count\\\":0,\\\"created_at\\\":\\\"2026-10-24T23:30:00.000000Z\\\",\\\"updated_at\\\":\\\"2026-10-24T23:30:00.000000Z\\\"}\\\";s:5:\\\"queue\\\";s:11:\\\"newsletters\\\";}\",\"batchId\":null},\"createdAt\":1796285597,\"delay\":null}",
+                "attempts": 0,
+                "reserved_at": null,
+                "available_at": 1796285597,
+                "created_at": 1796285597
+            }
+        ],
+        "message_clicks": [
+            {
+                "id": "71846cc5-5c95-4de5-b0ec-b702c7beb88f",
+                "message_send_id": "f506f29e-948f-4d35-870c-875c51ba80a7",
+                "url": "https://example.test/changelog?ref=a&b=1",
+                "clicked_at": "2026-03-29 03:30:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (X11; Linux x86_64)"
+            },
+            {
+                "id": "e72ce756-7fe2-40ed-bce3-214e3da16cd1",
+                "message_send_id": "f506f29e-948f-4d35-870c-875c51ba80a7",
+                "url": "https://example.test/pricing",
+                "clicked_at": "2026-07-15 12:00:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (X11; Linux x86_64)"
+            },
+            {
+                "id": "827aea9c-5d37-4c6d-8afa-251bb4110268",
+                "message_send_id": "5f2a5504-0844-40cb-b8e1-d39485ca3ea3",
+                "url": "https://example.test/summer",
+                "clicked_at": "2026-07-15 12:00:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (X11; Linux x86_64)"
+            },
+            {
+                "id": "a6aa4a1b-d028-4bd0-ba2c-6b4ee51372ef",
+                "message_send_id": "e08861fd-261c-452c-b8aa-7152d647e97c",
+                "url": "https://example.test/internal",
+                "clicked_at": "2026-07-15 12:00:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (X11; Linux x86_64)"
+            }
+        ],
+        "message_excluded_tag": [
+            {
+                "message_id": "0e1e3aac-cdbb-4769-8032-e34625489c55",
+                "tag_id": "af36dd03-8a91-4397-b74c-85e28bec0161"
+            }
+        ],
+        "message_opens": [
+            {
+                "id": "bd66731e-1219-4d23-9e2d-a8bc2e95aa3d",
+                "message_send_id": "f506f29e-948f-4d35-870c-875c51ba80a7",
+                "opened_at": "2026-03-29 03:30:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15"
+            },
+            {
+                "id": "e80e3c26-d2c7-43ff-9489-ef3aadf561c3",
+                "message_send_id": "430e0699-d77d-4a79-bf1a-93e439c253cb",
+                "opened_at": "2026-07-15 12:00:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15"
+            },
+            {
+                "id": "998e0830-6207-4165-a443-7a61b4b25008",
+                "message_send_id": "5f2a5504-0844-40cb-b8e1-d39485ca3ea3",
+                "opened_at": "2026-07-15 12:00:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15"
+            },
+            {
+                "id": "b70116c1-ff73-41ef-8ebf-218839c5e900",
+                "message_send_id": "c9d69b6a-2b18-4a14-89ec-2cc709d07e7b",
+                "opened_at": "2026-10-25 01:30:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15"
+            },
+            {
+                "id": "73877d87-ffe1-4ddc-b17b-aa43653012f6",
+                "message_send_id": "5a31fad2-98db-4a90-b4a2-38762cb2ebdc",
+                "opened_at": "2026-10-25 02:30:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15"
+            },
+            {
+                "id": "c6265220-078b-4880-aee1-89edc9f50109",
+                "message_send_id": "e08861fd-261c-452c-b8aa-7152d647e97c",
+                "opened_at": "2026-07-15 12:00:00",
+                "ip_address": "203.0.113.7",
+                "user_agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15"
+            }
+        ],
+        "message_sends": [
+            {
+                "id": "f506f29e-948f-4d35-870c-875c51ba80a7",
+                "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                "subscriber_id": "17dc04cc-70fd-4ea0-8930-356d6d17da3b",
+                "sent_at": "2026-03-29 03:30:00",
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 3,
+                "clicks_count": 2,
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00"
+            },
+            {
+                "id": "430e0699-d77d-4a79-bf1a-93e439c253cb",
+                "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                "subscriber_id": "8399ab8d-cfd4-48b0-a86f-df124a6dae74",
+                "sent_at": "2026-03-29 03:30:00",
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 1,
+                "clicks_count": 0,
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00"
+            },
+            {
+                "id": "9be8885a-1f06-46c1-a911-797d81890601",
+                "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                "subscriber_id": "beeaccf1-7f15-4b4a-a1a1-2f355827de04",
+                "sent_at": null,
+                "failed_at": "2026-03-29 03:30:00",
+                "error_message": "Mailbox unavailable",
+                "opens_count": 0,
+                "clicks_count": 0,
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00"
+            },
+            {
+                "id": "9b511f40-6f84-443d-be0a-1ba3469cf89a",
+                "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                "subscriber_id": "6ea13e76-9945-45a6-984e-12fd209fce93",
+                "sent_at": "2026-03-29 03:30:00",
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 0,
+                "clicks_count": 0,
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00"
+            },
+            {
+                "id": "5f2a5504-0844-40cb-b8e1-d39485ca3ea3",
+                "message_id": "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04",
+                "subscriber_id": "17dc04cc-70fd-4ea0-8930-356d6d17da3b",
+                "sent_at": "2026-07-15 12:00:00",
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 1,
+                "clicks_count": 1,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "id": "c9d69b6a-2b18-4a14-89ec-2cc709d07e7b",
+                "message_id": "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04",
+                "subscriber_id": "a54b9115-16fd-4a87-81bc-d7bb2d469660",
+                "sent_at": "2026-07-15 12:00:00",
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 1,
+                "clicks_count": 0,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "id": "5a31fad2-98db-4a90-b4a2-38762cb2ebdc",
+                "message_id": "cc55dd36-15af-40ee-ae90-6c94698f85e9",
+                "subscriber_id": "17dc04cc-70fd-4ea0-8930-356d6d17da3b",
+                "sent_at": "2026-10-25 01:30:00",
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 1,
+                "clicks_count": 0,
+                "created_at": "2026-10-25 01:30:00",
+                "updated_at": "2026-10-25 01:30:00"
+            },
+            {
+                "id": "2eab1d49-91c3-47c0-a7ae-5ddf0d400ad0",
+                "message_id": "cc55dd36-15af-40ee-ae90-6c94698f85e9",
+                "subscriber_id": "8399ab8d-cfd4-48b0-a86f-df124a6dae74",
+                "sent_at": null,
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 0,
+                "clicks_count": 0,
+                "created_at": "2026-10-25 01:30:00",
+                "updated_at": "2026-10-25 01:30:00"
+            },
+            {
+                "id": "e08861fd-261c-452c-b8aa-7152d647e97c",
+                "message_id": "3d3e1bac-aab3-4471-b89d-ab75d9aa28f0",
+                "subscriber_id": "64708d8e-ce0e-41b3-ba62-bc8feaf6a07e",
+                "sent_at": "2026-07-15 12:00:00",
+                "failed_at": null,
+                "error_message": null,
+                "opens_count": 1,
+                "clicks_count": 1,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            }
+        ],
+        "message_tag": [
+            {
+                "message_id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200"
+            },
+            {
+                "message_id": "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200"
+            },
+            {
+                "message_id": "0e1e3aac-cdbb-4769-8032-e34625489c55",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200"
+            },
+            {
+                "message_id": "cc55dd36-15af-40ee-ae90-6c94698f85e9",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200"
+            },
+            {
+                "message_id": "3d3e1bac-aab3-4471-b89d-ab75d9aa28f0",
+                "tag_id": "5deb81ae-9557-42ea-ab84-cb975a8dfa60"
+            }
+        ],
+        "messages": [
+            {
+                "id": "456c256d-d4c8-4ff5-9837-5ceb60b19a1b",
+                "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                "template_id": "2594f9a3-13c9-46c1-bd3a-d033b6d6b7ac",
+                "subject": "Spring release",
+                "html_content": "<h2>Spring release</h2><p>Dear {{name}}, here is <strong>what changed</strong>.</p><p><a href=\"https://example.test/changelog?ref=a&amp;b=1\">Read the changelog</a></p><p><img src=\"uploads/chart.png\" alt=\"Chart\"></p>",
+                "status": "sent",
+                "scheduled_at": "2026-03-29 01:30:00",
+                "sent_at": "2026-03-29 03:30:00",
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-03-29 03:30:00"
+            },
+            {
+                "id": "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04",
+                "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                "template_id": null,
+                "subject": "Summer note (no template)",
+                "html_content": "<p>Hi {{name}} — <a href=\"{{unsubscribe_url}}\">leave</a></p>",
+                "status": "sent",
+                "scheduled_at": "2026-07-15 12:00:00",
+                "sent_at": "2026-07-15 12:00:00",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "id": "7f5093b2-4838-4a3f-8949-17ef54d35a26",
+                "campaign_id": "90eead68-3782-4c52-b29d-5b71b32249db",
+                "template_id": "a3414110-abba-4f5a-b5d6-ec16de313e62",
+                "subject": "Draft by the editor",
+                "html_content": "<p>Work in progress &amp; more</p>",
+                "status": "draft",
+                "scheduled_at": null,
+                "sent_at": null,
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00"
+            },
+            {
+                "id": "0e1e3aac-cdbb-4769-8032-e34625489c55",
+                "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                "template_id": "2594f9a3-13c9-46c1-bd3a-d033b6d6b7ac",
+                "subject": "Scheduled for next June",
+                "html_content": "<p>See you in June, {{name}}.</p>",
+                "status": "ready",
+                "scheduled_at": "2027-06-15 09:00:00",
+                "sent_at": null,
+                "created_at": "2026-10-25 03:30:00",
+                "updated_at": "2026-10-25 03:30:00"
+            },
+            {
+                "id": "cc55dd36-15af-40ee-ae90-6c94698f85e9",
+                "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                "template_id": "2594f9a3-13c9-46c1-bd3a-d033b6d6b7ac",
+                "subject": "Going out now",
+                "html_content": "<p>Autumn edition</p>",
+                "status": "sending",
+                "scheduled_at": "2026-10-25 01:30:00",
+                "sent_at": null,
+                "created_at": "2026-10-25 01:30:00",
+                "updated_at": "2026-10-25 01:30:00"
+            },
+            {
+                "id": "3d3e1bac-aab3-4471-b89d-ab75d9aa28f0",
+                "campaign_id": "ee8db943-317a-43a7-9308-c8425ebf4485",
+                "template_id": "2594f9a3-13c9-46c1-bd3a-d033b6d6b7ac",
+                "subject": "Internal test only",
+                "html_content": "<p>Test</p>",
+                "status": "sent",
+                "scheduled_at": "2026-07-15 12:00:00",
+                "sent_at": "2026-07-15 12:00:00",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            }
+        ],
+        "notifications": [
+            {
+                "id": "ee4dd86b-d061-48d7-9f6a-c5fe6b277c3a",
+                "type": "Filament\\Notifications\\DatabaseNotification",
+                "notifiable_type": "App\\Models\\User",
+                "notifiable_id": 1,
+                "data": "{\"actions\":[],\"body\":\"\\\"Spring release\\\" was sent to 3 recipients.\",\"color\":null,\"duration\":\"persistent\",\"icon\":\"heroicon-o-check-circle\",\"iconColor\":\"success\",\"iconSize\":null,\"status\":\"success\",\"title\":\"Sending completed\",\"view\":null,\"viewData\":[],\"format\":\"filament\"}",
+                "read_at": null,
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00"
+            }
+        ],
+        "password_reset_tokens": [
+            {
+                "email": "marco@example.test",
+                "token": "$2y$12$Q1buIhbeVCdNOxiYU6ahaeH8KmteY3ZWGAe/1p9RrvZ5CFYZsUnkW",
+                "created_at": "2026-10-25 03:30:00"
+            }
+        ],
+        "personal_access_tokens": [
+            {
+                "id": 1,
+                "tokenable_type": "App\\Models\\User",
+                "tokenable_id": 1,
+                "name": "CI",
+                "token": "5ae7082bb2f4c32a09d76187bca22df0e49269366c1edb8c717e09cc1ca84afc",
+                "abilities": "[\"api\"]",
+                "last_used_at": "2026-10-25 01:30:00",
+                "expires_at": null,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "id": 2,
+                "tokenable_type": "App\\Models\\User",
+                "tokenable_id": 1,
+                "name": "Claude",
+                "token": "a157879f70963b7f4aded8edffb0a1a03f6b589daeb68ed82b9278229f89a56b",
+                "abilities": "[\"mcp\"]",
+                "last_used_at": null,
+                "expires_at": "2027-06-15 09:00:00",
+                "created_at": "2026-10-25 03:30:00",
+                "updated_at": "2026-10-25 03:30:00"
+            },
+            {
+                "id": 3,
+                "tokenable_type": "App\\Models\\User",
+                "tokenable_id": 4,
+                "name": "Legacy wildcard",
+                "token": "25ab987234be80580cdd2336ba44d1dab814174be47ebbf6a1c4919096675d30",
+                "abilities": "[\"*\"]",
+                "last_used_at": null,
+                "expires_at": null,
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-01-15 12:00:00"
+            }
+        ],
+        "subscriber_tag": [
+            {
+                "subscriber_id": "17dc04cc-70fd-4ea0-8930-356d6d17da3b",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "subscriber_id": "17dc04cc-70fd-4ea0-8930-356d6d17da3b",
+                "tag_id": "af36dd03-8a91-4397-b74c-85e28bec0161",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "subscriber_id": "8399ab8d-cfd4-48b0-a86f-df124a6dae74",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "subscriber_id": "beeaccf1-7f15-4b4a-a1a1-2f355827de04",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "subscriber_id": "a54b9115-16fd-4a87-81bc-d7bb2d469660",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "subscriber_id": "6ea13e76-9945-45a6-984e-12fd209fce93",
+                "tag_id": "15dabf42-43fa-46d8-9ce4-961ed5b80200",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "subscriber_id": "90e2b5de-8f3b-48b0-8d4a-af35fdb06f7e",
+                "tag_id": "af36dd03-8a91-4397-b74c-85e28bec0161",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            },
+            {
+                "subscriber_id": "64708d8e-ce0e-41b3-ba62-bc8feaf6a07e",
+                "tag_id": "5deb81ae-9557-42ea-ab84-cb975a8dfa60",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            }
+        ],
+        "subscribers": [
+            {
+                "id": "17dc04cc-70fd-4ea0-8930-356d6d17da3b",
+                "email": "anna@example.test",
+                "name": "Anna",
+                "status": "confirmed",
+                "confirmation_token": null,
+                "confirmed_at": "2026-01-15 12:00:00",
+                "unsubscribed_at": null,
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-01-15 12:00:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": null
+            },
+            {
+                "id": "8399ab8d-cfd4-48b0-a86f-df124a6dae74",
+                "email": "bruno@example.test",
+                "name": "Bruno",
+                "status": "confirmed",
+                "confirmation_token": null,
+                "confirmed_at": "2026-03-29 01:30:00",
+                "unsubscribed_at": null,
+                "created_at": "2026-03-29 01:30:00",
+                "updated_at": "2026-03-29 01:30:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": null
+            },
+            {
+                "id": "beeaccf1-7f15-4b4a-a1a1-2f355827de04",
+                "email": "carla@example.test",
+                "name": null,
+                "status": "confirmed",
+                "confirmation_token": null,
+                "confirmed_at": "2026-03-29 03:30:00",
+                "unsubscribed_at": null,
+                "created_at": "2026-03-29 01:30:00",
+                "updated_at": "2026-03-29 03:30:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": null
+            },
+            {
+                "id": "a54b9115-16fd-4a87-81bc-d7bb2d469660",
+                "email": "dario@example.test",
+                "name": "Dario",
+                "status": "unsubscribed",
+                "confirmation_token": null,
+                "confirmed_at": "2026-07-15 12:00:00",
+                "unsubscribed_at": "2026-10-25 01:30:00",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": "cfa54afd-dc56-4b76-a1c1-6543ae2e2c04"
+            },
+            {
+                "id": "6ea13e76-9945-45a6-984e-12fd209fce93",
+                "email": "eva@example.test",
+                "name": "Eva",
+                "status": "bounced",
+                "confirmation_token": null,
+                "confirmed_at": "2026-07-15 12:00:00",
+                "unsubscribed_at": null,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": null
+            },
+            {
+                "id": "c7654bb9-59a9-4ae2-ba69-86eb99121c19",
+                "email": "fabio@example.test",
+                "name": "Fabio",
+                "status": "pending",
+                "confirmation_token": "p98VjET7T7K2rItAqkRPsUUl4LnUwE4K8is5YwX5",
+                "confirmed_at": null,
+                "unsubscribed_at": null,
+                "created_at": "2026-10-25 02:30:00",
+                "updated_at": "2026-10-25 02:30:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": null
+            },
+            {
+                "id": "90e2b5de-8f3b-48b0-8d4a-af35fdb06f7e",
+                "email": "gaia@example.test",
+                "name": "Gaia",
+                "status": "confirmed",
+                "confirmation_token": null,
+                "confirmed_at": "2026-10-25 03:30:00",
+                "unsubscribed_at": null,
+                "created_at": "2026-10-25 03:30:00",
+                "updated_at": "2026-10-25 03:30:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": null
+            },
+            {
+                "id": "f04930b5-7e49-4ed8-be31-cc456c4aaf77",
+                "email": "hugo@example.test",
+                "name": "Hugo",
+                "status": "confirmed",
+                "confirmation_token": null,
+                "confirmed_at": "2026-07-15 12:00:00",
+                "unsubscribed_at": null,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "deleted_at": "2026-10-25 03:30:00",
+                "unsubscribed_from_message_id": null
+            },
+            {
+                "id": "64708d8e-ce0e-41b3-ba62-bc8feaf6a07e",
+                "email": "tester@example.test",
+                "name": "Tester",
+                "status": "confirmed",
+                "confirmation_token": null,
+                "confirmed_at": "2026-07-15 12:00:00",
+                "unsubscribed_at": null,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "deleted_at": null,
+                "unsubscribed_from_message_id": null
+            }
+        ],
+        "tags": [
+            {
+                "id": "15dabf42-43fa-46d8-9ce4-961ed5b80200",
+                "name": "news",
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-01-15 12:00:00",
+                "is_testing": 0
+            },
+            {
+                "id": "af36dd03-8a91-4397-b74c-85e28bec0161",
+                "name": "vip",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "is_testing": 0
+            },
+            {
+                "id": "5deb81ae-9557-42ea-ab84-cb975a8dfa60",
+                "name": "internal-test",
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "is_testing": 1
+            }
+        ],
+        "templates": [
+            {
+                "id": "2594f9a3-13c9-46c1-bd3a-d033b6d6b7ac",
+                "name": "Monthly",
+                "html_content": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Monthly</title><style>body{font-family:Arial,sans-serif;color:#111}a{color:#0a58ca}</style></head>\n<body>\n  <table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n    <img src=\"logos/acme.png\" alt=\"Acme\" width=\"120\">\n    <h1>Hello {{name}}</h1>\n    {{body}}\n    <p style=\"font-size:12px\">You receive this at {{email}} — <a href=\"{{unsubscribe_url}}\">unsubscribe</a></p>\n  </td></tr></table>\n</body>\n</html>",
+                "placeholders": "[\"body\",\"name\",\"email\",\"unsubscribe_url\"]",
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-01-15 12:00:00"
+            },
+            {
+                "id": "a3414110-abba-4f5a-b5d6-ec16de313e62",
+                "name": "No body placeholder",
+                "html_content": "<div class=\"wrap\">\n<p>Header without placeholder</p>\n</div>",
+                "placeholders": null,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00"
+            }
+        ],
+        "users": [
+            {
+                "id": 1,
+                "name": "Ada Admin",
+                "email": "ada@example.test",
+                "email_verified_at": "2026-01-15 12:00:00",
+                "password": "$2y$12$nAFjg3LZNGCUsPzKyVWOMeGJiWRkWDCKBuZSHBfs.v.IejumozuEC",
+                "remember_token": null,
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-01-15 12:00:00",
+                "app_authentication_secret": "eyJpdiI6IjAybmRVV3VKZUd3Q2IvNDRibkRnM0E9PSIsInZhbHVlIjoiNmttVGdsRHJab2JkWTZKRExkYlFTS0FVSVZrY3RsUXpLQ1B2MTJwa05QTHVtTk9yd3REdEgwdWgrV3RNZ3RzdyIsIm1hYyI6IjkwM2U3OTVlMzc3ZDk4YTk1MTljZmQ5Y2Y1MzEwNjRhYWYwNjE2MGU4Y2UwZjkxYzU5NGI5YTI5ODk4MmQ1ODMiLCJ0YWciOiIifQ==",
+                "app_authentication_recovery_codes": "eyJpdiI6Ik1WNExhK3plM1BzbllFLzhVSzVJckE9PSIsInZhbHVlIjoiNXRUekZucXkwVmRGVnhvTFJ0RnNkSzhHdGFYeDlHVEtRZkRjcFBSNkxIRzdObG0zWkYxYU9BVmcxczVPMlJTSWllaU9ENll2ZDhrRjlFa0hYNkdodTg3TDFFTStXeC9UNVJqK1o0NGVoaHQwSmZCQTJMKzg2ODdFdU9UNmVrQkkwOHZYUXVOYUN4Q0hZcHBWa3BpQWZCWEhwR0dPMEplQlBFdk1MTU5GZmo1eW1ZSnNVL2t6MFpvZlF2K21VeitBSjZ4ZkZtNmRJdWQ1a3FoMUlZSG4xRVRadDEvcjRUUTJ0SUcrSG4xSFhwRm1paHpISHp2NWpHMW50OTdVdXh6QiIsIm1hYyI6IjM4ZDAxM2E3MGQ0YjYzNGUxMzgwNTczZDY0NjkwOGJkMGZmMWFjMGE4ZDljMzQzN2MwOGZhNzM0OGE3MWYxOTIiLCJ0YWciOiIifQ==",
+                "has_email_authentication": 0,
+                "locale": "it",
+                "role": "administrator"
+            },
+            {
+                "id": 2,
+                "name": "Marco Manager",
+                "email": "marco@example.test",
+                "email_verified_at": "2026-03-29 01:30:00",
+                "password": "$2y$12$OPuSc1DUqZ6eROogqb0LaOgm3nV1Jt0kyt5kx1RGco5YYCWzqKlfy",
+                "remember_token": null,
+                "created_at": "2026-03-29 01:30:00",
+                "updated_at": "2026-03-29 01:30:00",
+                "app_authentication_secret": null,
+                "app_authentication_recovery_codes": null,
+                "has_email_authentication": 1,
+                "locale": "en",
+                "role": "manager"
+            },
+            {
+                "id": 3,
+                "name": "Elena Editor",
+                "email": "elena@example.test",
+                "email_verified_at": "2026-03-29 03:30:00",
+                "password": "$2y$12$wFKyGgNuymExbp68i2Pg7.6tLAd9OmgrTHtkoCP4VoaGMKmdcUy2.",
+                "remember_token": null,
+                "created_at": "2026-03-29 03:30:00",
+                "updated_at": "2026-03-29 03:30:00",
+                "app_authentication_secret": null,
+                "app_authentication_recovery_codes": null,
+                "has_email_authentication": 0,
+                "locale": "de",
+                "role": "editor"
+            },
+            {
+                "id": 4,
+                "name": "Paula Plain",
+                "email": "paula@example.test",
+                "email_verified_at": "2026-07-15 12:00:00",
+                "password": "$2y$12$eqQ0mNJ1JOGD0h29eCqrKOvrJrsDsZlx1V7KA2Csqt/.Djonm0eIi",
+                "remember_token": null,
+                "created_at": "2026-07-15 12:00:00",
+                "updated_at": "2026-07-15 12:00:00",
+                "app_authentication_secret": null,
+                "app_authentication_recovery_codes": null,
+                "has_email_authentication": 0,
+                "locale": "pt",
+                "role": "administrator"
+            }
+        ]
+    }
+}

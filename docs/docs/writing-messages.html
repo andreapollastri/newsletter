@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing Messages — Newsletter documentation</title>
+<meta name="description" content="A message belongs to a campaign, uses a template and has a subject, an optional preheader (the line mail programs show after the subject) and its content. ">
+<link rel="canonical" href="https://newsletter.web.ap.it/docs/writing-messages.html">
+<meta property="og:title" content="Writing Messages — Newsletter documentation">
+<meta property="og:image" content="https://newsletter.web.ap.it/images/og-dashboard.jpg">
+<meta name="theme-color" content="#1d6fd8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="bar"><div class="wrap bar-in">
+<a class="brand" href="../" aria-label="Newsletter, home"><svg viewBox="0 0 620 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><text x="0" y="62" textLength="620" lengthAdjust="spacingAndGlyphs" font-family="Space Grotesk, sans-serif" font-size="72" font-weight="700"><tspan fill="#121a24">NEWS</tspan><tspan fill="#1d6fd8">LETTER</tspan></text></svg></a>
+<nav aria-label="Site"><a href="../#tour">Tour</a><a href="../#inside">What is inside</a><a class="keep" href="index.html" aria-current="page">Docs</a><a class="gh keep" href="https://github.com/andreapollastri/newsletter">GitHub</a></nav>
+</div></header>
+<div class="wrap docs">
+<aside class="side">
+<button class="search" type="button"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
+<button class="side-toggle" type="button" aria-expanded="false">Menu: Writing Messages</button>
+<nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Features</a></li><li><a href="requirements.html">Requirements</a></li><li><a href="installation.html">Installation</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="quick-start.html">Quick Start</a></li></ul><h2>Audience</h2><ul><li><a href="audience.html">Audience</a></li></ul><h2>Content</h2><ul><li><a href="writing-messages.html" aria-current="page">Writing Messages</a></li><li><a href="version-history.html">Version History</a></li></ul><h2>Sending</h2><ul><li><a href="sending-newsletters.html">Sending Newsletters</a></li><li><a href="automations.html">Automations</a></li><li><a href="delivery-events.html">Delivery Events</a></li><li><a href="rate-limiting.html">Rate Limiting</a></li><li><a href="testing-tags.html">Testing Tags</a></li></ul><h2>Reports</h2><ul><li><a href="reports.html">Reports</a></li></ul><h2>People and security</h2><ul><li><a href="people-roles-permissions.html">People, Roles &amp; Permissions</a></li><li><a href="sign-in-security.html">Sign-in &amp; Security</a></li><li><a href="single-sign-on.html">Single Sign-On</a></li></ul><h2>Privacy</h2><ul><li><a href="privacy-gdpr.html">Privacy &amp; GDPR</a></li></ul><h2>Developers</h2><ul><li><a href="rest-api.html">REST API</a></li><li><a href="mcp-server-ai-integrations.html">MCP Server</a></li><li><a href="public-routes.html">Public Routes</a></li></ul><h2>Operations</h2><ul><li><a href="languages-time-zones.html">Languages &amp; Time Zones</a></li><li><a href="scheduled-tasks.html">Scheduled Tasks</a></li><li><a href="artisan-commands.html">Artisan Commands</a></li><li><a href="updates.html">Updates</a></li><li><a href="take-it-to-production-cipish.html">Take it to production</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul><h2>Version 3</h2><ul><li><a href="upgrading.html">Upgrading from 2.3 to 3.0</a></li><li><a href="changelog.html">Changelog</a></li></ul></nav>
+</aside>
+<main class="prose">
+<h1>Writing Messages</h1>
+<p>A message belongs to a campaign, uses a template and has a subject, an optional <strong>preheader</strong> (the line mail programs show after the subject) and its content. The content takes the place of <code>{{body}}</code> in the template.</p>
+<h3 id="simple-editor-or-blocks"><a href="#simple-editor-or-blocks">Simple editor or blocks</a></h3>
+<ul><li><strong>Simple</strong> — one rich text: headings, lists, links, pictures, or the HTML itself.</li><li><strong>Blocks</strong> — the message is a list of blocks: heading, text, picture, button, two columns, line, space. Drag them to reorder, duplicate them, save one with a name to reuse it in other messages. A preview next to the blocks shows the email inside its template, at desktop and phone width.</li></ul>
+<p>The HTML of a message in blocks is written by the server with tables and inline styles — the common ground of mail programs, Outlook included — so the preview is exactly what is stored and sent. Going back from blocks to the simple editor turns them into one text; it does not work the other way.</p>
+<p><img src="../images/composer-blocks.webp" alt="Composer in blocks with the live preview" loading="lazy"></p>
+<h3 id="brand-kit"><a href="#brand-kit">Brand kit</a></h3>
+<p><strong>Content → Brand kit</strong> sets the look once: accent, text, background and surface colours, a font (only those every mail program has), rounded corners, logo. Blocks and starter templates use it. The text on buttons turns black or white by itself, whichever reads better on your accent colour.</p>
+<h3 id="media"><a href="#media">Media</a></h3>
+<p><strong>Content → Media</strong> is the library of the pictures uploaded for messages and templates (JPEG, PNG, GIF, WebP, up to 5 MB). They live in <code>storage/app/public/newsletter-images</code> — run <code>php artisan storage:link</code> once so they can be reached. A picture in an email is public by nature: anyone with its address can open it.</p>
+<h3 id="merge-tags"><a href="#merge-tags">Merge tags</a></h3>
+<div class="table"><table><thead><tr><th>Tag</th><th>Becomes</th></tr></thead><tbody><tr><td><code>{{name}}</code>, <code>{{email}}</code></td><td>The subscriber's name and address</td></tr><tr><td><code>{{field.KEY}}</code></td><td>A custom field</td></tr><tr><td><code>{{unsubscribe_url}}</code></td><td>The unsubscribe page of that person</td></tr><tr><td><code>{{preferences_url}}</code></td><td>Their preference centre</td></tr><tr><td><code>{{view_in_browser_url}}</code></td><td>The web copy of the message</td></tr><tr><td><code>{{organisation_name}}</code>, <code>{{organisation_address}}</code></td><td>From <strong>Settings</strong></td></tr><tr><td><code>{{body}}</code></td><td>In templates: where the message content goes</td></tr></tbody></table></div>
+<p>Tags are replaced literally: no template language is evaluated.</p>
+<h3 id="templates"><a href="#templates">Templates</a></h3>
+<p><strong>Content → Templates</strong> holds the HTML frames of your emails. The editor has the code on one side and a live preview on the other (desktop and phone), and warns about a missing <code>{{body}}</code> or <code>{{unsubscribe_url}}</code>, pictures without alt text, relative addresses and the 102 KB above which Gmail clips a message.</p>
+<p><strong>Start from a template</strong> offers six starters drawn with your brand kit — Essential, Banner, Announcement, Digest, Letter, Midnight — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. Once added, a starter is an ordinary template of yours.</p>
+<p><img src="../images/starters.webp" alt="Gallery of starter templates" loading="lazy"></p>
+<nav class="pager" aria-label="Pages"><a href="audience.html">Before: Audience</a><a href="version-history.html">Next: Version History</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="wrap foot-in"><span>Newsletter is open source, MIT licence. This page is written from <a href="https://github.com/andreapollastri/newsletter/blob/main/README.md">README.md</a>.</span><nav aria-label="Elsewhere"><a href="https://github.com/andreapollastri/newsletter">GitHub</a><a href="changelog.html">Changelog</a><a href="../llms.txt">llms.txt</a></nav></div></footer>
+<dialog class="finder" data-index="search.json" aria-label="Search the documentation"><input type="search" placeholder="Search the documentation" aria-label="Search"><ol></ol><p></p></dialog>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

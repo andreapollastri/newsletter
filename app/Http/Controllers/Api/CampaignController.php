@@ -164,6 +164,8 @@ class CampaignController extends Controller
     {
         $this->authorize('delete', $campaign);
 
+        abort_if($campaign->messages()->where('is_automated', true)->exists(), 409, __('An automation sends a message of this campaign: take it out of the automation first.'));
+
         $campaign->delete();
 
         return response()->json(null, 204);

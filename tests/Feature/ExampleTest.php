@@ -2,18 +2,21 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
+    use RefreshDatabase;
+
     public function test_the_application_returns_a_redirect_to_login(): void
     {
-        $response = $this->get('/');
+        $this->get('/')->assertRedirect('/login');
+    }
 
-        // The root path redirects to Filament login
-        $response->assertRedirect();
+    public function test_the_sign_in_page_renders(): void
+    {
+        $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page->component('auth/login')->where('passwordSignIn', true));
     }
 }

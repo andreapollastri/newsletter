@@ -6,6 +6,7 @@ use App\Enums\MessageStatus;
 use App\Models\Message;
 use App\Models\MessageSend;
 use App\Services\MessageCompletionService;
+use App\Support\SendingQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -33,12 +34,13 @@ class ProcessPendingEmails implements ShouldQueue
         $pendingSends = MessageSend::query()
             ->whereNull('sent_at')
             ->whereNull('failed_at')
+            ->whereHas('message', fn ($message) => $message->where('status', '!=', MessageStatus::Paused))
             ->with(['message', 'subscriber'])
             ->get();
 
         foreach ($pendingSends as $messageSend) {
             try {
-                SendNewsletterEmail::dispatch($messageSend->id)->onQueue('newsletters');
+                SendNewsletterEmail::dispatch($messageSend->id)->onQueue(SendingQueue::name());
             } catch (\Exception $e) {
                 $messageSend->update([
                     'failed_at' => now(),

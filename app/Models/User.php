@@ -3,30 +3,26 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Support\Permissions;
 use App\Support\UserLocale;
 use Database\Factories\UserFactory;
-use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
-use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
-use Filament\Auth\MultiFactor\Email\Concerns\InteractsWithEmailAuthentication;
-use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\Contracts\PasskeyUser;
+use Laravel\Fortify\PasskeyAuthenticatable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasEmailAuthentication, HasLocalePreference
+class User extends Authenticatable implements HasLocalePreference, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
-
-    use InteractsWithAppAuthentication;
-    use InteractsWithAppAuthenticationRecovery;
-    use InteractsWithEmailAuthentication;
+    use HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -37,6 +33,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'name',
         'email',
         'locale',
+        'timezone',
         'password',
         'role',
     ];
@@ -49,6 +46,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'invitation_token',
     ];
 
     /**
@@ -62,46 +62,65 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_setup_required' => 'boolean',
+            'last_login_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'invited_at' => 'datetime',
         ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'email', 'locale', 'timezone', 'suspended_at'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('users');
+    }
+
+    /**
+     * @return HasMany<Campaign, $this>
+     */
+    public function campaigns(): HasMany
+    {
+        return $this->hasMany(Campaign::class);
     }
 
     public function isEditor(): bool
     {
-        return $this->role === UserRole::Editor;
+        return $this->hasRole(Permissions::EDITOR);
     }
 
     public function isManager(): bool
     {
-        return $this->role === UserRole::Manager;
+        return $this->hasRole(Permissions::MANAGER);
     }
 
     public function isAdministrator(): bool
     {
-        return $this->role === UserRole::Administrator;
+        return $this->hasRole(Permissions::ADMINISTRATOR);
     }
 
     /**
-     * Dashboard, subscribers, templates, tags, and full campaign management.
+     * Whether the user works across every campaign (2.x: Manager or Administrator) rather than only on
+     * the ones they own.
      */
     public function canAccessManagementFeatures(): bool
     {
-        return $this->isManager() || $this->isAdministrator();
+        return $this->can('reports.view');
     }
 
     public function canManageUsers(): bool
     {
-        return $this->isAdministrator();
+        return $this->can('users.manage');
     }
 
     public function canManageApiTokens(): bool
     {
-        return $this->isAdministrator();
+        return $this->can('tokens.all') || $this->can('tokens.own');
     }
 
-    /**
-     * Whether the user may use this campaign in API/MCP operations (reports, listing, creating messages).
-     * Managers and administrators may use any campaign; editors only those they created.
-     */
     public function canAccessCampaign(Campaign $campaign): bool
     {
         if ($this->canAccessManagementFeatures()) {
@@ -111,12 +130,48 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $campaign->user_id === $this->id;
     }
 
-    /**
-     * Determine if the user can access the Filament panel.
-     */
-    public function canAccessPanel(Panel $panel): bool
+    public function isSuspended(): bool
     {
-        return true;
+        return $this->suspended_at !== null;
+    }
+
+    public function hasPendingInvitation(): bool
+    {
+        return $this->invitation_token !== null;
+    }
+
+    /**
+     * A second factor that Fortify will ask for at sign-in, or a passkey that replaces the password.
+     */
+    public function hasSecondFactor(): bool
+    {
+        return $this->hasEnabledTwoFactorAuthentication() || $this->passkeys()->exists();
+    }
+
+    /**
+     * The name of the role shown in the interface (a user holds one role).
+     */
+    public function roleName(): ?string
+    {
+        return $this->roles->first()?->name;
+    }
+
+    /**
+     * Gives the user exactly one role and keeps the legacy `role` column in step for system roles.
+     */
+    public function assignSingleRole(string $roleName): void
+    {
+        $legacy = match ($roleName) {
+            Permissions::ADMINISTRATOR => UserRole::Administrator,
+            Permissions::MANAGER => UserRole::Manager,
+            default => UserRole::Editor,
+        };
+
+        if ($this->role !== $legacy) {
+            $this->forceFill(['role' => $legacy])->saveQuietly();
+        }
+
+        $this->syncRoles([$roleName]);
     }
 
     protected static function booted(): void
@@ -126,10 +181,14 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
                 $user->locale = UserLocale::negotiateFromRequest(request());
             }
 
-            // The first account (e.g. from `php artisan make:filament-user` on a fresh install) must be able to
-            // manage the app; later accounts without an explicit role keep the least-privileged default.
             if ($user->role === null) {
                 $user->role = static::query()->exists() ? UserRole::Editor : UserRole::Administrator;
+            }
+        });
+
+        static::saved(function (User $user): void {
+            if (($user->wasRecentlyCreated || $user->wasChanged('role')) && $user->role !== null) {
+                $user->syncRoles([$user->role->systemRole()]);
             }
         });
     }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\MessageClick;
 use App\Models\MessageOpen;
 use App\Models\MessageSend;
+use App\Support\Tracking;
+use App\Support\UserAgentInfo;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,11 +17,9 @@ use Illuminate\Support\Str;
 class TrackingController extends Controller
 {
     /**
-     * Track email open via pixel.
-     *
-     * When the send row no longer exists (e.g. testing-audience purge after completion), the pixel still loads so images do not break.
-     * Duplicate opens for the same send are ignored (unique open per message send).
-     * Opens for bounced sends are ignored: NDRs include the original HTML and would otherwise count as opens.
+     * The pixel of an email. The first request of a send is its open; later ones add to the total.
+     * Requests made by machines — mail privacy proxies, scanners — are kept apart: they say that the
+     * message arrived, not that somebody read it.
      */
     public function open(string $messageSend, Request $request): Response
     {
@@ -27,22 +27,32 @@ class TrackingController extends Controller
             abort(404);
         }
 
-        $record = MessageSend::find($messageSend);
+        $record = Tracking::mode() === 'off' ? null : MessageSend::find($messageSend);
 
         if ($record) {
-            $this->recordIfNotBounced($record, function (MessageSend $record) use ($request): void {
-                $created = MessageOpen::query()->firstOrCreate(
+            $details = $this->details($request);
+
+            $this->recordIfNotBounced($record, function (MessageSend $record) use ($details): void {
+                $open = MessageOpen::query()->firstOrCreate(
                     ['message_send_id' => $record->id],
-                    [
-                        'opened_at' => now(),
-                        'ip_address' => $request->ip(),
-                        'user_agent' => $request->userAgent(),
-                    ]
+                    ['opened_at' => now(), 'last_opened_at' => now()] + $details,
                 );
 
-                if ($created->wasRecentlyCreated) {
-                    $record->increment('opens_count');
+                if ($open->wasRecentlyCreated) {
+                    if (! $details['is_machine']) {
+                        $record->increment('opens_count');
+                    }
+
+                    return;
                 }
+
+                if ($details['is_machine']) {
+                    return;
+                }
+
+                // A person, after a machine or after themselves: theirs is the open that counts.
+                $open->update(($open->is_machine ? ['opened_at' => now(), 'opens_total' => 1] + $details : ['opens_total' => $open->opens_total + 1]) + ['last_opened_at' => now()]);
+                $record->increment('opens_count');
             });
         }
 
@@ -55,12 +65,8 @@ class TrackingController extends Controller
     }
 
     /**
-     * Track email click and redirect.
-     *
-     * When the send row no longer exists (e.g. testing-audience purge after completion), a signed link still redirects so links in archived mail remain usable.
-     * Unsigned links (sent before signing was introduced) only redirect for an existing send, so the endpoint cannot be abused as an open redirect.
-     * Duplicate clicks for the same send + URL are ignored (unique click per destination).
-     * Clicks for bounced sends are ignored: NDRs include the original HTML and would otherwise count as clicks.
+     * A tracked link: records the click and sends the person on. The destination is part of what
+     * was signed when the email was written, so the address cannot be used to redirect elsewhere.
      */
     public function click(string $messageSend, Request $request): RedirectResponse
     {
@@ -74,7 +80,6 @@ class TrackingController extends Controller
             abort(400, 'Missing URL parameter');
         }
 
-        // Decode the URL
         $decodedUrl = base64_decode($url);
 
         if (! $decodedUrl || ! filter_var($decodedUrl, FILTER_VALIDATE_URL)) {
@@ -87,23 +92,29 @@ class TrackingController extends Controller
             abort(403, 'Invalid link signature');
         }
 
-        if ($record) {
-            $this->recordIfNotBounced($record, function (MessageSend $record) use ($decodedUrl, $request): void {
-                $created = MessageClick::query()->firstOrCreate(
-                    [
-                        'message_send_id' => $record->id,
-                        'url' => $decodedUrl,
-                    ],
-                    [
-                        'clicked_at' => now(),
-                        'ip_address' => $request->ip(),
-                        'user_agent' => $request->userAgent(),
-                    ]
+        if ($record && Tracking::mode() !== 'off') {
+            $details = $this->details($request);
+
+            $this->recordIfNotBounced($record, function (MessageSend $record) use ($decodedUrl, $details): void {
+                $click = MessageClick::query()->firstOrCreate(
+                    ['message_send_id' => $record->id, 'url' => $decodedUrl],
+                    ['clicked_at' => now(), 'last_clicked_at' => now()] + $details,
                 );
 
-                if ($created->wasRecentlyCreated) {
-                    $record->increment('clicks_count');
+                if ($click->wasRecentlyCreated) {
+                    if (! $details['is_machine']) {
+                        $record->increment('clicks_count');
+                    }
+
+                    return;
                 }
+
+                if ($details['is_machine']) {
+                    return;
+                }
+
+                $click->update(($click->is_machine ? ['clicked_at' => now(), 'clicks_total' => 1] + $details : ['clicks_total' => $click->clicks_total + 1]) + ['last_clicked_at' => now()]);
+                $record->increment('clicks_count');
             });
         }
 
@@ -111,7 +122,29 @@ class TrackingController extends Controller
     }
 
     /**
-     * Signed links bind the destination to the send. Unsigned links are accepted only for a known send.
+     * What is kept about the request. Whether it comes from a machine is worked out here in any
+     * case; address, user agent and the program behind it are stored only in the full mode.
+     *
+     * @return array{ip_address: ?string, user_agent: ?string, client: ?string, device: ?string, os: ?string, is_machine: bool}
+     */
+    private function details(Request $request): array
+    {
+        $agent = UserAgentInfo::parse($request->userAgent(), $request->ip());
+        $keep = Tracking::keepsRequestDetails();
+
+        return [
+            'ip_address' => $keep ? $request->ip() : null,
+            'user_agent' => $keep ? mb_substr((string) $request->userAgent(), 0, 255) ?: null : null,
+            'client' => $keep ? $agent->client : null,
+            'device' => $keep ? $agent->device : null,
+            'os' => $keep ? $agent->os : null,
+            'is_machine' => $agent->machine,
+        ];
+    }
+
+    /**
+     * New emails carry a signed tracking URL; unsigned links from emails sent before signing was
+     * introduced are honoured only when they point at a send that actually exists.
      */
     private function isTrustedClickLink(Request $request, ?MessageSend $record): bool
     {
@@ -123,7 +156,8 @@ class TrackingController extends Controller
     }
 
     /**
-     * @param  callable(MessageSend): void  $callback
+     * Opens and clicks that arrive after a bounce are ignored. The row lock serialises concurrent
+     * requests for the same send, so counters are only incremented once per request.
      */
     private function recordIfNotBounced(MessageSend $record, callable $callback): void
     {
@@ -138,7 +172,7 @@ class TrackingController extends Controller
                 $callback($locked);
             });
         } catch (UniqueConstraintViolationException) {
-            // Concurrent tracking for the same send — already recorded.
+            // Another request recorded the same open or click first.
         }
     }
 }

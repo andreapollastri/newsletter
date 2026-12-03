@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://newsletter.web.ap.it/</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/requirements.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/installation.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/configuration.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/quick-start.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/audience.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/writing-messages.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/version-history.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/sending-newsletters.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/automations.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/delivery-events.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/rate-limiting.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/testing-tags.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/reports.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/people-roles-permissions.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/sign-in-security.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/single-sign-on.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/privacy-gdpr.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/rest-api.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/mcp-server-ai-integrations.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/public-routes.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/languages-time-zones.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/scheduled-tasks.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/artisan-commands.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/updates.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/take-it-to-production-cipish.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/troubleshooting.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/upgrading.html</loc></url>
+  <url><loc>https://newsletter.web.ap.it/docs/changelog.html</loc></url>
+</urlset>

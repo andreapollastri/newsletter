@@ -5,8 +5,7 @@ namespace App\Services;
 use App\Enums\MessageStatus;
 use App\Models\Message;
 use App\Models\MessageSend;
-use App\Models\User;
-use Filament\Notifications\Notification;
+use App\Notifications\SystemNotification;
 
 class MessageCompletionService
 {
@@ -18,6 +17,16 @@ class MessageCompletionService
      */
     public function completeIfFinished(Message $message): bool
     {
+        // While an A/B test is undecided the message is not over: most of the audience is still to come.
+        if ($message->isTestingVariants()) {
+            return false;
+        }
+
+        // An automation's message is never over: tomorrow somebody else reaches that step.
+        if ($message->is_automated) {
+            return false;
+        }
+
         $pendingSends = MessageSend::query()
             ->where('message_id', $message->id)
             ->whereNull('sent_at')
@@ -56,17 +65,13 @@ class MessageCompletionService
 
         $message->refresh();
 
-        foreach (User::all() as $user) {
-            Notification::make()
-                ->title(__('Sending completed'))
-                ->body(__('Message ":subject" sent to :sent recipients (:failed failed).', [
-                    'subject' => $message->subject,
-                    'sent' => $sentSends,
-                    'failed' => $failedSends,
-                ]))
-                ->success()
-                ->sendToDatabase($user);
-        }
+        SystemNotification::toEveryone(
+            'Sending completed',
+            'Message ":subject" sent to :sent recipients (:failed failed).',
+            ['subject' => $message->subject, 'sent' => $sentSends, 'failed' => $failedSends],
+            'success',
+            route('messages.show', $message, false),
+        );
 
         $message->purgeSendsForTestingAudience();
 

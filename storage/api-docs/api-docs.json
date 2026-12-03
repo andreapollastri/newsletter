@@ -2,8 +2,8 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Newsletter API",
-        "description": "REST API for subscribers, tags, templates, campaigns, messages, and newsletter statistics. Authenticate with a Bearer token created in the admin panel (API tokens with the `api` ability).",
-        "version": "1.0.0"
+        "description": "REST API for subscribers, tags, custom fields, segments, templates, campaigns, messages and reports. Authenticate with a Bearer token created in the application (API tokens with the `api` ability). Everything is under `/api/v1`; the same paths without `/v1` are what version 2 had and keep answering during 3.x with a `Deprecation` header. Errors are problem details (RFC 9457, `application/problem+json`); requests are limited per token and answers carry `X-RateLimit-*` headers.",
+        "version": "3.0.0"
     },
     "servers": [
         {
@@ -12,6 +12,219 @@
         }
     ],
     "paths": {
+        "/api/v1/automations": {
+            "get": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "List automations",
+                "operationId": "automationsIndex",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Create an automation (as a draft)",
+                "operationId": "automationsStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "trigger",
+                                    "steps"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "trigger": {
+                                        "type": "string",
+                                        "enum": [
+                                            "subscribed",
+                                            "tag_added"
+                                        ]
+                                    },
+                                    "trigger_tag_id": {
+                                        "description": "Required when trigger is tag_added.",
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "nullable": true
+                                    },
+                                    "steps": {
+                                        "description": "{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id}",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                }
+            }
+        },
+        "/api/v1/automations/{automation}": {
+            "get": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "An automation, with how many people are in it",
+                "operationId": "automationsShow",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not found"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Change an automation that is not on",
+                "operationId": "automationsUpdate",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "409": {
+                        "description": "The automation is on: pause it first"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Delete an automation that is not on",
+                "operationId": "automationsDestroy",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "409": {
+                        "description": "The automation is on: pause it first"
+                    }
+                }
+            }
+        },
+        "/api/v1/automations/{automation}/activate": {
+            "post": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Switch an automation on",
+                "operationId": "automationsActivate",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "On"
+                    },
+                    "409": {
+                        "description": "One of its emails cannot go out yet"
+                    }
+                }
+            }
+        },
+        "/api/v1/automations/{automation}/pause": {
+            "post": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "Pause an automation: nobody enters, nobody moves on",
+                "operationId": "automationsPause",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paused"
+                    }
+                }
+            }
+        },
         "/api/campaigns": {
             "get": {
                 "tags": [
@@ -238,6 +451,369 @@
                 }
             }
         },
+        "/api/v1/fields": {
+            "get": {
+                "tags": [
+                    "Fields"
+                ],
+                "summary": "List custom fields",
+                "operationId": "fieldsIndex",
+                "responses": {
+                    "200": {
+                        "description": "Custom fields in display order"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Fields"
+                ],
+                "summary": "Create a custom field",
+                "operationId": "fieldsStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "label",
+                                    "type"
+                                ],
+                                "properties": {
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "key": {
+                                        "description": "Lower-case letters, digits and underscores; made from the label when left out",
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "text",
+                                            "number",
+                                            "date",
+                                            "boolean",
+                                            "choice",
+                                            "choices"
+                                        ]
+                                    },
+                                    "options": {
+                                        "description": "For `choice` and `choices`",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "422": {
+                        "description": "Validation problem"
+                    }
+                }
+            }
+        },
+        "/api/v1/fields/{field}": {
+            "get": {
+                "tags": [
+                    "Fields"
+                ],
+                "summary": "Get a custom field",
+                "operationId": "fieldsShow",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The field"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Fields"
+                ],
+                "summary": "Rename a custom field or add choices",
+                "description": "Key and type cannot change. Choices can be added, not removed.",
+                "operationId": "fieldsUpdate",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Fields"
+                ],
+                "summary": "Delete a custom field and its values",
+                "operationId": "fieldsDestroy",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    }
+                }
+            }
+        },
+        "/api/v1/campaigns/{campaign}/messages/{message}/report": {
+            "get": {
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Report of a message",
+                "description": "The same numbers the interface and the downloads show: summary, funnel, first 48 hours, links, mail programs, devices, domains, unsubscribe reasons.",
+                "operationId": "messagesReport",
+                "parameters": [
+                    {
+                        "name": "campaign",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The report"
+                    }
+                }
+            }
+        },
+        "/api/v1/campaigns/{campaign}/messages/{message}/checklist": {
+            "get": {
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "What is worth a look before sending",
+                "description": "Each item has a level: `ok`, `warning` (advice) or `problem` (stops the sending).",
+                "operationId": "messagesChecklist",
+                "parameters": [
+                    {
+                        "name": "campaign",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The checklist"
+                    }
+                }
+            }
+        },
+        "/api/v1/campaigns/{campaign}/messages/{message}/versions": {
+            "get": {
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Version history of a message",
+                "operationId": "messagesVersions",
+                "parameters": [
+                    {
+                        "name": "campaign",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Versions, newest first"
+                    }
+                }
+            }
+        },
+        "/api/v1/campaigns/{campaign}/messages/{message}/versions/{number}/restore": {
+            "post": {
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Bring a version back",
+                "description": "Only for a message that can still be edited. The restore is itself a new version: nothing is overwritten.",
+                "operationId": "messagesVersionsRestore",
+                "parameters": [
+                    {
+                        "name": "campaign",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "number",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Restored"
+                    },
+                    "403": {
+                        "description": "The message has left: it cannot be changed"
+                    }
+                }
+            }
+        },
+        "/api/v1/campaigns/{campaign}/messages/{message}/pause": {
+            "post": {
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Pause a message that is going out",
+                "operationId": "messagesPause",
+                "parameters": [
+                    {
+                        "name": "campaign",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paused"
+                    },
+                    "409": {
+                        "description": "The message is not being sent"
+                    }
+                }
+            }
+        },
+        "/api/v1/campaigns/{campaign}/messages/{message}/resume": {
+            "post": {
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Resume a paused message",
+                "operationId": "messagesResume",
+                "parameters": [
+                    {
+                        "name": "campaign",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resumed"
+                    },
+                    "409": {
+                        "description": "The message is not paused"
+                    }
+                }
+            }
+        },
         "/api/campaigns/{campaign}/messages": {
             "get": {
                 "tags": [
@@ -316,6 +892,39 @@
                                             "draft",
                                             "ready"
                                         ]
+                                    },
+                                    "blocks": {
+                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        },
+                                        "nullable": true
+                                    },
+                                    "preheader": {
+                                        "description": "v1",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "text_content": {
+                                        "description": "v1. Plain-text part; written from the HTML when empty.",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "segment_id": {
+                                        "description": "v1",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "sender_identity_id": {
+                                        "description": "v1. A verified sender.",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "ab_test": {
+                                        "description": "v1. {enabled, variants: [{subject}], sample_percent, metric: opens|clicks, hours, automatic}",
+                                        "type": "object",
+                                        "nullable": true
                                     },
                                     "scheduled_at": {
                                         "type": "string",
@@ -449,6 +1058,39 @@
                                             "draft",
                                             "ready"
                                         ]
+                                    },
+                                    "blocks": {
+                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        },
+                                        "nullable": true
+                                    },
+                                    "preheader": {
+                                        "description": "v1",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "text_content": {
+                                        "description": "v1. Plain-text part; written from the HTML when empty.",
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "segment_id": {
+                                        "description": "v1",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "sender_identity_id": {
+                                        "description": "v1. A verified sender.",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "ab_test": {
+                                        "description": "v1. {enabled, variants: [{subject}], sample_percent, metric: opens|clicks, hours, automatic}",
+                                        "type": "object",
+                                        "nullable": true
                                     },
                                     "scheduled_at": {
                                         "type": "string",
@@ -688,6 +1330,224 @@
                     },
                     "422": {
                         "description": "Validation error"
+                    }
+                }
+            }
+        },
+        "/api/v1/reports/overview": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "How the newsletter is doing over a period",
+                "description": "Headline numbers against the period before, activity over time, growth of the list, sources, engagement groups, best time to send, messages and campaigns. Days are those of the organisation's time zone.",
+                "operationId": "reportsOverview",
+                "parameters": [
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30,
+                            "enum": [
+                                7,
+                                30,
+                                90,
+                                365
+                            ]
+                        }
+                    },
+                    {
+                        "name": "campaign_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The report"
+                    }
+                }
+            }
+        },
+        "/api/v1/segments": {
+            "get": {
+                "tags": [
+                    "Segments"
+                ],
+                "summary": "List segments",
+                "operationId": "segmentsIndex",
+                "responses": {
+                    "200": {
+                        "description": "Segments with the number of subscribers each matches now"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Segments"
+                ],
+                "summary": "Create a segment",
+                "operationId": "segmentsStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "rules"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "rules": {
+                                        "type": "object"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "422": {
+                        "description": "Validation problem"
+                    }
+                }
+            }
+        },
+        "/api/v1/segments/fields": {
+            "get": {
+                "tags": [
+                    "Segments"
+                ],
+                "summary": "What a rule can be about",
+                "description": "Every field a rule can use, its kind, and the operators of each kind.",
+                "operationId": "segmentsFields",
+                "responses": {
+                    "200": {
+                        "description": "Catalogue of fields and operators"
+                    }
+                }
+            }
+        },
+        "/api/v1/segments/preview": {
+            "post": {
+                "tags": [
+                    "Segments"
+                ],
+                "summary": "Count who a set of rules matches",
+                "operationId": "segmentsPreview",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "rules"
+                                ],
+                                "properties": {
+                                    "rules": {
+                                        "type": "object"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Subscribers matched, and how many of them can receive messages"
+                    },
+                    "422": {
+                        "description": "Rules not valid"
+                    }
+                }
+            }
+        },
+        "/api/v1/segments/{segment}": {
+            "get": {
+                "tags": [
+                    "Segments"
+                ],
+                "summary": "Get a segment",
+                "operationId": "segmentsShow",
+                "parameters": [
+                    {
+                        "name": "segment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The segment"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Segments"
+                ],
+                "summary": "Update a segment",
+                "operationId": "segmentsUpdate",
+                "parameters": [
+                    {
+                        "name": "segment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Segments"
+                ],
+                "summary": "Delete a segment",
+                "description": "Refused while a message waiting to go out uses it.",
+                "operationId": "segmentsDestroy",
+                "parameters": [
+                    {
+                        "name": "segment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "409": {
+                        "description": "In use"
                     }
                 }
             }
@@ -1025,6 +1885,148 @@
                     },
                     "404": {
                         "description": "Not found"
+                    }
+                }
+            }
+        },
+        "/api/v1/subscribers/{subscriber}/personal-data": {
+            "get": {
+                "tags": [
+                    "Subscribers"
+                ],
+                "summary": "Everything held about one person",
+                "description": "For requests of access and portability (GDPR articles 15 and 20).",
+                "operationId": "subscribersPersonalData",
+                "parameters": [
+                    {
+                        "name": "subscriber",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Profile, consents, tags, fields, messages received, opens, clicks, bounces"
+                    }
+                }
+            }
+        },
+        "/api/v1/subscribers/{subscriber}/erase": {
+            "post": {
+                "tags": [
+                    "Subscribers"
+                ],
+                "summary": "Erase the personal data of one person",
+                "description": "For requests of erasure (GDPR article 17). Irreversible: identity is removed, the counts of past messages stay, the address goes on the suppression list.",
+                "operationId": "subscribersErase",
+                "parameters": [
+                    {
+                        "name": "subscriber",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "description": "The address of the subscriber, to confirm",
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Erased"
+                    },
+                    "422": {
+                        "description": "The address does not match"
+                    }
+                }
+            }
+        },
+        "/api/v1/suppression": {
+            "get": {
+                "tags": [
+                    "Suppression"
+                ],
+                "summary": "Ask whether an address is suppressed",
+                "operationId": "suppressionCheck",
+                "parameters": [
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "email"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{\"suppressed\": true|false}` and the size of the list"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Suppression"
+                ],
+                "summary": "Suppress an address",
+                "description": "The address can no longer be added or imported; if it is a subscriber, they are unsubscribed.",
+                "operationId": "suppressionStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "enum": [
+                                            "manual",
+                                            "complaint"
+                                        ]
+                                    },
+                                    "note": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Suppressed"
                     }
                 }
             }
@@ -1600,12 +2602,28 @@
             "description": "Email HTML templates"
         },
         {
+            "name": "Automations",
+            "description": "Sequences of emails, waits and tags (v1)"
+        },
+        {
             "name": "Campaigns",
             "description": "Newsletter campaigns"
         },
         {
             "name": "Messages",
             "description": "Messages within a campaign"
+        },
+        {
+            "name": "Fields",
+            "description": "Custom fields of subscribers"
+        },
+        {
+            "name": "Segments",
+            "description": "Saved rules that pick subscribers"
+        },
+        {
+            "name": "Suppression",
+            "description": "Addresses that must never be contacted again"
         }
     ]
 }

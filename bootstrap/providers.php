@@ -1,9 +1,9 @@
 <?php
 
 use App\Providers\AppServiceProvider;
-use App\Providers\Filament\NewsletterPanelProvider;
+use App\Providers\FortifyServiceProvider;
 
 return [
     AppServiceProvider::class,
-    NewsletterPanelProvider::class,
+    FortifyServiceProvider::class,
 ];

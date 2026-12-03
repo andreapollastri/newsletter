@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audience — Newsletter documentation</title>
+<meta name="description" content="Subscribers Audience → Subscribers lists everybody with status, tags and filters. A subscriber's page shows the profile, tags, custom fields, language, con">
+<link rel="canonical" href="https://newsletter.web.ap.it/docs/audience.html">
+<meta property="og:title" content="Audience — Newsletter documentation">
+<meta property="og:image" content="https://newsletter.web.ap.it/images/og-dashboard.jpg">
+<meta name="theme-color" content="#1d6fd8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="bar"><div class="wrap bar-in">
+<a class="brand" href="../" aria-label="Newsletter, home"><svg viewBox="0 0 620 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><text x="0" y="62" textLength="620" lengthAdjust="spacingAndGlyphs" font-family="Space Grotesk, sans-serif" font-size="72" font-weight="700"><tspan fill="#121a24">NEWS</tspan><tspan fill="#1d6fd8">LETTER</tspan></text></svg></a>
+<nav aria-label="Site"><a href="../#tour">Tour</a><a href="../#inside">What is inside</a><a class="keep" href="index.html" aria-current="page">Docs</a><a class="gh keep" href="https://github.com/andreapollastri/newsletter">GitHub</a></nav>
+</div></header>
+<div class="wrap docs">
+<aside class="side">
+<button class="search" type="button"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
+<button class="side-toggle" type="button" aria-expanded="false">Menu: Audience</button>
+<nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Features</a></li><li><a href="requirements.html">Requirements</a></li><li><a href="installation.html">Installation</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="quick-start.html">Quick Start</a></li></ul><h2>Audience</h2><ul><li><a href="audience.html" aria-current="page">Audience</a></li></ul><h2>Content</h2><ul><li><a href="writing-messages.html">Writing Messages</a></li><li><a href="version-history.html">Version History</a></li></ul><h2>Sending</h2><ul><li><a href="sending-newsletters.html">Sending Newsletters</a></li><li><a href="automations.html">Automations</a></li><li><a href="delivery-events.html">Delivery Events</a></li><li><a href="rate-limiting.html">Rate Limiting</a></li><li><a href="testing-tags.html">Testing Tags</a></li></ul><h2>Reports</h2><ul><li><a href="reports.html">Reports</a></li></ul><h2>People and security</h2><ul><li><a href="people-roles-permissions.html">People, Roles &amp; Permissions</a></li><li><a href="sign-in-security.html">Sign-in &amp; Security</a></li><li><a href="single-sign-on.html">Single Sign-On</a></li></ul><h2>Privacy</h2><ul><li><a href="privacy-gdpr.html">Privacy &amp; GDPR</a></li></ul><h2>Developers</h2><ul><li><a href="rest-api.html">REST API</a></li><li><a href="mcp-server-ai-integrations.html">MCP Server</a></li><li><a href="public-routes.html">Public Routes</a></li></ul><h2>Operations</h2><ul><li><a href="languages-time-zones.html">Languages &amp; Time Zones</a></li><li><a href="scheduled-tasks.html">Scheduled Tasks</a></li><li><a href="artisan-commands.html">Artisan Commands</a></li><li><a href="updates.html">Updates</a></li><li><a href="take-it-to-production-cipish.html">Take it to production</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul><h2>Version 3</h2><ul><li><a href="upgrading.html">Upgrading from 2.3 to 3.0</a></li><li><a href="changelog.html">Changelog</a></li></ul></nav>
+</aside>
+<main class="prose">
+<h1>Audience</h1>
+<h3 id="subscribers"><a href="#subscribers">Subscribers</a></h3>
+<p><strong>Audience → Subscribers</strong> lists everybody with status, tags and filters. A subscriber's page shows the profile, tags, custom fields, language, consent history and a <strong>timeline</strong>: sign-up, confirmation, every message received, opened and clicked, bounces, changes of preferences, unsubscribes.</p>
+<p><img src="../images/subscriber.webp" alt="Subscriber page with profile, custom fields and timeline" loading="lazy"></p>
+<h3 id="custom-fields"><a href="#custom-fields">Custom fields</a></h3>
+<p><strong>Audience → Custom fields</strong> adds your own data to subscribers: text, number, date, yes/no, one choice or several choices. A field has a key (<code>city</code>), which is how it is used:</p>
+<ul><li>in messages and templates as <code>{{field.city}}</code></li><li>in segments, as a condition</li><li>in imports, as a column</li><li>in the API, inside <code>fields</code></li></ul>
+<p>Fields can be marked as visible on the preference centre, so people keep them up to date themselves.</p>
+<h3 id="segments"><a href="#segments">Segments</a></h3>
+<p>A segment is a group described by <strong>rules</strong>, worked out again every time it is used: who matches when the message leaves is who receives it. Conditions can be combined with <em>all</em> / <em>any</em> and nested in groups, on:</p>
+<ul><li>the person: email, name, status, tags, when they were added and confirmed, how consent was given</li><li>custom fields, with operators that fit their type</li><li>activity: received, opened or clicked something in the last <em>n</em> days (or not), received, opened or clicked one particular message (or not), has bounced</li></ul>
+<p>The editor shows how many people match as you write the rules, and a sample of them. A message can go to a segment, with tags still including and excluding inside it.</p>
+<p><img src="../images/segment.webp" alt="Segment editor with rules and a live count" loading="lazy"></p>
+<h3 id="import"><a href="#import">Import</a></h3>
+<p><strong>Audience → Subscribers → Import</strong> takes a CSV or Excel file through four checked steps:</p>
+<ol><li><strong>Upload</strong> — the file is read; for CSV the separator and the encoding are detected, for Excel the first sheet is used.</li><li><strong>Match columns</strong> — to email, name, tags and custom fields. Columns are guessed from their titles.</li><li><strong>Trial run</strong> — the whole import is carried out inside a transaction that is rolled back. You see exactly how many people would be added, updated and left out, and why (invalid address, duplicate in the file, on the suppression list, erased before).</li><li><strong>Import</strong> — in the background, 500 rows at a time. Rows left out can be downloaded as a CSV.</li></ol>
+<p>An import can be <strong>undone</strong>: people it added are removed, as long as nothing was sent to them in the meantime. Imported people get a consent record that says the organisation vouches for them; suppressed addresses are never imported.</p>
+<p><img src="../images/import.webp" alt="Import wizard after the trial run" loading="lazy"></p>
+<h3 id="export-and-moving-the-set-up"><a href="#export-and-moving-the-set-up">Export, and moving the set-up</a></h3>
+<ul><li><strong>Subscribers → Export</strong> downloads a CSV (asks for your password again; written to the audit log).</li><li><strong>Settings → Move the set-up</strong> exports tags, custom fields, segments, templates and campaigns as one ZIP file with a manifest and checksums, and imports it into another installation — after showing what it would add and what already exists. Subscribers are not in it: use the CSV export for them.</li></ul>
+<nav class="pager" aria-label="Pages"><a href="quick-start.html">Before: Quick Start</a><a href="writing-messages.html">Next: Writing Messages</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="wrap foot-in"><span>Newsletter is open source, MIT licence. This page is written from <a href="https://github.com/andreapollastri/newsletter/blob/main/README.md">README.md</a>.</span><nav aria-label="Elsewhere"><a href="https://github.com/andreapollastri/newsletter">GitHub</a><a href="changelog.html">Changelog</a><a href="../llms.txt">llms.txt</a></nav></div></footer>
+<dialog class="finder" data-index="search.json" aria-label="Search the documentation"><input type="search" placeholder="Search the documentation" aria-label="Search"><ol></ol><p></p></dialog>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

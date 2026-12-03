@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.0.0] - Unreleased
+
+Version 3 is a new application on the same data. The admin panel built with Filament is replaced by an interface written with Inertia, React and shadcn/ui; a 2.3 installation upgrades in place, by itself. See [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- **New interface** — sidebar, light and dark theme, `⌘K` command palette, notifications; every page works on a phone. Six languages (Italian, English, French, German, Spanish, Portuguese), each person their own, with dates in their time zone.
+- **Roles and permissions** — Administrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; account suspension; `newsletter:make-user`.
+- **Sign-in** — passkeys, two-factor authentication (TOTP) that can be required, and **single sign-on** with OpenID Connect: presets for Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Checkin, provisioning rules, single-sign-on-only mode.
+- **Audit log** — who signed in and who did what, with filters and CSV export.
+- **Custom fields and segments** — your own data on subscribers; groups described by rules on profile, tags, fields and activity, with a live count.
+- **Subscriber timeline, preference centre, public tags** — everything that happened to a person; a page where people change their data, choose topics, take a break or leave, saying why.
+- **Import and export** — a checked import of CSV and Excel files with a trial run, a report of the rows left out and an undo; the set-up (tags, fields, segments, templates, campaigns) moved between installations as one file.
+- **Block editor** — messages written in blocks with a live preview, saved blocks, a media library and a **brand kit**; six **starter templates** drawn with it.
+- **Composer** — preheader, plain-text part, verified sender identities, a pre-send checklist, **version history** of drafts and templates (compare, name, restore).
+- **A/B tests** of the subject line, with automatic or manual choice of the winner.
+- **Automations** — sequences of emails, waits and tags started by a confirmed subscription or a tag.
+- **Sending** — on Laravel's default queue with any Laravel mail driver (`NEWSLETTER_MAILER` to pick one); pause, resume and stop; each recipient is sent a message at most once.
+- **Delivery events** from provider webhooks: Resend, Postmark, Mailgun, Amazon SES.
+- **Reports** — an overview and a report per message, as PDF, Excel, CSV and JSON; share links; reports by email on a schedule.
+- **Privacy** — proof of consent, a suppression list kept as keyed hashes, download and erasure of a person's data, tracking modes (full, without request details, off), per-person do-not-track, retention rules.
+- **REST API v1** under `/api/v1`: custom fields, segments, automations, suppression list, personal data and erasure; messages with blocks, preheader, segment, sender and A/B test, their checklist, report, versions, pause and resume; overview report; problem-details errors; per-token rate limit.
+- **MCP** — `overview-report`, `message-report` and `segments` tools.
+- **Demo data** — `newsletter:seed-data` also builds a welcome series with people at every step.
+
+### Changed
+
+- **Dates are stored in UTC** and shown in the organisation's or each person's time zone. Existing dates are converted by the upgrade.
+- **Opens and clicks** — `opens_count` and `clicks_count` are totals; reports show people next to events and tell machine opens apart.
+- **The 2.x API addresses** (`/api/...` without `/v1`) keep working and answer with a `Deprecation` header. A message's `status` is accepted only as `draft` or `ready`, as the documentation always said.
+- **Requirements** — PHP 8.4 or newer; Laravel 13.
+
+### Removed
+
+- **Filament and Livewire**, and everything the panel left in the database and on disk.
+- **Two-factor codes by email**: use an authenticator app or a passkey.
+
+### Not in this release
+
+Outgoing webhooks, OAuth for MCP, fine-grained API token scopes, branches and conditions in automations, A/B tests of content, MJML. The four provider webhooks and single sign-on are covered by tests but have not been tried against the live services.
+
+---
+
 ## [2.3.1] - 2026-10-15
 
 ### Fixed

@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\Message;
 use App\Models\Tag;
 use App\Models\Template;
+use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -69,6 +70,7 @@ class CreateNewsletterMessageTool extends Tool
             $message->excludedTags()->sync($validExcluded);
         }
 
+        $message->recordDraftVersion($user instanceof User ? $user : null, leavingDraft: true);
         $message->load(['tags', 'excludedTags']);
 
         return Response::json([

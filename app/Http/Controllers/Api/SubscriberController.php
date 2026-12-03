@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Audit\Audit;
 use App\Enums\SubscriberStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreSubscriberRequest;
 use App\Http\Requests\Api\UpdateSubscriberRequest;
 use App\Http\Resources\SubscriberResource;
+use App\Models\CustomField;
 use App\Models\Subscriber;
 use App\Models\Tag;
+use App\Services\SubscriberPrivacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use OpenApi\Attributes as OA;
 
 class SubscriberController extends Controller
@@ -135,8 +140,16 @@ class SubscriberController extends Controller
         $tagIds = $data['tag_ids'] ?? [];
         unset($data['tag_ids']);
 
+        if (app(SubscriberPrivacy::class)->isSuppressed((string) $data['email'])) {
+            throw ValidationException::withMessages(['email' => __('This address is on the suppression list: it asked not to be contacted again.')]);
+        }
+
+        $fields = $this->checkedFields($data);
+        unset($data['fields']);
+
         $subscriber = Subscriber::query()->create($data);
         $this->syncTags($subscriber, $tagIds);
+        $subscriber->setFields($fields);
 
         return (new SubscriberResource($subscriber->load('tags')))
             ->response()
@@ -206,9 +219,14 @@ class SubscriberController extends Controller
             unset($data['tag_ids']);
         }
 
+        $fields = $this->checkedFields($data);
+        unset($data['fields']);
+
         if ($data !== []) {
             $subscriber->update($data);
         }
+
+        $subscriber->setFields($fields);
 
         if ($tagIds !== null) {
             $this->syncTags($subscriber, $tagIds);
@@ -244,6 +262,58 @@ class SubscriberController extends Controller
     /**
      * @param  list<string>  $tagIds
      */
+    /**
+     * Custom fields by key, each checked against its type before anything is saved. Keys that are
+     * not fields are refused: a typo must not pass in silence.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function checkedFields(array $data): array
+    {
+        $values = (array) ($data['fields'] ?? []);
+        $known = CustomField::query()->whereIn('key', array_map(strval(...), array_keys($values)))->get()->keyBy('key');
+
+        foreach ($values as $key => $value) {
+            if (! $known->has((string) $key)) {
+                throw ValidationException::withMessages(["fields.{$key}" => __('There is no custom field with this key.')]);
+            }
+
+            try {
+                $known[(string) $key]->parse($value);
+            } catch (InvalidArgumentException) {
+                throw ValidationException::withMessages(["fields.{$key}" => __('This value does not fit the field.')]);
+            }
+        }
+
+        return $values;
+    }
+
+    #[OA\Get(path: '/api/v1/subscribers/{subscriber}/personal-data', operationId: 'subscribersPersonalData', summary: 'Everything held about one person', description: 'For requests of access and portability (GDPR articles 15 and 20).', tags: ['Subscribers'], parameters: [new OA\Parameter(name: 'subscriber', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))], responses: [new OA\Response(response: 200, description: 'Profile, consents, tags, fields, messages received, opens, clicks, bounces')])]
+    public function personalData(Request $request, Subscriber $subscriber, SubscriberPrivacy $privacy): JsonResponse
+    {
+        $this->authorize('view', $subscriber);
+        abort_unless($request->user()->can('subscribers.export'), 403);
+
+        Audit::action('subscribers.personal-data-exported', $subscriber, ['through' => 'api']);
+
+        return response()->json($privacy->export($subscriber));
+    }
+
+    #[OA\Post(path: '/api/v1/subscribers/{subscriber}/erase', operationId: 'subscribersErase', summary: 'Erase the personal data of one person', description: 'For requests of erasure (GDPR article 17). Irreversible: identity is removed, the counts of past messages stay, the address goes on the suppression list.', tags: ['Subscribers'], parameters: [new OA\Parameter(name: 'subscriber', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))], requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['email'], properties: [new OA\Property(property: 'email', type: 'string', description: 'The address of the subscriber, to confirm')])), responses: [new OA\Response(response: 204, description: 'Erased'), new OA\Response(response: 422, description: 'The address does not match')])]
+    public function erase(Request $request, Subscriber $subscriber, SubscriberPrivacy $privacy): JsonResponse
+    {
+        abort_unless($request->user()->can('subscribers.erase'), 403);
+
+        if (strcasecmp((string) $request->input('email'), $subscriber->email) !== 0) {
+            throw ValidationException::withMessages(['email' => __('Type the address of the subscriber to confirm.')]);
+        }
+
+        $privacy->erase($subscriber, $request->user());
+
+        return response()->json(null, 204);
+    }
+
     private function syncTags(Subscriber $subscriber, array $tagIds): void
     {
         if ($tagIds === []) {

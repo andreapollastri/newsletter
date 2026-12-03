@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreMessageRequest;
 use App\Http\Requests\Api\UpdateMessageRequest;
 use App\Http\Resources\MessageResource;
 use App\Models\Campaign;
 use App\Models\Message;
+use App\Services\AbTest;
+use App\Support\EmailBlocks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;
@@ -58,6 +61,12 @@ class MessageController extends Controller
                     new OA\Property(property: 'subject', type: 'string'),
                     new OA\Property(property: 'html_content', type: 'string'),
                     new OA\Property(property: 'status', type: 'string', enum: ['draft', 'ready']),
+                    new OA\Property(property: 'blocks', type: 'array', nullable: true, description: 'v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.', items: new OA\Items(type: 'object')),
+                    new OA\Property(property: 'preheader', type: 'string', nullable: true, description: 'v1'),
+                    new OA\Property(property: 'text_content', type: 'string', nullable: true, description: 'v1. Plain-text part; written from the HTML when empty.'),
+                    new OA\Property(property: 'segment_id', type: 'integer', nullable: true, description: 'v1'),
+                    new OA\Property(property: 'sender_identity_id', type: 'integer', nullable: true, description: 'v1. A verified sender.'),
+                    new OA\Property(property: 'ab_test', type: 'object', nullable: true, description: 'v1. {enabled, variants: [{subject}], sample_percent, metric: opens|clicks, hours, automatic}'),
                     new OA\Property(property: 'scheduled_at', type: 'string', format: 'date-time', nullable: true),
                     new OA\Property(
                         property: 'tag_ids',
@@ -85,7 +94,7 @@ class MessageController extends Controller
     {
         $this->authorize('view', $campaign);
 
-        $data = $request->validated();
+        $data = $this->content($request->validated());
         $tagIds = $data['tag_ids'] ?? [];
         $excludedTagIds = $data['excluded_tag_ids'] ?? [];
         unset($data['tag_ids'], $data['excluded_tag_ids']);
@@ -93,6 +102,7 @@ class MessageController extends Controller
         $message = $campaign->messages()->create($data);
         $message->tags()->sync($tagIds);
         $message->excludedTags()->sync($excludedTagIds);
+        $message->recordDraftVersion($request->user(), leavingDraft: true);
         $message->load(['tags', 'excludedTags']);
 
         return (new MessageResource($message))
@@ -142,6 +152,12 @@ class MessageController extends Controller
                     new OA\Property(property: 'subject', type: 'string'),
                     new OA\Property(property: 'html_content', type: 'string'),
                     new OA\Property(property: 'status', type: 'string', enum: ['draft', 'ready']),
+                    new OA\Property(property: 'blocks', type: 'array', nullable: true, description: 'v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.', items: new OA\Items(type: 'object')),
+                    new OA\Property(property: 'preheader', type: 'string', nullable: true, description: 'v1'),
+                    new OA\Property(property: 'text_content', type: 'string', nullable: true, description: 'v1. Plain-text part; written from the HTML when empty.'),
+                    new OA\Property(property: 'segment_id', type: 'integer', nullable: true, description: 'v1'),
+                    new OA\Property(property: 'sender_identity_id', type: 'integer', nullable: true, description: 'v1. A verified sender.'),
+                    new OA\Property(property: 'ab_test', type: 'object', nullable: true, description: 'v1. {enabled, variants: [{subject}], sample_percent, metric: opens|clicks, hours, automatic}'),
                     new OA\Property(property: 'scheduled_at', type: 'string', format: 'date-time', nullable: true),
                     new OA\Property(
                         property: 'tag_ids',
@@ -171,7 +187,8 @@ class MessageController extends Controller
         $this->authorize('view', $campaign);
         $this->authorize('update', $message);
 
-        $data = $request->validated();
+        $data = $this->content($request->validated());
+        $wasDraft = $message->status === MessageStatus::Draft;
         $tagIds = null;
         $excludedTagIds = null;
         if (array_key_exists('tag_ids', $data)) {
@@ -194,6 +211,8 @@ class MessageController extends Controller
         if ($excludedTagIds !== null) {
             $message->excludedTags()->sync($excludedTagIds);
         }
+
+        $message->recordDraftVersion($request->user(), leavingDraft: $wasDraft);
 
         return new MessageResource($message->fresh(['tags', 'excludedTags']));
     }
@@ -222,5 +241,32 @@ class MessageController extends Controller
         $message->delete();
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * Blocks become the HTML that is stored and sent; HTML given on its own replaces blocks that
+     * were there; an A/B test is checked and put in the shape that is stored.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function content(array $data): array
+    {
+        if (isset($data['blocks'])) {
+            $data['blocks'] = EmailBlocks::normalise($data['blocks']);
+            $data['html_content'] = EmailBlocks::render($data['blocks']);
+        } elseif (array_key_exists('html_content', $data) || array_key_exists('blocks', $data)) {
+            $data['blocks'] = null;
+        }
+
+        if (array_key_exists('html_content', $data) && $data['html_content'] === null) {
+            unset($data['html_content']);
+        }
+
+        if (array_key_exists('ab_test', $data)) {
+            $data['ab_test'] = AbTest::normalise($data['ab_test']);
+        }
+
+        return $data;
     }
 }

@@ -17,6 +17,12 @@ class MessageOpen extends Model
         'opened_at',
         'ip_address',
         'user_agent',
+        'opens_total',
+        'last_opened_at',
+        'is_machine',
+        'client',
+        'device',
+        'os',
     ];
 
     /**
@@ -26,6 +32,8 @@ class MessageOpen extends Model
     {
         return [
             'opened_at' => 'datetime',
+            'last_opened_at' => 'datetime',
+            'is_machine' => 'boolean',
         ];
     }
 

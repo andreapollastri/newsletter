@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v3]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  style:
+    name: Code style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-php-app
+      - name: Validate composer.json and composer.lock
+        run: composer validate --no-check-publish
+      - name: Pint
+        run: vendor/bin/pint --test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run types
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  tests-sqlite:
+    name: Tests · SQLite · PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-php-app
+        with:
+          php-version: ${{ matrix.php }}
+      - name: Tests
+        run: php artisan test --compact
+
+  tests-mysql:
+    name: Tests · ${{ matrix.engine.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine:
+          - { name: 'MySQL 8.0', image: 'mysql:8.0', driver: mysql, health: 'mysqladmin ping -h 127.0.0.1 -uroot -psecret' }
+          - { name: 'MySQL 8.4', image: 'mysql:8.4', driver: mysql, health: 'mysqladmin ping -h 127.0.0.1 -uroot -psecret' }
+          - { name: 'MariaDB 11.4', image: 'mariadb:11.4', driver: mariadb, health: 'healthcheck.sh --connect --innodb_initialized' }
+    services:
+      database:
+        image: ${{ matrix.engine.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: newsletter_test
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: newsletter_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="${{ matrix.engine.health }}"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_CONNECTION: ${{ matrix.engine.driver }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: newsletter_test
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      # The upgrade tests change the server's time zone, so they get a database of their own and an
+      # account that may SET GLOBAL time_zone.
+      UPGRADE_TEST_MYSQL_URL: ${{ matrix.engine.driver }}://root:secret@127.0.0.1:3306/newsletter_upgrade
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-php-app
+        with:
+          extensions: pdo_mysql
+      - name: Create the database for the upgrade tests
+        run: php -r 'new PDO("mysql:host=127.0.0.1;port=3306", "root", "secret")->exec("CREATE DATABASE IF NOT EXISTS newsletter_upgrade");'
+      - name: Tests
+        run: php artisan test --compact
+
+  tests-pgsql:
+    name: Tests · PostgreSQL 16
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: postgres:16
+        env:
+          POSTGRES_USER: newsletter
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: newsletter_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U newsletter"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: newsletter_test
+      DB_USERNAME: newsletter
+      DB_PASSWORD: secret
+      UPGRADE_TEST_PGSQL_URL: pgsql://newsletter:secret@127.0.0.1:5432/newsletter_upgrade
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-php-app
+        with:
+          extensions: pdo_pgsql
+      - name: Create the database for the upgrade tests
+        run: php -r 'new PDO("pgsql:host=127.0.0.1;port=5432;dbname=postgres", "newsletter", "secret")->exec("CREATE DATABASE newsletter_upgrade");'
+      - name: Tests
+        run: php artisan test --compact

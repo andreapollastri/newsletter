@@ -6,77 +6,96 @@ use App\Enums\SubscriberStatus;
 use App\Mail\SubscriptionConfirmation;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
+use App\Models\Tag;
+use App\Services\SubscriberPrivacy;
+use App\Support\UserLocale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SubscribeController extends Controller
 {
+    public function __construct(private readonly SubscriberPrivacy $privacy) {}
+
     /**
-     * Show subscription form.
+     * What the person agreed to, kept with the proof of consent.
      */
+    private function wording(): string
+    {
+        return __('Subscription form, confirmed by the link sent by email (double opt-in).');
+    }
+
     public function showForm(): View
     {
-        return view('subscribe.form');
+        return view('subscribe.form', ['topics' => Tag::publicTopics()]);
     }
 
     /**
-     * Handle subscription request.
+     * Takes a sign-up from the public form, or from a form embedded in another site. Nothing is
+     * confirmed here: the person receives a link, and only following it subscribes them.
      */
     public function subscribe(Request $request): View
     {
-        $request->validate([
+        $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
+            'locale' => ['nullable', Rule::in(UserLocale::ALLOWED)],
+            'topics' => ['nullable', 'array', 'max:50'],
+            'topics.*' => ['string'],
         ]);
 
-        // Check if already subscribed
-        $existing = Subscriber::where('email', $request->email)->first();
+        // A field people never see was filled in: a program, which gets the same answer as everyone.
+        if (filled($request->input('website'))) {
+            return view('subscribe.pending');
+        }
 
-        if ($existing) {
-            if ($existing->status === SubscriberStatus::Confirmed) {
-                return view('subscribe.already-subscribed');
-            }
+        $locale = $data['locale'] ?? app()->getLocale();
+        $topics = Tag::publicTopics()->whereIn('id', $data['topics'] ?? [])->modelKeys();
+        $existing = Subscriber::where('email', $data['email'])->first();
 
-            if ($existing->status === SubscriberStatus::Pending) {
-                // Resend confirmation
-                Mail::to($existing->email)->send(new SubscriptionConfirmation($existing));
+        if ($existing?->status === SubscriberStatus::Confirmed) {
+            return view('subscribe.already-subscribed');
+        }
 
-                return view('subscribe.pending');
-            }
-
-            // If unsubscribed or bounced, allow re-subscription
-            $existing->update([
-                'name' => $request->name ?? $existing->name,
-                'status' => SubscriberStatus::Pending,
-                'confirmation_token' => Str::random(64),
-                'unsubscribed_at' => null,
-            ]);
-
-            Mail::to($existing->email)->send(new SubscriptionConfirmation($existing));
+        if ($existing?->status === SubscriberStatus::Pending) {
+            Mail::to($existing->email)->locale($existing->locale ?? $locale)->send(new SubscriptionConfirmation($existing));
 
             return view('subscribe.pending');
         }
 
-        // Create new subscriber
-        $subscriber = Subscriber::create([
-            'email' => $request->email,
-            'name' => $request->name,
+        if ($existing) {
+            // Unsubscribed or bounced: the person may ask again.
+            $existing->update([
+                'name' => $data['name'] ?? $existing->name,
+                'locale' => $locale,
+                'status' => SubscriberStatus::Pending,
+                'confirmation_token' => Str::random(64),
+                'unsubscribed_at' => null,
+                'unsubscribe_reason' => null,
+                'unsubscribe_comment' => null,
+                'paused_until' => null,
+            ]);
+        }
+
+        $subscriber = $existing ?? Subscriber::create([
+            'email' => $data['email'],
+            'name' => $data['name'] ?? null,
+            'locale' => $locale,
             'status' => SubscriberStatus::Pending,
             'confirmation_token' => Str::random(64),
         ]);
 
-        // Send confirmation email
-        Mail::to($subscriber->email)->send(new SubscriptionConfirmation($subscriber));
+        $subscriber->tags()->syncWithoutDetaching($topics);
+        $this->privacy->requested($subscriber, $request, $this->wording());
+
+        Mail::to($subscriber->email)->locale($locale)->send(new SubscriptionConfirmation($subscriber));
 
         return view('subscribe.pending');
     }
 
-    /**
-     * Confirm subscription.
-     */
     public function confirm(string $token): View
     {
         $subscriber = Subscriber::where('confirmation_token', $token)
@@ -93,7 +112,10 @@ class SubscribeController extends Controller
             'confirmation_token' => null,
         ]);
 
-        return view('subscribe.confirmed');
+        // Asking again and confirming is the person's own choice: it lifts an earlier "never again".
+        $this->privacy->lift($subscriber->email);
+
+        return view('subscribe.confirmed', ['subscriber' => $subscriber]);
     }
 
     /**
@@ -138,7 +160,25 @@ class SubscribeController extends Controller
 
         $this->markUnsubscribed($subscriber, $this->messageIdForSend($messageSendId));
 
-        return view('subscribe.unsubscribed');
+        return view('subscribe.unsubscribed', ['subscriber' => $subscriber, 'reasons' => Subscriber::unsubscribeReasons()]);
+    }
+
+    /**
+     * Why the person left, if they care to say. Asked after the fact: leaving never depends on it.
+     */
+    public function reason(Request $request, Subscriber $subscriber): View
+    {
+        $data = $request->validate([
+            'reason' => ['required', Rule::in(array_keys(Subscriber::unsubscribeReasons()))],
+            'comment' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        // Only for someone who has just left: the address of this page is not a secret.
+        if ($subscriber->status === SubscriberStatus::Unsubscribed && $subscriber->unsubscribed_at?->gt(now()->subDay())) {
+            $subscriber->update(['unsubscribe_reason' => $data['reason'], 'unsubscribe_comment' => $data['comment'] ?? null]);
+        }
+
+        return view('subscribe.unsubscribed', ['thanked' => true]);
     }
 
     /**
