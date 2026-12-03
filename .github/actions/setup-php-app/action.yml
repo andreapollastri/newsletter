@@ -1,0 +1,45 @@
+name: Set up the PHP application
+description: Installs PHP and the Composer dependencies, and prepares an environment file for the tests.
+
+inputs:
+  php-version:
+    description: PHP version to install
+    required: false
+    default: '8.5'
+  extensions:
+    description: Extra PHP extensions
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        extensions: mbstring, intl, bcmath, pdo_sqlite, sqlite3${{ inputs.extensions != '' && format(', {0}', inputs.extensions) || '' }}
+        coverage: none
+        tools: composer:v2
+
+    - name: Find the Composer cache
+      id: composer-cache
+      shell: bash
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Composer downloads
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: composer-${{ runner.os }}-php${{ inputs.php-version }}-${{ hashFiles('composer.lock') }}
+        restore-keys: composer-${{ runner.os }}-php${{ inputs.php-version }}-
+
+    - name: Prepare the environment file
+      shell: bash
+      run: |
+        cp .env.example .env
+        php -r 'file_put_contents(".env", preg_replace("/^APP_KEY=.*$/m", "APP_KEY=base64:".base64_encode(random_bytes(32)), file_get_contents(".env")));'
+
+    - name: Install Composer dependencies
+      shell: bash
+      run: composer install --no-interaction --no-progress --prefer-dist
