@@ -35,6 +35,18 @@ const message: Record<string, [string, Tone]> = {
     sent: [msg('Sent'), 'success'],
 };
 
+const automation: Record<string, [string, Tone]> = {
+    draft: [msg('Draft'), 'neutral'],
+    active: [msg('Switched on'), 'success'],
+    paused: [msg('Paused'), 'warning'],
+};
+
+export function AutomationStatus({ status }: { status: string }) {
+    const [label, tone] = automation[status] ?? [status, 'neutral'];
+
+    return <ToneBadge tone={tone}>{t(label)}</ToneBadge>;
+}
+
 export function SubscriberStatus({ status }: { status: string }) {
     const [label, tone] = subscriber[status] ?? [status, 'neutral'];
 

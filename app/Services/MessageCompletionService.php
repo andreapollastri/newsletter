@@ -22,6 +22,11 @@ class MessageCompletionService
             return false;
         }
 
+        // An automation's message is never over: tomorrow somebody else reaches that step.
+        if ($message->is_automated) {
+            return false;
+        }
+
         $pendingSends = MessageSend::query()
             ->where('message_id', $message->id)
             ->whereNull('sent_at')

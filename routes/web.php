@@ -8,6 +8,7 @@ use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\Web\AccountController;
 use App\Http\Controllers\Web\ApiTokenController;
 use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\AutomationController;
 use App\Http\Controllers\Web\BundleController;
 use App\Http\Controllers\Web\CampaignController;
 use App\Http\Controllers\Web\ContentVersionController;
@@ -117,6 +118,10 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::resource('fields', CustomFieldController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::post('/segments/preview', [SegmentController::class, 'preview'])->name('segments.preview');
     Route::resource('segments', SegmentController::class)->except(['show']);
+
+    Route::post('/automations/{automation}/activate', [AutomationController::class, 'activate'])->name('automations.activate');
+    Route::post('/automations/{automation}/pause', [AutomationController::class, 'pause'])->name('automations.pause');
+    Route::resource('automations', AutomationController::class)->except(['show']);
     Route::resource('subscribers', SubscriberController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::resource('tags', TagController::class)->only(['index', 'store', 'update', 'destroy']);
 

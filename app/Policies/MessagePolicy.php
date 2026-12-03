@@ -39,7 +39,7 @@ class MessagePolicy
 
     public function delete(User $user, Message $message): bool
     {
-        return $this->canChange($user, $message, 'messages.delete');
+        return ! $message->is_automated && $this->canChange($user, $message, 'messages.delete');
     }
 
     /**

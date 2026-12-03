@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Enums\MessageStatus;
 use App\Enums\SubscriberStatus;
 use App\Enums\UserRole;
+use App\Models\Automation;
+use App\Models\AutomationRun;
 use App\Models\Bounce;
 use App\Models\Campaign;
 use App\Models\Message;
@@ -103,6 +105,7 @@ class SeedNewsletterData extends Command
             $campaigns = $this->seedCampaigns($admin);
 
             $this->seedMessages($campaigns, $templates, $tags, $subscribers);
+            $this->seedAutomation($campaigns, $templates, $subscribers);
         });
 
         $this->newLine();
@@ -391,6 +394,68 @@ class SeedNewsletterData extends Command
         ]);
 
         $this->line('  Messages, sends and engagement ready');
+    }
+
+    /**
+     * A welcome series that is on, with people at every point of it.
+     *
+     * @param  array<string, Campaign>  $campaigns
+     * @param  array<string, Template>  $templates
+     * @param  Collection<int, array{subscriber: Subscriber, fate: string, engagement: float}>  $people
+     */
+    private function seedAutomation(array $campaigns, array $templates, Collection $people): void
+    {
+        if (Automation::query()->where('name', 'Welcome series')->exists()) {
+            return;
+        }
+
+        $emails = collect(['Welcome! Here is where to start', 'Three things most people miss', 'How is it going so far?'])
+            ->map(fn (string $subject): Message => $this->message($subject, $campaigns['Onboarding'], $templates['Plain onboarding'], [], [], [], ['status' => MessageStatus::Draft, 'is_automated' => true]));
+        $tag = Tag::firstOrCreate(['name' => 'Onboarded']);
+
+        $automation = Automation::query()->create([
+            'name' => 'Welcome series',
+            'status' => Automation::ACTIVE,
+            'trigger' => 'subscribed',
+            'activated_at' => now()->subDays(21),
+            'steps' => [
+                ['type' => 'send', 'message_id' => $emails[0]->id],
+                ['type' => 'wait', 'amount' => 2, 'unit' => 'days'],
+                ['type' => 'send', 'message_id' => $emails[1]->id],
+                ['type' => 'wait', 'amount' => 5, 'unit' => 'days'],
+                ['type' => 'send', 'message_id' => $emails[2]->id],
+                ['type' => 'tag', 'action' => 'add', 'tag_id' => $tag->id],
+            ],
+        ]);
+
+        $people
+            ->filter(fn (array $person): bool => $person['subscriber']->status === SubscriberStatus::Confirmed)
+            ->take((int) ceil($people->count() / 6))
+            ->each(function (array $person) use ($automation, $emails, $tag): void {
+                $subscriber = $person['subscriber'];
+                $entered = now()->subHours($this->random->getInt(3, 20 * 24));
+                // When each email left for somebody who entered at that moment: at once, after 2 days, after 7.
+                $due = [$entered, $entered->copy()->addDays(2), $entered->copy()->addDays(7)];
+                $received = count(array_filter($due, fn ($moment): bool => $moment->isPast()));
+
+                foreach (array_slice($due, 0, $received) as $index => $moment) {
+                    $this->engage(MessageSend::create(['message_id' => $emails[$index]->id, 'subscriber_id' => $subscriber->id, 'sent_at' => $moment]), $person['engagement'] + 0.2 - $index * 0.08);
+                }
+
+                if ($received === 3) {
+                    $subscriber->tags()->syncWithoutDetaching([$tag->id]);
+                }
+
+                AutomationRun::query()->create([
+                    'automation_id' => $automation->id,
+                    'subscriber_id' => $subscriber->id,
+                    'step' => [0, 2, 4, 6][$received],
+                    'status' => $received === 3 ? AutomationRun::DONE : AutomationRun::RUNNING,
+                    'next_run_at' => $received === 3 ? null : $due[$received],
+                ]);
+            });
+
+        $this->line('  Welcome series ready, with people at every step');
     }
 
     /**

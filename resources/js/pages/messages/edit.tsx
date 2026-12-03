@@ -29,6 +29,7 @@ interface MessageForm {
     subject: string;
     html_content: string;
     status: string;
+    automated?: boolean;
     scheduled_at: string | null;
     tag_ids: string[];
     excluded_tag_ids: string[];
@@ -501,8 +502,13 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                             </SelectContent>
                                         </Select>
                                     </Field>
-                                    <Field label={t('Status')} htmlFor="status" error={form.errors.status}>
-                                        <Select value={form.data.status} onValueChange={(value) => form.setData('status', value)}>
+                                    <Field
+                                        label={t('Status')}
+                                        htmlFor="status"
+                                        error={form.errors.status}
+                                        hint={message.automated ? t('An automation sends this message, one person at a time: it stays a draft, and audience and schedule do not apply.') : undefined}
+                                    >
+                                        <Select value={form.data.status} disabled={message.automated} onValueChange={(value) => form.setData('status', value)}>
                                             <SelectTrigger id="status" className="w-full">
                                                 <SelectValue />
                                             </SelectTrigger>

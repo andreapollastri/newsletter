@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Confirm } from '@/components/confirm';
 import { EmptyRow } from '@/components/data-table';
 import { DateTime } from '@/components/date-time';
-import { MessageStatus } from '@/components/status-badge';
+import { MessageStatus, ToneBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,6 +18,7 @@ export interface MessageRow {
     subject: string;
     campaign: { id: string; name: string } | null;
     status: string;
+    automated?: boolean;
     audience: string[];
     excluded: string[];
     emails_sent: number;
@@ -83,7 +84,7 @@ export function MessagesTable({ messages, showCampaign = true, empty }: { messag
                                     <Audience audience={message.audience} excluded={message.excluded} />
                                 </TableCell>
                                 <TableCell>
-                                    <MessageStatus status={message.status} />
+                                    {message.automated ? <ToneBadge tone="info">{t('Automation')}</ToneBadge> : <MessageStatus status={message.status} />}
                                     {message.estimated && <p className="mt-1 text-xs text-muted-foreground">{message.estimated}</p>}
                                 </TableCell>
                                 <TableCell className="hidden text-right tabular-nums md:table-cell">{viewer.number(message.emails_sent)}</TableCell>
@@ -116,7 +117,7 @@ export function MessagesTable({ messages, showCampaign = true, empty }: { messag
                                             )}
                                             {message.can.view && (
                                                 <DropdownMenuItem asChild>
-                                                    <Link href={`/messages/${message.id}`}>{['sent', 'sending', 'paused'].includes(message.status) ? t('Report') : t('View')}</Link>
+                                                    <Link href={`/messages/${message.id}`}>{message.automated || ['sent', 'sending', 'paused'].includes(message.status) ? t('Report') : t('View')}</Link>
                                                 </DropdownMenuItem>
                                             )}
                                             {message.can.send && message.status === 'ready' && <DropdownMenuItem onClick={() => setSending(message)}>{t('Send Now')}</DropdownMenuItem>}

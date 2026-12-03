@@ -89,6 +89,10 @@ class CampaignController extends Controller
     {
         $this->authorize('delete', $campaign);
 
+        if ($campaign->messages()->where('is_automated', true)->exists()) {
+            return back()->with('error', __('An automation sends a message of this campaign: take it out of the automation first.'));
+        }
+
         $campaign->delete();
 
         return redirect()->route('campaigns.index')->with('success', __('Campaign deleted.'));

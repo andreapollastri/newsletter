@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -45,6 +46,7 @@ class Message extends Model
         'paused_at',
         'cancelled_at',
         'ab_test',
+        'is_automated',
     ];
 
     /**
@@ -59,6 +61,7 @@ class Message extends Model
             'paused_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'ab_test' => 'array',
+            'is_automated' => 'boolean',
         ];
     }
 
@@ -137,6 +140,20 @@ class Message extends Model
     {
         // MessageSend deletion is handled by database cascade
         // Jobs will gracefully skip if MessageSend no longer exists
+
+        // A message an automation sends, one person at a time, stays a draft: sent to a whole
+        // audience, or deleted, it would break the sequence people are going through.
+        static::saving(function (Message $message): void {
+            if ($message->is_automated && $message->status !== MessageStatus::Draft) {
+                throw ValidationException::withMessages(['status' => __('An automation sends this message, one person at a time: it cannot also be sent to a whole audience.')]);
+            }
+        });
+
+        static::deleting(function (Message $message): void {
+            if ($message->is_automated) {
+                throw ValidationException::withMessages(['message' => __('An automation sends this message: take it out of the automation before deleting it.')]);
+            }
+        });
 
         // The version that goes out is marked, so the history shows what people actually received.
         static::updated(function (Message $message): void {
