@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { applyFilters, EmptyRow, SearchInput, SortHeader, TablePagination, Toolbar } from '@/components/data-table';
 import { DateTime } from '@/components/date-time';
+import { CustomFieldInput, type CustomFieldDefinition, type CustomFieldValue } from '@/components/custom-field-input';
 import { Field } from '@/components/field';
 import { Page } from '@/components/page';
 import { SubscriberStatus, subscriberStatuses } from '@/components/status-badge';
@@ -27,6 +28,7 @@ export interface Subscriber {
     name: string | null;
     status: string;
     tags: Array<{ id: string; name: string }>;
+    fields: Record<string, CustomFieldValue>;
     confirmed_at: string | null;
     created_at: string | null;
 }
@@ -39,13 +41,16 @@ interface Filters {
     direction: string;
 }
 
-export function SubscriberDialog({ subscriber, tags, open, onOpenChange }: { subscriber: Subscriber | null; tags: TagOption[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function SubscriberDialog({ subscriber, tags, fields, open, onOpenChange }: { subscriber: Subscriber | null; tags: TagOption[]; fields: CustomFieldDefinition[]; open: boolean; onOpenChange: (open: boolean) => void }) {
     const form = useForm({
         email: subscriber?.email ?? '',
         name: subscriber?.name ?? '',
         status: subscriber?.status ?? 'pending',
         tags: subscriber?.tags.map((tag) => tag.id) ?? [],
+        // Every field is sent, so that emptying one clears it.
+        fields: Object.fromEntries(fields.map((field) => [field.key, subscriber?.fields[field.key] ?? null])) as Record<string, CustomFieldValue>,
     });
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -59,7 +64,7 @@ export function SubscriberDialog({ subscriber, tags, open, onOpenChange }: { sub
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
                 <form onSubmit={submit} className="grid gap-5">
                     <DialogHeader>
                         <DialogTitle>{subscriber ? t('Edit subscriber') : t('New subscriber')}</DialogTitle>
@@ -88,6 +93,16 @@ export function SubscriberDialog({ subscriber, tags, open, onOpenChange }: { sub
                     <Field label={t('Tags')} htmlFor="subscriber-tags" error={form.errors.tags}>
                         <TagsSelect id="subscriber-tags" options={tags} value={form.data.tags} onChange={(value) => form.setData('tags', value)} />
                     </Field>
+                    {fields.map((field) => (
+                        <Field key={field.key} label={field.label} htmlFor={`subscriber-field-${field.key}`} error={errors[`fields.${field.key}`]}>
+                            <CustomFieldInput
+                                field={field}
+                                id={`subscriber-field-${field.key}`}
+                                value={form.data.fields[field.key] ?? null}
+                                onChange={(value) => form.setData('fields', { ...form.data.fields, [field.key]: value })}
+                            />
+                        </Field>
+                    ))}
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             {t('Cancel')}
@@ -152,7 +167,7 @@ function ImportDialog({ tags, open, onOpenChange }: { tags: TagOption[]; open: b
     );
 }
 
-export default function SubscribersIndex({ subscribers, filters, tags, counts }: { subscribers: Paginated<Subscriber>; filters: Filters; tags: TagOption[]; counts: Record<string, number> }) {
+export default function SubscribersIndex({ subscribers, filters, tags, fields, counts }: { subscribers: Paginated<Subscriber>; filters: Filters; tags: TagOption[]; fields: CustomFieldDefinition[]; counts: Record<string, number> }) {
     const viewer = useViewer();
     const [editing, setEditing] = useState<Subscriber | null | undefined>(undefined);
     const [deleting, setDeleting] = useState<Subscriber | null>(null);
@@ -351,7 +366,7 @@ export default function SubscribersIndex({ subscribers, filters, tags, counts }:
             </Card>
             <TablePagination page={subscribers} />
 
-            {editing !== undefined && <SubscriberDialog key={editing?.id ?? 'new'} subscriber={editing} tags={tags} open onOpenChange={(open) => !open && setEditing(undefined)} />}
+            {editing !== undefined && <SubscriberDialog key={editing?.id ?? 'new'} subscriber={editing} tags={tags} fields={fields} open onOpenChange={(open) => !open && setEditing(undefined)} />}
             {importing && <ImportDialog tags={tags} open onOpenChange={setImporting} />}
             <Confirm
                 open={deleting !== null}

@@ -62,7 +62,7 @@ class SendNewsletterEmail implements ShouldQueue
             $htmlContent = NewsletterHtml::absolutizeImageSources(NewsletterHtml::compose($message));
 
             // Replace placeholders
-            $subject = $this->replacePlaceholders($message->subject, $subscriber, $messageSend);
+            $subject = $this->replacePlaceholders($message->subject, $subscriber, $messageSend, html: false);
             $htmlContent = $this->replacePlaceholders($htmlContent, $subscriber, $messageSend);
 
             // Add tracking pixel
@@ -106,7 +106,7 @@ class SendNewsletterEmail implements ShouldQueue
         }
     }
 
-    protected function replacePlaceholders(string $content, $subscriber, $messageSend = null): string
+    protected function replacePlaceholders(string $content, $subscriber, $messageSend = null, bool $html = true): string
     {
         $unsubscribeUrl = route('unsubscribe', $subscriber->id);
 
@@ -115,7 +115,10 @@ class SendNewsletterEmail implements ShouldQueue
             $unsubscribeUrl .= '?message_send='.$messageSend->id;
         }
 
-        return NewsletterHtml::fillPlaceholders($content, $subscriber->name ?? '', $subscriber->email, $unsubscribeUrl);
+        // Custom fields are read only for messages that use them.
+        $fields = str_contains($content, 'field.') ? $subscriber->fields() : [];
+
+        return NewsletterHtml::fillPlaceholders($content, $subscriber->name ?? '', $subscriber->email, $unsubscribeUrl, $fields, $html);
     }
 
     /**

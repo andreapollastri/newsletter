@@ -7,6 +7,7 @@ use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ContentVersion;
 use App\Models\Message;
+use App\Models\Segment;
 use App\Models\Tag;
 use App\Models\Template;
 use App\Support\NewsletterHtml;
@@ -22,6 +23,9 @@ use Illuminate\Support\Facades\DB;
  */
 class ContentVersionController extends Controller
 {
+    /** @var array<int, string> names of the segments, for showing versions */
+    private array $segments = [];
+
     public function index(Request $request, string $subject): JsonResponse
     {
         $model = $this->subject($request, $subject);
@@ -34,6 +38,7 @@ class ContentVersionController extends Controller
 
         $templates = Template::query()->pluck('name', 'id');
         $tags = Tag::query()->pluck('name', 'id');
+        $this->segments = Segment::query()->pluck('name', 'id')->all();
 
         return response()->json([
             'current' => $this->describe($model->versionSnapshot(), $templates->all(), $tags->all()),
@@ -181,6 +186,7 @@ class ContentVersionController extends Controller
             'name' => $snapshot['name'] ?? null,
             'subject' => $snapshot['subject'] ?? null,
             'template' => array_key_exists('template_id', $snapshot) ? ($templates[(string) $snapshot['template_id']] ?? __('deleted template')) : null,
+            'segment' => isset($snapshot['segment_id']) ? ($this->segments[$snapshot['segment_id']] ?? __('deleted segment')) : (array_key_exists('subject', $snapshot) ? '' : null),
             'tags' => array_key_exists('tag_ids', $snapshot) ? $names($snapshot['tag_ids']) : null,
             'excluded_tags' => array_key_exists('excluded_tag_ids', $snapshot) ? $names($snapshot['excluded_tag_ids']) : null,
             'html_content' => (string) ($snapshot['html_content'] ?? ''),

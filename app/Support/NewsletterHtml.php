@@ -62,13 +62,41 @@ class NewsletterHtml
         ) ?? $html;
     }
 
-    public static function fillPlaceholders(string $content, string $name, string $email, string $unsubscribeUrl): string
+    /**
+     * Replaces the merge tags: `{{name}}`, `{{email}}`, `{{unsubscribe_url}}` and `{{field.KEY}}` for a
+     * custom field. A tag can carry what to write when the value is empty: `{{name|there}}`.
+     *
+     * Tags are replaced as text, nothing in them is evaluated. In HTML the values of custom fields are
+     * escaped; name and email are written as they are, as in 2.x. A subject line is plain text.
+     *
+     * @param  array<string, mixed>  $fields  values of the subscriber's custom fields, by key
+     */
+    public static function fillPlaceholders(string $content, string $name, string $email, string $unsubscribeUrl, array $fields = [], bool $html = true): string
     {
-        return str_replace(
-            ['{{name}}', '{{email}}', '{{unsubscribe_url}}'],
-            [$name, $email, $unsubscribeUrl],
+        return preg_replace_callback(
+            '/\{\{\s*(name|email|unsubscribe_url|field\.[a-z][a-z0-9_]*)\s*(?:\|([^{}]*))?\}\}/',
+            function (array $match) use ($name, $email, $unsubscribeUrl, $fields, $html): string {
+                $value = match ($match[1]) {
+                    'name' => $name,
+                    'email' => $email,
+                    'unsubscribe_url' => $unsubscribeUrl,
+                    default => $html ? e(self::fieldText($fields[substr($match[1], 6)] ?? null)) : self::fieldText($fields[substr($match[1], 6)] ?? null),
+                };
+
+                return $value !== '' ? $value : trim($match[2] ?? '');
+            },
             $content,
-        );
+        ) ?? $content;
+    }
+
+    private static function fieldText(mixed $value): string
+    {
+        return match (true) {
+            is_bool($value) => $value ? __('Yes') : __('No'),
+            is_array($value) => implode(', ', array_filter($value, is_string(...))),
+            is_scalar($value) => (string) $value,
+            default => '',
+        };
     }
 
     /**

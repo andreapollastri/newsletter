@@ -20,6 +20,7 @@ interface Content {
     name?: string;
     subject?: string;
     template?: string;
+    segment?: string;
     tags?: string[];
     excluded_tags?: string[];
     html_content: string;
@@ -45,6 +46,7 @@ const fields: Array<{ key: Exclude<keyof Content, 'html_content'>; label: string
     { key: 'name', label: msg('Name') },
     { key: 'subject', label: msg('Subject') },
     { key: 'template', label: msg('Template') },
+    { key: 'segment', label: msg('Segment') },
     { key: 'tags', label: msg('Recipients') },
     { key: 'excluded_tags', label: msg('Excluded') },
 ];

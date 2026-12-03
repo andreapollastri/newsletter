@@ -7,11 +7,13 @@ use App\Http\Controllers\Web\ApiTokenController;
 use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\CampaignController;
 use App\Http\Controllers\Web\ContentVersionController;
+use App\Http\Controllers\Web\CustomFieldController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\RoleController;
+use App\Http\Controllers\Web\SegmentController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SsoController;
 use App\Http\Controllers\Web\SsoProviderController;
@@ -80,6 +82,9 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::get('/subscribers/{subscriber}/personal-data', [SubscriberController::class, 'personalData'])->name('subscribers.personal-data');
     Route::post('/subscribers/{subscriber}/erase', [SubscriberController::class, 'erase'])->name('subscribers.erase');
     Route::resource('suppression', SuppressionController::class)->only(['index', 'store', 'destroy']);
+    Route::resource('fields', CustomFieldController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::post('/segments/preview', [SegmentController::class, 'preview'])->name('segments.preview');
+    Route::resource('segments', SegmentController::class)->except(['show']);
     Route::resource('subscribers', SubscriberController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::resource('tags', TagController::class)->only(['index', 'store', 'update', 'destroy']);
 

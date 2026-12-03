@@ -202,8 +202,8 @@ class UpgradeFrom23Test extends UpgradeTestCase
 
             $this->assertSame($message['subject'], $version->snapshot['subject']);
             $this->assertSame($message['html_content'], $version->snapshot['html_content']);
-            $this->assertEquals($model->versionSnapshot(), $version->snapshot, 'saving the draft unchanged adds no version');
-            $this->assertNull($model->recordVersion());
+            $this->assertEquals(array_filter($model->versionSnapshot(), fn ($part) => $part !== null), array_filter($version->snapshot, fn ($part) => $part !== null));
+            $this->assertNull($model->recordVersion(), 'saving the draft unchanged adds no version');
         }
 
         // Messages that already went out are their own record.

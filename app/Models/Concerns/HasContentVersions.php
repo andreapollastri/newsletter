@@ -129,6 +129,11 @@ trait HasContentVersions
      */
     private static function sameSnapshot(array $left, array $right): bool
     {
+        // A part the content did not have when an older version was saved counts as empty.
+        $present = fn (mixed $value): bool => $value !== null;
+        $left = array_filter($left, $present);
+        $right = array_filter($right, $present);
+
         ksort($left);
         ksort($right);
 

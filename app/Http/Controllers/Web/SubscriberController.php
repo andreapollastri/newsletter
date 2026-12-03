@@ -6,6 +6,7 @@ use App\Audit\Audit;
 use App\Enums\SubscriberStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Consent;
+use App\Models\CustomField;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\Tag;
@@ -18,8 +19,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubscriberController extends Controller
@@ -35,9 +38,10 @@ class SubscriberController extends Controller
         return Inertia::render('subscribers/index', [
             'filters' => $filters,
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
+            'fields' => $this->fieldDefinitions(),
             'counts' => Subscriber::query()->toBase()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
             'subscribers' => $this->query($filters)
-                ->with('tags:id,name')
+                ->with('tags:id,name', 'fieldValues.field')
                 ->paginate(25)
                 ->withQueryString()
                 ->through(fn (Subscriber $subscriber): array => $this->row($subscriber)),
@@ -48,7 +52,7 @@ class SubscriberController extends Controller
     {
         $this->authorize('view', $subscriber);
 
-        $subscriber->load('tags:id,name', 'unsubscribedFromMessage:id,subject');
+        $subscriber->load('tags:id,name', 'unsubscribedFromMessage:id,subject', 'fieldValues.field');
 
         return Inertia::render('subscribers/show', [
             'subscriber' => $this->row($subscriber) + [
@@ -56,6 +60,7 @@ class SubscriberController extends Controller
                 'unsubscribed_from' => $subscriber->unsubscribedFromMessage?->subject,
             ],
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
+            'fields' => $this->fieldDefinitions(),
             'consents' => $subscriber->consents()->with('recorder:id,name')->latest('id')->get()->map(fn (Consent $consent): array => [
                 'id' => $consent->id,
                 'source' => $consent->source,
@@ -101,6 +106,7 @@ class SubscriberController extends Controller
         $this->applyStatus($subscriber, SubscriberStatus::from($data['status']));
         $subscriber->save();
         $subscriber->tags()->sync($data['tags'] ?? []);
+        $subscriber->setFields($data['fields'] ?? []);
 
         return back()->with('success', __('Subscriber created.'));
     }
@@ -115,6 +121,7 @@ class SubscriberController extends Controller
         $this->applyStatus($subscriber, SubscriberStatus::from($data['status']));
         $subscriber->save();
         $subscriber->tags()->sync($data['tags'] ?? []);
+        $subscriber->setFields($data['fields'] ?? []);
 
         return back()->with('success', __('Subscriber saved.'));
     }
@@ -171,9 +178,12 @@ class SubscriberController extends Controller
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['email', 'name', 'status', 'tags', 'confirmed_at', 'unsubscribed_at', 'created_at']);
+            $keys = CustomField::query()->orderBy('position')->orderBy('id')->pluck('key')->all();
+            fputcsv($out, ['email', 'name', 'status', 'tags', 'confirmed_at', 'unsubscribed_at', 'created_at', ...$keys]);
 
-            $query->lazy(500)->each(function (Subscriber $subscriber) use ($out): void {
+            $query->with('fieldValues.field')->lazy(500)->each(function (Subscriber $subscriber) use ($out, $keys): void {
+                $fields = $subscriber->fields();
+
                 fputcsv($out, array_map(self::safeCell(...), [
                     $subscriber->email,
                     (string) $subscriber->name,
@@ -182,6 +192,13 @@ class SubscriberController extends Controller
                     (string) $subscriber->confirmed_at?->toIso8601String(),
                     (string) $subscriber->unsubscribed_at?->toIso8601String(),
                     (string) $subscriber->created_at?->toIso8601String(),
+                    // Several choices are joined by "|", the way an import reads them back.
+                    ...array_map(fn (string $key): string => match (true) {
+                        ! array_key_exists($key, $fields) => '',
+                        is_bool($fields[$key]) => $fields[$key] ? '1' : '0',
+                        is_array($fields[$key]) => implode('|', $fields[$key]),
+                        default => (string) $fields[$key],
+                    }, $keys),
                 ]));
             });
 
@@ -221,7 +238,12 @@ class SubscriberController extends Controller
         $nameColumn = collect(['name', 'nome', 'full_name', 'fullname'])->map(fn (string $key) => array_search($key, $header, true))->first(fn ($index) => $index !== false);
         $tagsColumn = collect(['tags', 'tag', 'etichette'])->map(fn (string $key) => array_search($key, $header, true))->first(fn ($index) => $index !== false);
 
-        $created = $updated = $skipped = $suppressed = 0;
+        $fieldColumns = CustomField::query()->get()
+            ->mapWithKeys(fn (CustomField $field): array => [$field->key => array_search($field->key, $header, true)])
+            ->filter(fn (mixed $index): bool => $index !== false)
+            ->all();
+
+        $created = $updated = $skipped = $suppressed = $invalidValues = 0;
         $tagCache = [];
         $privacy = app(SubscriberPrivacy::class);
 
@@ -273,6 +295,20 @@ class SubscriberController extends Controller
             if ($tagIds !== []) {
                 $subscriber->tags()->syncWithoutDetaching($tagIds);
             }
+
+            // A value that does not fit its field is left out; the rest of the row is imported.
+            foreach ($fieldColumns as $key => $index) {
+                $raw = trim((string) ($row[$index] ?? ''));
+                if ($raw === '') {
+                    continue;
+                }
+
+                try {
+                    $subscriber->setFields([$key => $raw]);
+                } catch (InvalidArgumentException) {
+                    $invalidValues++;
+                }
+            }
         }
 
         fclose($handle);
@@ -280,7 +316,7 @@ class SubscriberController extends Controller
         Audit::action('subscribers.imported', null, [
             'file' => $request->file('file')->getClientOriginalName(),
             'sha256' => hash_file('sha256', $request->file('file')->getRealPath()),
-            'created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'suppressed' => $suppressed,
+            'created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'suppressed' => $suppressed, 'invalid_values' => $invalidValues,
         ]);
 
         return back()->with('success', __('Import finished: :created added, :updated already known, :skipped skipped.', compact('created', 'updated', 'skipped')));
@@ -360,9 +396,18 @@ class SubscriberController extends Controller
             'name' => $subscriber->name,
             'status' => $subscriber->status->value,
             'tags' => $subscriber->tags->map(fn (Tag $tag): array => ['id' => $tag->id, 'name' => $tag->name])->all(),
+            'fields' => (object) $subscriber->fields(),
             'confirmed_at' => $subscriber->confirmed_at?->toIso8601String(),
             'created_at' => $subscriber->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * @return list<array{id: int, key: string, label: string, type: string, options: list<string>}>
+     */
+    private function fieldDefinitions(): array
+    {
+        return CustomField::query()->orderBy('position')->orderBy('id')->get()->map(CustomFieldController::row(...))->all();
     }
 
     /**
@@ -376,13 +421,25 @@ class SubscriberController extends Controller
             }
         };
 
-        return $request->validate([
+        $data = $request->validate([
             'email' => ['required', 'email', 'max:255', Rule::unique('subscribers', 'email')->ignore($subscriber), $notSuppressed],
             'name' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::enum(SubscriberStatus::class)],
             'tags' => ['array'],
             'tags.*' => ['uuid', 'exists:tags,id'],
+            'fields' => ['nullable', 'array'],
         ]);
+
+        // Each custom field is checked against its own type before anything is saved.
+        foreach (CustomField::query()->whereIn('key', array_keys($data['fields'] ?? []))->get() as $field) {
+            try {
+                $field->parse($data['fields'][$field->key]);
+            } catch (InvalidArgumentException) {
+                throw ValidationException::withMessages(["fields.{$field->key}" => __('This value does not fit the field.')]);
+            }
+        }
+
+        return $data;
     }
 
     private function applyStatus(Subscriber $subscriber, SubscriberStatus $status): void

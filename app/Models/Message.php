@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\MessageStatus;
 use App\Enums\SubscriberStatus;
 use App\Models\Concerns\HasContentVersions;
+use App\Support\SegmentRules;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -37,6 +38,7 @@ class Message extends Model
         'status',
         'scheduled_at',
         'sent_at',
+        'segment_id',
     ];
 
     /**
@@ -65,6 +67,14 @@ class Message extends Model
     public function template(): BelongsTo
     {
         return $this->belongsTo(Template::class);
+    }
+
+    /**
+     * @return BelongsTo<Segment, $this>
+     */
+    public function segment(): BelongsTo
+    {
+        return $this->belongsTo(Segment::class);
     }
 
     /**
@@ -114,6 +124,7 @@ class Message extends Model
         return [
             'excluded_tag_ids' => $this->excludedTags()->pluck('tags.id')->sort()->values()->all(),
             'html_content' => (string) $this->html_content,
+            'segment_id' => $this->segment_id,
             'subject' => (string) $this->subject,
             'tag_ids' => $this->tags()->pluck('tags.id')->sort()->values()->all(),
             'template_id' => $this->template_id,
@@ -134,6 +145,10 @@ class Message extends Model
 
         if (is_string($snapshot['template_id'] ?? null) && Template::query()->whereKey($snapshot['template_id'])->exists()) {
             $attributes['template_id'] = $snapshot['template_id'];
+        }
+
+        if (array_key_exists('segment_id', $snapshot)) {
+            $attributes['segment_id'] = $snapshot['segment_id'] !== null && Segment::query()->whereKey($snapshot['segment_id'])->exists() ? $snapshot['segment_id'] : null;
         }
 
         $this->forceFill($attributes)->save();
@@ -196,6 +211,7 @@ class Message extends Model
         return static::audienceQuery(
             $this->tags->modelKeys(),
             $this->excludedTags->modelKeys(),
+            $this->segment,
         );
     }
 
@@ -208,9 +224,14 @@ class Message extends Model
      * @param  array<int, string>  $excludedTagIds
      * @return Builder<Subscriber>
      */
-    public static function audienceQuery(array $includedTagIds, array $excludedTagIds = []): Builder
+    public static function audienceQuery(array $includedTagIds, array $excludedTagIds = [], ?Segment $segment = null): Builder
     {
         $query = Subscriber::query()->where('status', SubscriberStatus::Confirmed);
+
+        // A segment narrows the audience; tags then include and exclude within it.
+        if ($segment !== null) {
+            SegmentRules::apply($query, $segment->rules);
+        }
 
         if ($includedTagIds !== []) {
             $query->whereHas('tags', fn (Builder $q) => $q->whereIn('tags.id', $includedTagIds));
@@ -230,20 +251,17 @@ class Message extends Model
      */
     public function audienceLabels(): array
     {
-        $this->loadMissing(['tags', 'excludedTags']);
+        $this->loadMissing(['tags', 'excludedTags', 'segment']);
 
+        $segment = collect($this->segment === null ? [] : [__('Segment: :name', ['name' => $this->segment->name])]);
         $included = $this->tags->pluck('name');
         $excluded = $this->excludedTagLabels();
 
-        if ($included->isEmpty() && $excluded->isEmpty()) {
+        if ($segment->isEmpty() && $included->isEmpty() && $excluded->isEmpty()) {
             return [__('All subscribers')];
         }
 
-        if ($included->isEmpty()) {
-            return $excluded->all();
-        }
-
-        return $included->concat($excluded)->values()->all();
+        return $segment->concat($included)->concat($excluded)->values()->all();
     }
 
     /**

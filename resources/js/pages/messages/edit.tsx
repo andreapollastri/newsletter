@@ -30,6 +30,7 @@ interface MessageForm {
     scheduled_at: string | null;
     tag_ids: string[];
     excluded_tag_ids: string[];
+    segment_id: number | null;
 }
 
 interface Props {
@@ -37,6 +38,7 @@ interface Props {
     campaigns: Option[];
     templates: Option[];
     tags: TagOption[];
+    segments: Array<{ id: number; name: string }>;
     canSchedule: boolean;
     can: { update: boolean; delete: boolean; send: boolean };
 }
@@ -75,7 +77,7 @@ function TestDialog({ messageId, open, onOpenChange }: { messageId: string; open
     );
 }
 
-export default function MessageEdit({ message, campaigns, templates, tags, canSchedule, can }: Props) {
+export default function MessageEdit({ message, campaigns, templates, tags, segments, canSchedule, can }: Props) {
     const viewer = useViewer();
     const form = useForm({
         campaign_id: message.campaign_id ?? '',
@@ -86,6 +88,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, canSc
         scheduled_at: message.scheduled_at,
         tag_ids: message.tag_ids,
         excluded_tag_ids: message.excluded_tag_ids,
+        segment_id: message.segment_id,
     });
     const [zone, setZone] = useState(viewer.zone);
     const [recipients, setRecipients] = useState<number | null>(null);
@@ -101,14 +104,14 @@ export default function MessageEdit({ message, campaigns, templates, tags, canSc
             return;
         }
         let cancelled = false;
-        request<{ count: number }>('/messages/audience', { method: 'POST', body: { tag_ids: form.data.tag_ids, excluded_tag_ids: form.data.excluded_tag_ids } })
+        request<{ count: number }>('/messages/audience', { method: 'POST', body: { tag_ids: form.data.tag_ids, excluded_tag_ids: form.data.excluded_tag_ids, segment_id: form.data.segment_id } })
             .then((data) => !cancelled && setRecipients(data.count))
             .catch(() => !cancelled && setRecipients(null));
 
         return () => {
             cancelled = true;
         };
-    }, [form.data.tag_ids, form.data.excluded_tag_ids, canSchedule]);
+    }, [form.data.tag_ids, form.data.excluded_tag_ids, form.data.segment_id, canSchedule]);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -229,6 +232,23 @@ export default function MessageEdit({ message, campaigns, templates, tags, canSc
                                 <Field label={t('Tags')} htmlFor="tags" error={form.errors.tag_ids}>
                                     <TagsSelect id="tags" options={tags} value={form.data.tag_ids} onChange={(value) => form.setData('tag_ids', value)} placeholder={t('All subscribers')} />
                                 </Field>
+                                {segments.length > 0 && (
+                                    <Field label={t('Segment')} htmlFor="segment" error={form.errors.segment_id} hint={t('Only subscribers who match the segment when the message goes out. Tags then include and exclude within it.')}>
+                                        <Select value={form.data.segment_id === null ? 'none' : String(form.data.segment_id)} onValueChange={(value) => form.setData('segment_id', value === 'none' ? null : Number(value))}>
+                                            <SelectTrigger id="segment" className="w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">{t('No segment')}</SelectItem>
+                                                {segments.map((segment) => (
+                                                    <SelectItem key={segment.id} value={String(segment.id)}>
+                                                        {segment.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                )}
                                 <Field label={t('Exclude tags')} htmlFor="excluded" error={form.errors.excluded_tag_ids} hint={t('Subscribers with these tags will not receive the message.')}>
                                     <TagsSelect id="excluded" options={tags} value={form.data.excluded_tag_ids} onChange={(value) => form.setData('excluded_tag_ids', value)} placeholder={t('Nobody')} />
                                 </Field>

@@ -79,6 +79,60 @@ class Subscriber extends Model
         return $this->hasMany(Consent::class);
     }
 
+    /**
+     * @return HasMany<SubscriberFieldValue, $this>
+     */
+    public function fieldValues(): HasMany
+    {
+        return $this->hasMany(SubscriberFieldValue::class);
+    }
+
+    /**
+     * The values of the custom fields, by key, in their own type.
+     *
+     * @return array<string, mixed>
+     */
+    public function fields(): array
+    {
+        $this->loadMissing('fieldValues.field');
+
+        return $this->fieldValues
+            ->filter(fn (SubscriberFieldValue $value): bool => $value->field !== null && $value->value !== null)
+            ->sortBy(fn (SubscriberFieldValue $value): array => [$value->field->position, $value->field->id])
+            ->mapWithKeys(fn (SubscriberFieldValue $value): array => [$value->field->key => $value->typed()])
+            ->all();
+    }
+
+    /**
+     * Sets the custom fields given by key; the others are left as they are. An empty value clears
+     * the field.
+     *
+     * @param  array<string, mixed>  $values  as typed, read from a file or received by the API
+     *
+     * @throws \InvalidArgumentException when a value does not fit its field
+     */
+    public function setFields(array $values): void
+    {
+        $definitions = CustomField::query()->whereIn('key', array_keys($values))->get()->keyBy('key');
+
+        foreach ($values as $key => $raw) {
+            $field = $definitions[$key] ?? null;
+            if ($field === null) {
+                continue;
+            }
+
+            $parsed = $field->parse($raw);
+
+            if ($parsed === null) {
+                $this->fieldValues()->where('custom_field_id', $field->id)->delete();
+            } else {
+                $this->fieldValues()->updateOrCreate(['custom_field_id' => $field->id], SubscriberFieldValue::columnsFor($field, $parsed));
+            }
+        }
+
+        $this->unsetRelation('fieldValues');
+    }
+
     protected static function booted(): void
     {
         // Whoever changes the status — the public pages, a person, an import, the API — the record of

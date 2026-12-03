@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Message;
 use App\Models\MessageSend;
+use App\Models\Segment;
 use App\Models\Tag;
 use App\Models\Template;
 use App\Models\User;
@@ -73,6 +74,7 @@ class MessageController extends Controller
                 'scheduled_at' => null,
                 'tag_ids' => [],
                 'excluded_tag_ids' => [],
+                'segment_id' => null,
             ],
             'can' => ['update' => true, 'delete' => false, 'send' => false],
         ]);
@@ -174,6 +176,7 @@ class MessageController extends Controller
                 'scheduled_at' => $message->scheduled_at?->toIso8601String(),
                 'tag_ids' => $message->tags->modelKeys(),
                 'excluded_tag_ids' => $message->excludedTags->modelKeys(),
+                'segment_id' => $message->segment_id,
             ],
             'can' => [
                 'update' => true,
@@ -298,10 +301,11 @@ class MessageController extends Controller
         $data = $request->validate([
             'tag_ids' => ['array'], 'tag_ids.*' => ['uuid'],
             'excluded_tag_ids' => ['array'], 'excluded_tag_ids.*' => ['uuid'],
+            'segment_id' => ['nullable', 'integer'],
         ]);
 
         return response()->json([
-            'count' => Message::audienceQuery($data['tag_ids'] ?? [], $data['excluded_tag_ids'] ?? [])->count(),
+            'count' => Message::audienceQuery($data['tag_ids'] ?? [], $data['excluded_tag_ids'] ?? [], Segment::query()->find($data['segment_id'] ?? null))->count(),
         ]);
     }
 
@@ -353,6 +357,7 @@ class MessageController extends Controller
             'campaigns' => Campaign::query()->orderBy('name')->get(['id', 'name']),
             'templates' => Template::query()->orderBy('name')->get(['id', 'name']),
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
+            'segments' => Segment::query()->orderBy('name')->get(['id', 'name']),
             'canSchedule' => $user->can('messages.send'),
         ];
     }
@@ -375,6 +380,7 @@ class MessageController extends Controller
             'tag_ids.*' => ['uuid', 'exists:tags,id'],
             'excluded_tag_ids' => ['array'],
             'excluded_tag_ids.*' => ['uuid', 'exists:tags,id'],
+            'segment_id' => ['nullable', 'integer', 'exists:segments,id'],
         ]);
 
         $included = array_values($data['tag_ids'] ?? []);
@@ -400,6 +406,7 @@ class MessageController extends Controller
                 'template_id' => $data['template_id'],
                 'subject' => $data['subject'],
                 'html_content' => $data['html_content'],
+                'segment_id' => $data['segment_id'] ?? null,
                 // 2.x: without the right to send, a message stays a draft with no schedule.
                 'status' => $canSchedule ? ($data['status'] ?? MessageStatus::Draft->value) : MessageStatus::Draft->value,
                 'scheduled_at' => $scheduledAt,

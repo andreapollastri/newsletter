@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Download, Eraser, Pencil, ShieldCheck, ShieldQuestion, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
+import { customFieldText, type CustomFieldDefinition } from '@/components/custom-field-input';
 import { EmptyRow } from '@/components/data-table';
 import { Field } from '@/components/field';
 import { DateTime } from '@/components/date-time';
@@ -143,12 +144,13 @@ function EraseDialog({ subscriber, open, onOpenChange }: { subscriber: Subscribe
 interface Props {
     subscriber: Subscriber & { unsubscribed_at: string | null; unsubscribed_from: string | null };
     tags: TagOption[];
+    fields: CustomFieldDefinition[];
     sends: Send[];
     consents: Consent[];
     can: { export: boolean; erase: boolean };
 }
 
-export default function SubscriberShow({ subscriber, tags, sends, consents, can }: Props) {
+export default function SubscriberShow({ subscriber, tags, fields, sends, consents, can }: Props) {
     const viewer = useViewer();
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -188,6 +190,12 @@ export default function SubscriberShow({ subscriber, tags, sends, consents, can 
                     </CardHeader>
                     <CardContent>
                         <dl className="grid gap-3 text-sm">
+                            {fields.map((field) => (
+                                <div key={field.key} className="order-last flex items-start justify-between gap-4">
+                                    <dt className="text-muted-foreground">{field.label}</dt>
+                                    <dd className="text-right break-words">{customFieldText(subscriber.fields[field.key])}</dd>
+                                </div>
+                            ))}
                             <div className="flex items-center justify-between gap-4">
                                 <dt className="text-muted-foreground">{t('Status')}</dt>
                                 <dd>
@@ -307,7 +315,7 @@ export default function SubscriberShow({ subscriber, tags, sends, consents, can 
 
             {erasing && <EraseDialog subscriber={subscriber} open onOpenChange={setErasing} />}
 
-            {editing && <SubscriberDialog subscriber={subscriber} tags={tags} open onOpenChange={setEditing} />}
+            {editing && <SubscriberDialog subscriber={subscriber} tags={tags} fields={fields} open onOpenChange={setEditing} />}
             <Confirm
                 open={deleting}
                 onOpenChange={setDeleting}
