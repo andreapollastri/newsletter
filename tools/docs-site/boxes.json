@@ -312,5 +312,27 @@
   "api-tokens": {},
   "sso": {},
   "swagger": {},
-  "segments": {}
+  "segments": {},
+  "automation-event": {
+    "trigger": [
+      0.242,
+      0.421,
+      0.461,
+      0.018
+    ],
+    "webhook": [
+      0.242,
+      0.959,
+      0.078,
+      0.018
+    ],
+    "calls": [
+      0.749,
+      0.486,
+      0.217,
+      0.018
+    ]
+  },
+  "search": {},
+  "unsubscribe": {}
 }

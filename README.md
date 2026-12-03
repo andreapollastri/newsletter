@@ -224,7 +224,7 @@ For production, run `php artisan l5-swagger:generate` during deploy.
 php artisan newsletter:seed-data
 ```
 
-This creates a realistic, reproducible dataset: 400 subscribers (`--subscribers=` to change it) with mixed statuses and tags, three templates and campaigns, six sent messages with opens, clicks, bounces and unsubscribes, plus a scheduled message, drafts and a testing-tag message. All addresses use reserved `example.*` domains. Re-running it is safe, and it refuses to run in `production` unless you pass `--force`.
+This creates a realistic, reproducible dataset: 400 subscribers (`--subscribers=` to change it) with mixed statuses and tags, three templates and campaigns, six sent messages with opens, clicks, bounces and unsubscribes, plus a scheduled message, drafts and a testing-tag message; three public categories (News, Offers, Events) and two automations — a welcome series, and one that a `purchase` event starts and that calls a webhook. All addresses use reserved `example.*` domains. Re-running it is safe, and it refuses to run in `production` unless you pass `--force`.
 
 1. **Start the queue worker:**
 
@@ -464,6 +464,8 @@ curl -X POST https://newsletter.example.com/api/v1/events \
 
 **With the incoming webhook of the automation** — for systems that can only "call a URL" (a shop, a form builder, Zapier, n8n, Make). Each automation that starts with an event has its own address, `/hooks/automations/<secret>`: a `POST` there, as JSON or as a form, records its event. The email is read from the field `email`, or from wherever you say (`customer.email`, `data.object.customer_email`). The address is the secret; if it leaks, make a new one from the builder and the old one stops working at once.
 
+![An automation that a purchase event starts: the two ways to send the event, and the log of its webhook calls](docs/img/shots/automation-event-1080.webp)
+
 What to know:
 
 - Events are about **people already on the list**: they never add a subscriber (joining goes through consent). The API answers `422` for an unknown address; the webhook answers `202` either way, so it cannot be used to find out who is subscribed.
@@ -594,6 +596,8 @@ Public tags appear in three places:
 
 A message sent to a public tag reaches who chose that category; a message sent with no tags reaches every confirmed subscriber, whatever they chose. Testing tags are never public.
 
+![The unsubscribe page: leave single categories, or everything](docs/img/shots/unsubscribe-1080.webp)
+
 ### Tracking modes
 
 **Settings → Privacy** chooses how much is recorded when people open and click:
@@ -641,6 +645,8 @@ Permissions are `area.action` (`messages.send`, `subscribers.erase`, `audit.expo
 ### Search
 
 The field at the top (`⌘K` on a Mac, `Ctrl K` elsewhere) lists pages and actions, and — from the second character — **records** that match what is typed: subscribers by email or name, messages by subject, campaigns, automations, templates, segments, tags and users by name. Both halves follow the permissions of who is searching: an Editor finds drafts and campaigns and nothing else, an Analyst finds sent messages and subscribers but is taken to the lists rather than to forms they could not use, and only Administrators find people of the team. The search runs on the server, five results per kind.
+
+![The search field with messages, a campaign and an automation that match](docs/img/shots/search-1080.webp)
 
 ### Managing people
 

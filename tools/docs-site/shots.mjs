@@ -86,7 +86,8 @@ async function find(list, text = '', under = '/') {
 const sent = await find('/messages?status=sent');
 const inBlocks = await find('/messages?search=Autumn', 'Autumn');
 const draft = await find('/messages?status=draft', 'digest');
-const automation = await find('/automations');
+const automation = (await find('/automations', 'Welcome')) ?? (await find('/automations'));
+const automationEvent = await find('/automations', 'purchase');
 const segment = await find('/segments');
 const subscriber = (sent && (await find(`${sent}?show=clicked`, '', '/subscribers/'))) ?? (await find('/subscribers?status=confirmed'));
 const dataImport = await find('/imports');
@@ -104,6 +105,7 @@ const screens = {
     composer: [draft && `${draft}/edit`, (p) => ({ checklist: text(p, 'Before sending'), recipients: text(p, 'Recipients'), editor: text(p, 'Message Content'), test: button(p, /Send Test/) }), {}],
     email: [inBlocks && `${inBlocks}/preview`, () => ({}), {}],
     automation: [automation && `${automation}/edit`, (p) => ({ trigger: text(p, 'It starts when'), email: text(p, 'Send an email'), wait: text(p, 'Wait'), tag: text(p, 'Change a tag'), inside: text(p, 'Inside now'), pause: button(p, /Pause/) }), { themes: true }],
+    'automation-event': [automationEvent && `${automationEvent}/edit`, (p) => ({ trigger: text(p, 'It starts when'), webhook: text(p, 'Call a webhook'), calls: text(p, 'Webhook calls') }), {}],
     automations: ['/automations', () => ({}), {}],
     segment: [segment && `${segment}/edit`, (p) => ({ rules: text(p, 'Rules'), save: button(p, 'Save') }), {}],
     segments: ['/segments', () => ({}), {}],
@@ -158,11 +160,33 @@ if (inBlocks && (!only.length || only.some((n) => n.startsWith('composer-blocks-
     await shot(page, 'composer-blocks-phone', { phone: page.getByRole('tab', { name: 'Phone' }) });
 }
 
+// The search field: pages and records together, each kind only for who may see it.
+if (!only.length || only.includes('search')) {
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.keyboard.press('Control+k');
+    await page.getByPlaceholder(/Search/).last().fill('welcome');
+    await page.waitForTimeout(1200);
+    await shot(page, 'search');
+    await page.keyboard.press('Escape');
+}
+
 // What people who are not signed in see, and a phone.
 if (!only.length || only.includes('subscribe')) {
     const visitor = await (await context()).newPage();
     await visitor.goto(`${base}/subscribe`);
     await shot(visitor, 'subscribe');
+}
+if (!only.length || only.includes('unsubscribe')) {
+    // Somebody who chose a category: the search field knows the tag, the list of who has it gives the person.
+    const category = await page.evaluate(() => fetch('/search?q=News', { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((found) => found.groups.find((g) => g.type === 'tags')?.items[0]?.href ?? null));
+    const reader = category && (await find(`${category}&status=confirmed`, '', '/subscribers/'));
+    if (reader) {
+        const visitor = await (await context()).newPage();
+        await visitor.goto(`${base}${reader.replace('/subscribers/', '/unsubscribe/')}`);
+        await shot(visitor, 'unsubscribe');
+    } else {
+        console.log('\nunsubscribe: skipped, nobody here chose a public category');
+    }
 }
 if (!only.length || only.includes('mobile-reports')) {
     const phone = await (await context('light', { width: 390, height: 844 }, 3)).newPage();

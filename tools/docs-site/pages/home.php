@@ -22,7 +22,7 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>A new interface, a block editor, automations, A/B tests, reports</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Events and webhooks for automations, categories people choose, records in search</span><?= icon('arrow') ?></a>
     <h1>Send newsletters.<span class="line2"><span class="mark draw">Keep the list.</span></span></h1>
     <p class="lede">Newsletter is a Laravel app for <strong>email newsletters</strong>: segments and custom fields, a <strong>block editor</strong>, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.</p>
     <div class="hero-cta">
@@ -125,10 +125,11 @@ return [
       <div class="feature-text reveal">
         <span class="eyebrow">03 — Automations</span>
         <h2>A welcome series that runs itself</h2>
-        <p>Emails, waits and tags, in the order you set. It starts when somebody confirms their subscription or receives a tag, and each person goes through it on their own clock — however they arrived: the form, an import, the API.</p>
+        <p>Emails, waits, tags and calls to a webhook, in the order you set. It starts when somebody confirms their subscription, receives a tag, or when another system says something happened — a purchase, a booking — and each person goes through it on their own clock.</p>
         <ul class="ticks">
           <li>Each email is an ordinary message, with its own report</li>
           <li>How many people are waiting at every step</li>
+          <li>Events come in by API or by a webhook address; calls going out are signed and retried</li>
           <li>Whoever unsubscribes leaves the sequence</li>
         </ul>
         <a class="more" href="/docs/automations/">How automations work <?= icon('arrow') ?></a>

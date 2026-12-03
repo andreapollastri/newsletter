@@ -14,9 +14,11 @@ use App\Models\MessageClick;
 use App\Models\MessageOpen;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
+use App\Models\SubscriberEvent;
 use App\Models\Tag;
 use App\Models\Template;
 use App\Models\User;
+use App\Models\WebhookDelivery;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +42,7 @@ class SeedNewsletterData extends Command
      *
      * @var string
      */
-    protected $description = 'Seed a realistic demo dataset: subscribers, tags, templates, campaigns and sent messages with opens, clicks, bounces and unsubscribes';
+    protected $description = 'Seed a realistic demo dataset: subscribers, tags and public categories, templates, campaigns, automations and sent messages with opens, clicks, bounces and unsubscribes';
 
     /**
      * @var list<string>
@@ -106,6 +108,8 @@ class SeedNewsletterData extends Command
 
             $this->seedMessages($campaigns, $templates, $tags, $subscribers);
             $this->seedAutomation($campaigns, $templates, $subscribers);
+            $this->seedCategories($subscribers);
+            $this->seedEventAutomation($campaigns, $templates, $tags, $subscribers);
         });
 
         $this->newLine();
@@ -456,6 +460,110 @@ class SeedNewsletterData extends Command
             });
 
         $this->line('  Welcome series ready, with people at every step');
+    }
+
+    /**
+     * Three categories people choose for themselves on the sign-up and unsubscribe pages: public
+     * tags, each with its name for the public. Who gets which is decided by position, not by the
+     * dice, so the rest of the dataset stays exactly as it was before this was added.
+     *
+     * @param  Collection<int, array{subscriber: Subscriber, fate: string, engagement: float}>  $people
+     */
+    private function seedCategories(Collection $people): void
+    {
+        if (Tag::query()->where('name', 'News')->exists()) {
+            return;
+        }
+
+        $categories = [
+            ['News', 2, ['en' => 'News', 'it' => 'Novità', 'fr' => 'Nouveautés', 'de' => 'Neuigkeiten', 'es' => 'Novedades', 'pt' => 'Novidades']],
+            ['Offers', 3, ['en' => 'Offers', 'it' => 'Offerte', 'fr' => 'Offres', 'de' => 'Angebote', 'es' => 'Ofertas', 'pt' => 'Ofertas']],
+            ['Events', 5, ['en' => 'Events', 'it' => 'Eventi', 'fr' => 'Événements', 'de' => 'Veranstaltungen', 'es' => 'Eventos', 'pt' => 'Eventos']],
+        ];
+
+        foreach ($categories as [$name, $every, $names]) {
+            $tag = Tag::query()->create(['name' => $name, 'is_public' => true, 'public_names' => $names]);
+
+            $people->values()
+                ->filter(fn (array $person, int $index): bool => $index % $every === 0 && $person['subscriber']->status === SubscriberStatus::Confirmed)
+                ->each(fn (array $person) => $person['subscriber']->tags()->syncWithoutDetaching([$tag->id]));
+        }
+
+        $this->line('  Public categories ready: News, Offers, Events');
+    }
+
+    /**
+     * An automation that another system starts: a shop says "purchase", the CRM is told at once
+     * with a webhook, and a thank-you email leaves two days later.
+     *
+     * @param  array<string, Campaign>  $campaigns
+     * @param  array<string, Template>  $templates
+     * @param  array<string, Tag>  $tags
+     * @param  Collection<int, array{subscriber: Subscriber, fate: string, engagement: float}>  $people
+     */
+    private function seedEventAutomation(array $campaigns, array $templates, array $tags, Collection $people): void
+    {
+        if (Automation::query()->where('name', 'After a purchase')->exists()) {
+            return;
+        }
+
+        $email = $this->message('Thank you for your order', $campaigns['Onboarding'], $templates['Plain onboarding'], [], [], [], ['status' => MessageStatus::Draft, 'is_automated' => true]);
+        $url = 'https://crm.example.com/hooks/newsletter';
+
+        $automation = Automation::query()->create([
+            'name' => 'After a purchase',
+            'status' => Automation::ACTIVE,
+            'trigger' => 'event',
+            'trigger_event' => 'purchase',
+            'activated_at' => now()->subDays(14),
+            'steps' => [
+                ['type' => 'webhook', 'url' => $url],
+                ['type' => 'wait', 'amount' => 2, 'unit' => 'days'],
+                ['type' => 'send', 'message_id' => $email->id],
+            ],
+        ]);
+
+        $people
+            ->filter(fn (array $person): bool => $person['subscriber']->status === SubscriberStatus::Confirmed && $person['subscriber']->tags->contains('id', $tags['Customers']->id))
+            ->take(14)
+            ->values()
+            ->each(function (array $person, int $index) use ($automation, $email, $url): void {
+                $subscriber = $person['subscriber'];
+                $boughtAt = now()->subHours(5 + $index * 19);
+
+                $event = SubscriberEvent::query()->create([
+                    'subscriber_id' => $subscriber->id,
+                    'name' => 'purchase',
+                    'payload' => ['order' => 'A-'.(1042 + $index), 'total' => 19.9 + $index * 8],
+                    'source' => $index % 3 === 0 ? SubscriberEvent::WEBHOOK : SubscriberEvent::API,
+                ]);
+                $event->forceFill(['created_at' => $boughtAt])->save();
+
+                // The CRM was down for one call and refused another: the builder shows both.
+                [$status, $code, $error, $attempts] = match ($index) {
+                    4 => [WebhookDelivery::FAILED, 503, 'The other side answered 503.', 4],
+                    9 => [WebhookDelivery::FAILED, 410, 'The other side answered 410.', 1],
+                    default => [WebhookDelivery::DELIVERED, 200, null, 1],
+                };
+                WebhookDelivery::query()->create(['automation_id' => $automation->id, 'subscriber_id' => $subscriber->id, 'step' => 0, 'url' => $url, 'status' => $status, 'response_code' => $code, 'error' => $error, 'attempts' => $attempts])
+                    ->forceFill(['created_at' => $boughtAt, 'updated_at' => $boughtAt])->save();
+
+                $thanked = $boughtAt->copy()->addDays(2)->isPast();
+                if ($thanked) {
+                    $this->engage(MessageSend::create(['message_id' => $email->id, 'subscriber_id' => $subscriber->id, 'sent_at' => $boughtAt->copy()->addDays(2)]), $person['engagement'] + 0.15);
+                }
+
+                AutomationRun::query()->create([
+                    'automation_id' => $automation->id,
+                    'subscriber_id' => $subscriber->id,
+                    'subscriber_event_id' => $event->id,
+                    'step' => $thanked ? 3 : 1,
+                    'status' => $thanked ? AutomationRun::DONE : AutomationRun::RUNNING,
+                    'next_run_at' => $thanked ? null : $boughtAt->copy()->addDays(2),
+                ]);
+            });
+
+        $this->line('  "After a purchase" ready: an event starts it, a webhook tells the CRM');
     }
 
     /**
