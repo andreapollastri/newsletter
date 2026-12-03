@@ -7,17 +7,17 @@
     "mcp": true,
     "nightwatch": false,
     "packages": [
-        "filament/filament",
         "spatie/laravel-backup"
     ],
     "sail": false,
     "skills": [
         "infer-conventions",
+        "fortify-development",
         "laravel-best-practices",
         "testing-best-practices",
         "mcp-development",
+        "inertia-react-development",
         "tailwindcss-development",
-        "filament-development",
         "laravel-backup"
     ]
 }
