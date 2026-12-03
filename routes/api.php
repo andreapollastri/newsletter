@@ -9,7 +9,8 @@ use App\Http\Controllers\Api\TemplateController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'abilities:api'])->group(function (): void {
+// Route names carry an `api.` prefix: the web interface owns the bare ones (subscribers.index, …).
+Route::middleware(['auth:sanctum', 'abilities:api'])->name('api.')->group(function (): void {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });

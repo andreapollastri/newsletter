@@ -7,8 +7,7 @@ use App\Jobs\SendNewsletterEmail;
 use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
-use App\Models\User;
-use Filament\Notifications\Notification;
+use App\Notifications\SystemNotification;
 
 class MessageDispatchService
 {
@@ -57,14 +56,12 @@ class MessageDispatchService
             });
 
         if ($queued > 0) {
-            $this->notifyUsers(
-                Notification::make()
-                    ->title(__('Sending started'))
-                    ->body(__('Message ":subject" is being sent to :count recipients.', [
-                        'subject' => $message->subject,
-                        'count' => $queued,
-                    ]))
-                    ->success(),
+            SystemNotification::toEveryone(
+                'Sending started',
+                'Message ":subject" is being sent to :count recipients.',
+                ['subject' => $message->subject, 'count' => $queued],
+                'success',
+                route('messages.show', $message, false),
             );
         }
 
@@ -78,18 +75,12 @@ class MessageDispatchService
     {
         $message->update(['status' => MessageStatus::Draft]);
 
-        $this->notifyUsers(
-            Notification::make()
-                ->title(__('No recipients'))
-                ->body(__('Scheduled message ":subject" matched no confirmed subscribers and was moved back to draft.', [
-                    'subject' => $message->subject,
-                ]))
-                ->warning(),
+        SystemNotification::toEveryone(
+            'No recipients',
+            'Scheduled message ":subject" matched no confirmed subscribers and was moved back to draft.',
+            ['subject' => $message->subject],
+            'warning',
+            route('messages.edit', $message, false),
         );
-    }
-
-    private function notifyUsers(Notification $notification): void
-    {
-        User::query()->each(fn (User $user) => $notification->sendToDatabase($user));
     }
 }

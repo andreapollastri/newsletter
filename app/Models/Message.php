@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Message extends Model
 {
@@ -22,6 +24,7 @@ class Message extends Model
     use HasFactory;
 
     use HasUuids;
+    use LogsActivity;
 
     protected $fillable = [
         'campaign_id',
@@ -358,5 +361,14 @@ class Message extends Model
         $days = (int) ceil($minutes / 1440);
 
         return trans_choice('{1} :count day|[2,*] :count days', $days, ['count' => $days]);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['subject', 'status', 'scheduled_at', 'campaign_id', 'template_id'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('messages');
     }
 }

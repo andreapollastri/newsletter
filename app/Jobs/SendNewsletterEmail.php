@@ -8,6 +8,7 @@ use App\Services\EmailRateLimiter;
 use App\Services\MessageCompletionService;
 use App\Support\NewsletterHtml;
 use App\Support\NewsletterUrlUtm;
+use App\Support\SendingQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -28,7 +29,7 @@ class SendNewsletterEmail implements ShouldQueue
     public function __construct(
         public string $messageSendId
     ) {
-        $this->onQueue('newsletters');
+        $this->onQueue(SendingQueue::name());
     }
 
     /**

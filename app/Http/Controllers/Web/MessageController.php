@@ -1,0 +1,406 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Audit\Audit;
+use App\Enums\MessageStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Campaign;
+use App\Models\Message;
+use App\Models\MessageSend;
+use App\Models\Tag;
+use App\Models\Template;
+use App\Models\User;
+use App\Services\MessageDispatchService;
+use App\Support\NewsletterHtml;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+
+class MessageController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $this->authorize('viewAny', Message::class);
+
+        $user = $request->user();
+        $search = trim((string) $request->query('search'));
+        $status = MessageStatus::tryFrom((string) $request->query('status'))?->value;
+        $campaign = $request->query('campaign') ?: null;
+
+        return Inertia::render('messages/index', [
+            'filters' => ['search' => $search, 'status' => $status, 'campaign' => $campaign],
+            'campaigns' => Campaign::query()->orderBy('name')->get(['id', 'name']),
+            'messages' => Message::query()
+                ->with(['campaign:id,name', 'tags:id,name', 'excludedTags:id,name'])
+                ->withCount(['sends as emails_sent_count' => fn (Builder $query) => $query->whereNotNull('sent_at')])
+                ->withSum(['sends as opens_sum' => fn (Builder $query) => $query->whereNotNull('sent_at')], 'opens_count')
+                // Sent messages that only went to testing tags are not part of the list (2.x).
+                ->excludeSentTestingOnly()
+                ->unless($user->can('messages.view-sent'), fn (Builder $query) => $query->whereNotIn('status', [MessageStatus::Sent, MessageStatus::Sending]))
+                ->when($search !== '', fn (Builder $query) => $query->where('subject', 'like', "%{$search}%"))
+                ->when($status, fn (Builder $query, string $value) => $query->where('status', $value))
+                ->when($campaign, fn (Builder $query, string $value) => $query->where('campaign_id', $value))
+                ->latest()
+                ->paginate(20)
+                ->withQueryString()
+                ->through(fn (Message $message): array => self::row($message, $user)),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $this->authorize('create', Message::class);
+
+        return Inertia::render('messages/edit', $this->formOptions($request->user()) + [
+            'message' => [
+                'id' => null,
+                'campaign_id' => $request->query('campaign') ?: null,
+                'template_id' => null,
+                'subject' => '',
+                'html_content' => '',
+                'status' => MessageStatus::Draft->value,
+                'scheduled_at' => null,
+                'tag_ids' => [],
+                'excluded_tag_ids' => [],
+            ],
+            'can' => ['update' => true, 'delete' => false, 'send' => false],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorize('create', Message::class);
+
+        $data = $this->validated($request);
+
+        $message = DB::transaction(function () use ($data): Message {
+            $message = Message::create($data['attributes']);
+            $message->tags()->sync($data['tag_ids']);
+            $message->excludedTags()->sync($data['excluded_tag_ids']);
+
+            return $message;
+        });
+
+        return redirect()->route('messages.edit', $message)->with('success', __('Message created.'));
+    }
+
+    public function show(Request $request, Message $message): Response
+    {
+        $this->authorize('view', $message);
+
+        $message->load(['campaign:id,name', 'template:id,name', 'tags:id,name', 'excludedTags:id,name']);
+        $sends = MessageSend::query()->where('message_id', $message->id);
+        $search = trim((string) $request->query('search'));
+
+        return Inertia::render('messages/show', [
+            'message' => self::row($message, $request->user()) + [
+                'template' => $message->template?->name,
+                'created_at' => $message->created_at?->toIso8601String(),
+            ],
+            'filters' => ['search' => $search],
+            'stats' => [
+                'recipients' => (clone $sends)->count(),
+                'sent' => (clone $sends)->whereNotNull('sent_at')->count(),
+                'failed' => (clone $sends)->whereNotNull('failed_at')->count(),
+                'pending' => (clone $sends)->whereNull('sent_at')->whereNull('failed_at')->count(),
+                'unique_opens' => (clone $sends)->where('opens_count', '>', 0)->count(),
+                'total_opens' => (int) (clone $sends)->sum('opens_count'),
+                'unique_clicks' => (clone $sends)->where('clicks_count', '>', 0)->count(),
+                'total_clicks' => (int) (clone $sends)->sum('clicks_count'),
+                'bounces' => $message->bounces()->count(),
+                'unsubscribes' => DB::table('subscribers')->where('unsubscribed_from_message_id', $message->id)->count(),
+            ],
+            'links' => DB::table('message_clicks')
+                ->join('message_sends', 'message_clicks.message_send_id', '=', 'message_sends.id')
+                ->where('message_sends.message_id', $message->id)
+                ->selectRaw('message_clicks.url as url, COUNT(*) as clicks')
+                ->groupBy('message_clicks.url')
+                ->orderByDesc('clicks')
+                ->limit(25)
+                ->get(),
+            'sends' => (clone $sends)
+                ->with('subscriber:id,email,name')
+                ->when($search !== '', fn (Builder $query) => $query->whereHas('subscriber', fn (Builder $inner) => $inner
+                    ->where('email', 'like', "%{$search}%")->orWhere('name', 'like', "%{$search}%")))
+                ->latest('sent_at')
+                ->paginate(25)
+                ->withQueryString()
+                ->through(fn (MessageSend $send): array => [
+                    'id' => $send->id,
+                    'subscriber_id' => $send->subscriber_id,
+                    'email' => $send->subscriber?->email,
+                    'name' => $send->subscriber?->name,
+                    'sent_at' => $send->sent_at?->toIso8601String(),
+                    'failed_at' => $send->failed_at?->toIso8601String(),
+                    'error' => $send->error_message,
+                    'opens' => $send->opens_count,
+                    'clicks' => $send->clicks_count,
+                ]),
+        ]);
+    }
+
+    public function edit(Request $request, Message $message): Response|RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->can('update', $message)) {
+            $this->authorize('view', $message);
+
+            return redirect()->route('messages.show', $message);
+        }
+
+        $message->load(['tags:id', 'excludedTags:id']);
+
+        return Inertia::render('messages/edit', $this->formOptions($user) + [
+            'message' => [
+                'id' => $message->id,
+                'campaign_id' => $message->campaign_id,
+                'template_id' => $message->template_id,
+                'subject' => $message->subject,
+                'html_content' => $message->html_content,
+                'status' => $message->status->value,
+                'scheduled_at' => $message->scheduled_at?->toIso8601String(),
+                'tag_ids' => $message->tags->modelKeys(),
+                'excluded_tag_ids' => $message->excludedTags->modelKeys(),
+            ],
+            'can' => [
+                'update' => true,
+                'delete' => $user->can('delete', $message),
+                'send' => $user->can('send', $message),
+            ],
+        ]);
+    }
+
+    public function update(Request $request, Message $message): RedirectResponse
+    {
+        $this->authorize('update', $message);
+
+        $data = $this->validated($request);
+
+        DB::transaction(function () use ($message, $data): void {
+            $message->update($data['attributes']);
+            $message->tags()->sync($data['tag_ids']);
+            $message->excludedTags()->sync($data['excluded_tag_ids']);
+        });
+
+        return back()->with('success', __('Message saved.'));
+    }
+
+    public function destroy(Message $message): RedirectResponse
+    {
+        $this->authorize('delete', $message);
+
+        $message->delete();
+
+        return redirect()->route('messages.index')->with('success', __('Message deleted.'));
+    }
+
+    /**
+     * The email as a recipient would see it. Served sandboxed: whatever the HTML contains, it cannot
+     * run scripts or act as the signed-in user.
+     */
+    public function preview(Request $request, Message $message): HttpResponse
+    {
+        $this->authorize('view', $message);
+
+        $user = $request->user();
+
+        return response(NewsletterHtml::preview($message, $user->name, $user->email))
+            ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Content-Security-Policy', "sandbox; default-src 'none'; img-src * data:; style-src 'unsafe-inline' *; font-src *")
+            ->header('X-Robots-Tag', 'noindex');
+    }
+
+    public function send(Message $message, MessageDispatchService $dispatcher): RedirectResponse
+    {
+        $this->authorize('send', $message);
+
+        if ($message->status !== MessageStatus::Ready) {
+            return back()->with('error', __('Set the message to "Ready" before sending it.'));
+        }
+
+        $queued = $dispatcher->dispatch($message);
+
+        if ($queued === 0) {
+            return back()->with('warning', __('No confirmed subscribers match this message audience.'));
+        }
+
+        Audit::action('messages.sent-now', $message, ['recipients' => $queued]);
+
+        return redirect()->route('messages.index')->with('success', __('Message ":subject" is being sent to :count recipients.', ['subject' => $message->subject, 'count' => $queued]));
+    }
+
+    public function test(Request $request, Message $message): RedirectResponse
+    {
+        $this->authorize('send', $message);
+
+        $data = $request->validate(['test_email' => ['required', 'email', 'max:255']]);
+
+        $subject = NewsletterHtml::fillPlaceholders($message->subject, 'NAME', 'EMAIL', '#');
+        $html = NewsletterHtml::fillPlaceholders(NewsletterHtml::absolutizeImageSources(NewsletterHtml::compose($message)), 'NAME', 'EMAIL', '#');
+
+        Mail::html($html, function ($mail) use ($subject, $data): void {
+            $mail->to($data['test_email'])->subject('[TEST] '.$subject);
+            $mail->getSymfonyMessage()->getHeaders()
+                ->addTextHeader('List-Unsubscribe', '<'.route('unsubscribe.test').'>')
+                ->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+        });
+
+        Audit::action('messages.test-sent', $message, ['to' => $data['test_email']]);
+
+        return back()->with('success', __('Email sent to :email', ['email' => $data['test_email']]));
+    }
+
+    public function duplicate(Message $message): RedirectResponse
+    {
+        $this->authorize('view', $message);
+        $this->authorize('create', Message::class);
+
+        $copy = DB::transaction(function () use ($message): Message {
+            $copy = $message->replicate(['scheduled_at', 'sent_at']);
+            $copy->status = MessageStatus::Draft;
+            $copy->subject = $message->subject.' ('.__('Copy').')';
+            $copy->save();
+
+            $message->loadMissing(['tags', 'excludedTags']);
+            $copy->tags()->attach($message->tags->modelKeys());
+            $copy->excludedTags()->attach($message->excludedTags->modelKeys());
+
+            return $copy;
+        });
+
+        return redirect()->route('messages.edit', $copy)->with('success', __('New draft created successfully'));
+    }
+
+    /**
+     * How many confirmed subscribers a tag selection reaches.
+     */
+    public function audience(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('messages.send'), 403);
+
+        $data = $request->validate([
+            'tag_ids' => ['array'], 'tag_ids.*' => ['uuid'],
+            'excluded_tag_ids' => ['array'], 'excluded_tag_ids.*' => ['uuid'],
+        ]);
+
+        return response()->json([
+            'count' => Message::audienceQuery($data['tag_ids'] ?? [], $data['excluded_tag_ids'] ?? [])->count(),
+        ]);
+    }
+
+    public function uploadImage(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('messages.create') || $request->user()->can('templates.manage'), 403);
+
+        $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120']]);
+
+        $path = $request->file('image')->store('newsletter-images', 'public');
+
+        return response()->json(['url' => Storage::disk('public')->url($path)]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function row(Message $message, User $user): array
+    {
+        $message->loadMissing(['campaign:id,name', 'tags:id,name', 'excludedTags:id,name']);
+
+        return [
+            'id' => $message->id,
+            'subject' => $message->subject,
+            'campaign' => $message->campaign === null ? null : ['id' => $message->campaign->id, 'name' => $message->campaign->name],
+            'status' => $message->status->value,
+            'audience' => $message->tags->pluck('name')->all(),
+            'excluded' => $message->excludedTags->pluck('name')->all(),
+            'emails_sent' => (int) ($message->emails_sent_count ?? 0),
+            'opens' => (int) ($message->opens_sum ?? 0),
+            'scheduled_at' => $message->scheduled_at?->toIso8601String(),
+            'sent_at' => $message->sent_at?->toIso8601String(),
+            'estimated' => $message->getEstimatedSendTime(),
+            'can' => [
+                'view' => $user->can('view', $message),
+                'update' => $user->can('update', $message),
+                'delete' => $user->can('delete', $message),
+                'send' => $user->can('send', $message),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formOptions(User $user): array
+    {
+        return [
+            'campaigns' => Campaign::query()->orderBy('name')->get(['id', 'name']),
+            'templates' => Template::query()->orderBy('name')->get(['id', 'name']),
+            'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
+            'canSchedule' => $user->can('messages.send'),
+        ];
+    }
+
+    /**
+     * @return array{attributes: array<string, mixed>, tag_ids: list<string>, excluded_tag_ids: list<string>}
+     */
+    private function validated(Request $request): array
+    {
+        $canSchedule = $request->user()->can('messages.send');
+
+        $data = $request->validate([
+            'campaign_id' => ['required', 'uuid', 'exists:campaigns,id'],
+            'template_id' => ['required', 'uuid', 'exists:templates,id'],
+            'subject' => ['required', 'string', 'max:255'],
+            'html_content' => ['required', 'string'],
+            'status' => ['nullable', Rule::in([MessageStatus::Draft->value, MessageStatus::Ready->value])],
+            'scheduled_at' => ['nullable', 'date'],
+            'tag_ids' => ['array'],
+            'tag_ids.*' => ['uuid', 'exists:tags,id'],
+            'excluded_tag_ids' => ['array'],
+            'excluded_tag_ids.*' => ['uuid', 'exists:tags,id'],
+        ]);
+
+        $included = array_values($data['tag_ids'] ?? []);
+        $excluded = array_values($data['excluded_tag_ids'] ?? []);
+
+        if (Message::tagsOverlap($included, $excluded)) {
+            throw ValidationException::withMessages(['tag_ids' => __('A tag cannot be both included and excluded.')]);
+        }
+
+        $tags = Tag::query()->whereIn('id', $included)->get();
+        if ($tags->contains(fn (Tag $tag): bool => $tag->is_testing) && $tags->contains(fn (Tag $tag): bool => ! $tag->is_testing)) {
+            throw ValidationException::withMessages(['tag_ids' => __('You cannot mix testing tags with normal tags on the same message.')]);
+        }
+
+        $scheduledAt = $canSchedule && ! empty($data['scheduled_at']) ? Carbon::parse($data['scheduled_at'])->utc() : null;
+        if ($scheduledAt !== null && $scheduledAt->isPast()) {
+            throw ValidationException::withMessages(['scheduled_at' => __('Choose a time in the future.')]);
+        }
+
+        return [
+            'attributes' => [
+                'campaign_id' => $data['campaign_id'],
+                'template_id' => $data['template_id'],
+                'subject' => $data['subject'],
+                'html_content' => $data['html_content'],
+                // 2.x: without the right to send, a message stays a draft with no schedule.
+                'status' => $canSchedule ? ($data['status'] ?? MessageStatus::Draft->value) : MessageStatus::Draft->value,
+                'scheduled_at' => $scheduledAt,
+            ],
+            'tag_ids' => $included,
+            'excluded_tag_ids' => $excluded,
+        ];
+    }
+}

@@ -1,0 +1,46 @@
+import { Activity, FileCode2, KeyRound, LayoutDashboard, Megaphone, RefreshCw, Send, Settings, ShieldCheck, Tag, Users, UsersRound } from 'lucide-react';
+import { msg } from '@/lib/i18n';
+import type { NavItem } from '@/types';
+
+export const navigation: Array<{ label: string; items: NavItem[] }> = [
+    {
+        label: msg('Overview'),
+        items: [{ title: msg('Dashboard'), href: '/', icon: LayoutDashboard, permission: 'dashboard.view', match: '^/$' }],
+    },
+    {
+        label: msg('Audience'),
+        items: [
+            { title: msg('Subscribers'), href: '/subscribers', icon: UsersRound, permission: 'subscribers.view' },
+            { title: msg('Tags'), href: '/tags', icon: Tag, permission: 'tags.manage' },
+        ],
+    },
+    {
+        label: msg('Campaigns'),
+        items: [
+            { title: msg('Campaigns'), href: '/campaigns', icon: Megaphone, permission: 'campaigns.view' },
+            { title: msg('Messages'), href: '/messages', icon: Send, permission: 'messages.view' },
+        ],
+    },
+    {
+        label: msg('Content'),
+        items: [{ title: msg('Templates'), href: '/templates', icon: FileCode2, permission: 'templates.view' }],
+    },
+    {
+        label: msg('Developers'),
+        items: [{ title: msg('API tokens'), href: '/api-tokens', icon: KeyRound, permission: ['tokens.own', 'tokens.all'] }],
+    },
+    {
+        label: msg('Administration'),
+        items: [
+            { title: msg('Users'), href: '/users', icon: Users, permission: 'users.manage' },
+            { title: msg('Roles'), href: '/roles', icon: ShieldCheck, permission: 'roles.manage' },
+            { title: msg('Audit log'), href: '/audit-log', icon: Activity, permission: 'audit.view' },
+            { title: msg('Settings'), href: '/settings', icon: Settings, permission: 'settings.manage' },
+            { title: msg('Updates'), href: '/updates', icon: RefreshCw, permission: 'updates.manage' },
+        ],
+    },
+];
+
+export function isActive(item: NavItem, path: string): boolean {
+    return item.match ? new RegExp(item.match).test(path) : path === item.href || path.startsWith(`${item.href}/`);
+}

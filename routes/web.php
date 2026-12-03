@@ -2,21 +2,120 @@
 
 use App\Http\Controllers\SubscribeController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\Web\AccountController;
+use App\Http\Controllers\Web\ApiTokenController;
+use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\CampaignController;
+use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\InvitationController;
+use App\Http\Controllers\Web\MessageController;
+use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\RoleController;
+use App\Http\Controllers\Web\SettingsController;
+use App\Http\Controllers\Web\SubscriberController;
+use App\Http\Controllers\Web\TagController;
+use App\Http\Controllers\Web\TemplateController;
+use App\Http\Controllers\Web\UpdateController;
+use App\Http\Controllers\Web\UserController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
-// Subscription routes
+/*
+|--------------------------------------------------------------------------
+| Public pages: sign-up, confirmation, unsubscribe, tracking
+|--------------------------------------------------------------------------
+*/
+
 Route::get('/subscribe', [SubscribeController::class, 'showForm'])->name('subscribe.form');
 Route::post('/subscribe', [SubscribeController::class, 'subscribe'])->name('subscribe.store')->middleware('throttle:subscribe');
 Route::get('/subscribe/confirm/{token}', [SubscribeController::class, 'confirm'])->name('subscribe.confirm');
 
-// Unsubscribe routes. The one-click POSTs receive no CSRF token from mail receivers (RFC 8058),
-// so they are excluded from CSRF verification here.
 Route::post('/unsubscribe/test', [SubscribeController::class, 'testUnsubscribe'])->name('unsubscribe.test')->withoutMiddleware([ValidateCsrfToken::class]);
 Route::get('/unsubscribe/{subscriber}', [SubscribeController::class, 'unsubscribe'])->name('unsubscribe');
 Route::post('/unsubscribe/{subscriber}', [SubscribeController::class, 'oneClickUnsubscribe'])->name('unsubscribe.oneClick')->withoutMiddleware([ValidateCsrfToken::class]);
 Route::post('/unsubscribe/{subscriber}/confirm', [SubscribeController::class, 'confirmUnsubscribe'])->name('unsubscribe.confirm');
 
-// Tracking routes
 Route::get('/track/open/{messageSend}', [TrackingController::class, 'open'])->name('tracking.open');
 Route::get('/track/click/{messageSend}', [TrackingController::class, 'click'])->name('tracking.click');
+
+/*
+|--------------------------------------------------------------------------
+| Invitations (the link in the email is signed and expires)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/invitations/{user}/{token}', [InvitationController::class, 'show'])->name('invitations.show')->middleware('signed');
+    Route::post('/invitations/{user}/{token}', [InvitationController::class, 'accept'])->name('invitations.accept')->middleware(['signed', 'throttle:6,1']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| The application
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'usable'])->group(function (): void {
+    Route::get('/', DashboardController::class)->name('dashboard');
+
+    // Audience
+    Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export');
+    Route::post('/subscribers/import', [SubscriberController::class, 'import'])->name('subscribers.import');
+    Route::post('/subscribers/bulk', [SubscriberController::class, 'bulk'])->name('subscribers.bulk');
+    Route::resource('subscribers', SubscriberController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+    Route::resource('tags', TagController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    // Campaigns and messages
+    Route::resource('campaigns', CampaignController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+    Route::post('/messages/audience', [MessageController::class, 'audience'])->name('messages.audience');
+    Route::post('/messages/images', [MessageController::class, 'uploadImage'])->name('messages.images');
+    Route::get('/messages/{message}/preview', [MessageController::class, 'preview'])->name('messages.preview');
+    Route::post('/messages/{message}/send', [MessageController::class, 'send'])->name('messages.send');
+    Route::post('/messages/{message}/test', [MessageController::class, 'test'])->name('messages.test');
+    Route::post('/messages/{message}/duplicate', [MessageController::class, 'duplicate'])->name('messages.duplicate');
+    Route::resource('messages', MessageController::class);
+
+    // Content
+    Route::post('/templates/preview', [TemplateController::class, 'preview'])->name('templates.preview');
+    Route::post('/templates/{template}/duplicate', [TemplateController::class, 'duplicate'])->name('templates.duplicate');
+    Route::resource('templates', TemplateController::class)->except(['show']);
+
+    // Developers
+    Route::resource('api-tokens', ApiTokenController::class)->only(['index', 'store', 'destroy'])->parameters(['api-tokens' => 'token']);
+
+    // Administration
+    Route::post('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
+    Route::post('/users/{user}/resume', [UserController::class, 'resume'])->name('users.resume');
+    Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation'])->name('users.invitation');
+    Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('roles', RoleController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+    Route::get('/audit-log/export', [AuditLogController::class, 'export'])->name('audit.export');
+
+    Route::get('/updates', [UpdateController::class, 'index'])->name('updates.index');
+    Route::get('/updates/status', [UpdateController::class, 'status'])->name('updates.status');
+    Route::post('/updates/check', [UpdateController::class, 'check'])->name('updates.check');
+    Route::post('/updates/apply', [UpdateController::class, 'apply'])->name('updates.apply');
+    Route::put('/updates/channel', [UpdateController::class, 'channel'])->name('updates.channel');
+    Route::put('/updates/automatic', [UpdateController::class, 'automatic'])->name('updates.automatic');
+
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::get('/settings/upgrade', [SettingsController::class, 'upgrade'])->name('settings.upgrade');
+
+    // Account
+    Route::redirect('/account', '/account/profile');
+    Route::get('/account/profile', [AccountController::class, 'profile'])->name('account.profile');
+    Route::put('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::get('/account/security', [AccountController::class, 'security'])->name('account.security')->middleware('password.confirm');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password')->middleware('throttle:6,1');
+    Route::delete('/account/sessions', [AccountController::class, 'logoutOtherSessions'])->name('account.sessions.destroy');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+});
+
+Route::get('/.well-known/passkey-endpoints', fn () => response()->json([
+    'enroll' => route('account.security'),
+    'manage' => route('account.security'),
+]))->name('well-known.passkeys');

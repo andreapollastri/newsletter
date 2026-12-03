@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Audit\AccessEventSubscriber;
 use App\Http\Controllers\L5SwaggerController;
+use App\Support\Settings;
+use App\Support\Timezones;
 use App\Updates\Updater;
 use App\Updates\UpdateState;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -45,6 +49,16 @@ class AppServiceProvider extends ServiceProvider
 
         if (! $this->app->environment('local')) {
             URL::forceScheme('https');
+        }
+
+        Settings::flush();
+        Event::subscribe(AccessEventSubscriber::class);
+
+        // Clock-time settings (nightly update, backups) follow the organisation's zone, not UTC.
+        config(['app.schedule_timezone' => Timezones::organisation()]);
+
+        if (($retention = (int) Settings::get('audit.retention_days', 0)) > 0) {
+            config(['activitylog.clean_after_days' => $retention]);
         }
     }
 }

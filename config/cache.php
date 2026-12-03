@@ -15,8 +15,7 @@ return [
     |
     */
 
-    // Only the dates Filament keeps with an email sign-in code (its expiry). With no class
-    // allowed, the expiry came back incomplete and every code was rejected as invalid.
+    // Dates are the only objects allowed to come back from the cache.
     'serializable_classes' => [
         Carbon\Carbon::class,
         CarbonImmutable::class,

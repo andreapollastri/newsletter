@@ -5,8 +5,7 @@ namespace App\Services;
 use App\Enums\MessageStatus;
 use App\Models\Message;
 use App\Models\MessageSend;
-use App\Models\User;
-use Filament\Notifications\Notification;
+use App\Notifications\SystemNotification;
 
 class MessageCompletionService
 {
@@ -56,17 +55,13 @@ class MessageCompletionService
 
         $message->refresh();
 
-        foreach (User::all() as $user) {
-            Notification::make()
-                ->title(__('Sending completed'))
-                ->body(__('Message ":subject" sent to :sent recipients (:failed failed).', [
-                    'subject' => $message->subject,
-                    'sent' => $sentSends,
-                    'failed' => $failedSends,
-                ]))
-                ->success()
-                ->sendToDatabase($user);
-        }
+        SystemNotification::toEveryone(
+            'Sending completed',
+            'Message ":subject" sent to :sent recipients (:failed failed).',
+            ['subject' => $message->subject, 'sent' => $sentSends, 'failed' => $failedSends],
+            'success',
+            route('messages.show', $message, false),
+        );
 
         $message->purgeSendsForTestingAudience();
 

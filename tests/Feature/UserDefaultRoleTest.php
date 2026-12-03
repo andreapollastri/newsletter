@@ -32,14 +32,34 @@ class UserDefaultRoleTest extends TestCase
         $this->assertSame(UserRole::Manager, $user->fresh()->role);
     }
 
-    public function test_make_filament_user_on_a_fresh_install_creates_an_administrator(): void
+    public function test_make_user_on_a_fresh_install_creates_an_administrator(): void
     {
-        $this->artisan('make:filament-user', [
+        $this->artisan('newsletter:make-user', [
             '--name' => 'Owner',
             '--email' => 'owner@example.com',
             '--password' => 'secret-Password-123',
         ])->assertSuccessful();
 
-        $this->assertSame(UserRole::Administrator, User::where('email', 'owner@example.com')->first()->role);
+        $owner = User::where('email', 'owner@example.com')->first();
+        $this->assertSame(UserRole::Administrator, $owner->role);
+        $this->assertTrue($owner->isAdministrator());
+    }
+
+    public function test_make_user_gives_later_accounts_the_role_asked_for(): void
+    {
+        User::factory()->create();
+
+        $this->artisan('newsletter:make-user', [
+            '--name' => 'Reader',
+            '--email' => 'reader@example.com',
+            '--password' => 'secret-Password-123',
+            '--role' => 'Analyst',
+        ])->assertSuccessful();
+
+        $reader = User::where('email', 'reader@example.com')->first();
+        $this->assertSame('Analyst', $reader->roleName());
+        $this->assertFalse($reader->can('subscribers.create'));
+
+        $this->artisan('newsletter:make-user', ['--name' => 'Twin', '--email' => 'reader@example.com', '--password' => 'secret-Password-123', '--role' => 'Editor'])->assertFailed();
     }
 }
