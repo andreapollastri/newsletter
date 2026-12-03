@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\URL;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -32,6 +33,11 @@ class Subscriber extends Model
         'confirmed_at',
         'unsubscribed_at',
         'unsubscribed_from_message_id',
+        'locale',
+        'paused_until',
+        'unsubscribe_reason',
+        'unsubscribe_comment',
+        'do_not_track',
     ];
 
     /**
@@ -44,7 +50,39 @@ class Subscriber extends Model
             'confirmed_at' => 'datetime',
             'unsubscribed_at' => 'datetime',
             'erased_at' => 'datetime',
+            'paused_until' => 'datetime',
+            'do_not_track' => 'boolean',
         ];
+    }
+
+    /**
+     * The page where the person chooses what to receive. The link is signed: knowing somebody's id is
+     * not enough to change their choices.
+     */
+    public function preferencesUrl(): string
+    {
+        return url(URL::signedRoute('preferences.show', ['subscriber' => $this->id], absolute: false));
+    }
+
+    /**
+     * The reasons offered to who leaves, in the reader's language.
+     *
+     * @return array<string, string>
+     */
+    public static function unsubscribeReasons(): array
+    {
+        return [
+            'not_interested' => __('I am no longer interested'),
+            'too_many' => __('I receive too many emails'),
+            'not_relevant' => __('The content is not what I expected'),
+            'never_subscribed' => __('I never signed up'),
+            'other' => __('Another reason'),
+        ];
+    }
+
+    public function isPaused(): bool
+    {
+        return $this->paused_until !== null && $this->paused_until->isFuture();
     }
 
     /**

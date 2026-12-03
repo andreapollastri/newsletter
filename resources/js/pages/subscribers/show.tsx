@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Download, Eraser, Pencil, ShieldCheck, ShieldQuestion, Trash2 } from 'lucide-react';
+import { ArrowLeft, Ban, Download, Eraser, LogOut, Mail, MailCheck, MailOpen, MailX, MousePointerClick, Pause, Pencil, Send, ShieldCheck, ShieldQuestion, Trash2, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { customFieldText, type CustomFieldDefinition } from '@/components/custom-field-input';
@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useViewer } from '@/hooks/use-viewer';
 import { msg, t } from '@/lib/i18n';
 import type { TagOption } from '@/types';
-import { SubscriberDialog, type Subscriber } from './index';
+import { languages, SubscriberDialog, type Subscriber } from './index';
 
 interface Send {
     id: string;
@@ -141,16 +141,132 @@ function EraseDialog({ subscriber, open, onOpenChange }: { subscriber: Subscribe
     );
 }
 
+interface TimelineEvent {
+    type: string;
+    at: string;
+    subject: string | null;
+    message_id: string | null;
+    detail: string | null;
+    machine: boolean;
+}
+
+const events: Record<string, [string, typeof Mail, string]> = {
+    added: [msg('Added to the list'), UserPlus, 'text-muted-foreground'],
+    consent_requested: [msg('Asked to subscribe'), ShieldQuestion, 'text-muted-foreground'],
+    consent_granted: [msg('Consent given'), ShieldCheck, 'text-success'],
+    consent_withdrawn: [msg('Consent withdrawn'), ShieldQuestion, 'text-warning'],
+    sent: [msg('Sent'), Send, 'text-muted-foreground'],
+    delivered: [msg('Delivered'), MailCheck, 'text-success'],
+    failed: [msg('Not sent'), MailX, 'text-destructive'],
+    opened: [msg('Opened'), MailOpen, 'text-chart-1'],
+    clicked: [msg('Clicked'), MousePointerClick, 'text-chart-1'],
+    bounced: [msg('Bounced'), MailX, 'text-destructive'],
+    complained: [msg('Marked as spam'), Ban, 'text-destructive'],
+    unsubscribed: [msg('Unsubscribed'), LogOut, 'text-warning'],
+    paused: [msg('Taking a break'), Pause, 'text-muted-foreground'],
+};
+
+const sources: Record<string, string> = {
+    form: msg('public form'),
+    admin: msg('added by the organisation'),
+    import: msg('import'),
+    api: msg('API'),
+    legacy: msg('before version 3'),
+    person: msg('by the person'),
+    bounce: msg('bounce'),
+    erasure: msg('erasure'),
+    complaint: msg('spam complaint'),
+    hard: msg('permanent'),
+    soft: msg('temporary'),
+};
+
+function Timeline({ timeline, reasons }: { timeline: TimelineEvent[]; reasons: Record<string, string> }) {
+    const [all, setAll] = useState(false);
+    const shown = all ? timeline : timeline.slice(0, 12);
+
+    const detail = (event: TimelineEvent): string | null => {
+        if (event.detail === null) {
+            return null;
+        }
+        if (event.type === 'unsubscribed') {
+            return reasons[event.detail] ?? (sources[event.detail] ? t(sources[event.detail]) : event.detail);
+        }
+        if (event.type === 'opened' || event.type === 'clicked' || event.type === 'failed') {
+            return event.detail;
+        }
+
+        return sources[event.detail] ? t(sources[event.detail]) : event.detail;
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('Timeline')}</CardTitle>
+                <CardDescription>{t('What happened between this person and the newsletter, newest first.')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ol className="grid gap-4">
+                    {shown.map((event, index) => {
+                        const [label, Icon, tone] = events[event.type] ?? [event.type, Mail, 'text-muted-foreground'];
+                        const note = event.type === 'paused' && event.detail ? null : detail(event);
+
+                        return (
+                            <li key={`${event.type}-${event.at}-${index}`} className="flex gap-3 text-sm">
+                                <Icon className={`mt-0.5 size-4 shrink-0 ${tone}`} aria-hidden />
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                                        <span className="font-medium">
+                                            {t(label)}
+                                            {event.machine && <span className="ml-2 font-normal text-muted-foreground">{t('by a machine, not counted')}</span>}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            <DateTime value={event.at} />
+                                        </span>
+                                    </div>
+                                    {event.subject && (
+                                        <div className="truncate text-muted-foreground">
+                                            {event.message_id ? (
+                                                <Link href={`/messages/${event.message_id}`} className="hover:underline">
+                                                    {event.subject}
+                                                </Link>
+                                            ) : (
+                                                event.subject
+                                            )}
+                                        </div>
+                                    )}
+                                    {event.type === 'paused' && event.detail && (
+                                        <div className="text-muted-foreground">
+                                            {t('Until')} <DateTime value={event.detail} />
+                                        </div>
+                                    )}
+                                    {note && <div className="break-all text-xs text-muted-foreground">{note}</div>}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ol>
+                {timeline.length > 12 && (
+                    <Button variant="ghost" size="sm" className="mt-4 px-0 text-muted-foreground hover:bg-transparent" onClick={() => setAll(!all)}>
+                        {all ? t('Show less') : t('Show all :count events', { count: timeline.length })}
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
 interface Props {
-    subscriber: Subscriber & { unsubscribed_at: string | null; unsubscribed_from: string | null };
+    subscriber: Subscriber & { unsubscribed_at: string | null; unsubscribed_from: string | null; unsubscribe_reason: string | null; unsubscribe_comment: string | null; paused_until: string | null };
     tags: TagOption[];
     fields: CustomFieldDefinition[];
     sends: Send[];
     consents: Consent[];
+    timeline: TimelineEvent[];
+    reasons: Record<string, string>;
     can: { export: boolean; erase: boolean };
 }
 
-export default function SubscriberShow({ subscriber, tags, fields, sends, consents, can }: Props) {
+export default function SubscriberShow({ subscriber, tags, fields, sends, consents, timeline, reasons, can }: Props) {
     const viewer = useViewer();
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -223,6 +339,35 @@ export default function SubscriberShow({ subscriber, tags, fields, sends, consen
                                     </dd>
                                 </div>
                             )}
+                            {subscriber.unsubscribe_reason && (
+                                <div className="flex items-start justify-between gap-4">
+                                    <dt className="text-muted-foreground">{t('Reason')}</dt>
+                                    <dd className="text-right">
+                                        {reasons[subscriber.unsubscribe_reason] ?? (subscriber.unsubscribe_reason === 'complaint' ? t('Marked as spam') : subscriber.unsubscribe_reason)}
+                                        {subscriber.unsubscribe_comment && <p className="text-xs text-muted-foreground">“{subscriber.unsubscribe_comment}”</p>}
+                                    </dd>
+                                </div>
+                            )}
+                            {subscriber.paused_until && (
+                                <div className="flex items-center justify-between gap-4">
+                                    <dt className="text-muted-foreground">{t('Taking a break until')}</dt>
+                                    <dd className="text-right">
+                                        <DateTime value={subscriber.paused_until} />
+                                    </dd>
+                                </div>
+                            )}
+                            <div className="flex items-center justify-between gap-4">
+                                <dt className="text-muted-foreground">{t('Language')}</dt>
+                                <dd className="text-right">{subscriber.locale ? languages[subscriber.locale] : t('Not known')}</dd>
+                            </div>
+                            {subscriber.do_not_track && (
+                                <div className="flex items-center justify-between gap-4">
+                                    <dt className="text-muted-foreground">{t('Tracking')}</dt>
+                                    <dd className="text-right">
+                                        <ToneBadge>{t('do not track')}</ToneBadge>
+                                    </dd>
+                                </div>
+                            )}
                             <div className="grid gap-2">
                                 <dt className="text-muted-foreground">{t('Tags')}</dt>
                                 <dd className="flex flex-wrap gap-1">
@@ -239,6 +384,8 @@ export default function SubscriberShow({ subscriber, tags, fields, sends, consen
                 </Card>
 
                 <div className="grid content-start gap-6 lg:col-span-2">
+                <Timeline timeline={timeline} reasons={reasons} />
+
                 <ConsentCard consents={consents} />
 
                 {(can.export || can.erase) && (

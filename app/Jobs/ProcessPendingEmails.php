@@ -34,6 +34,7 @@ class ProcessPendingEmails implements ShouldQueue
         $pendingSends = MessageSend::query()
             ->whereNull('sent_at')
             ->whereNull('failed_at')
+            ->whereHas('message', fn ($message) => $message->where('status', '!=', MessageStatus::Paused))
             ->with(['message', 'subscriber'])
             ->get();
 

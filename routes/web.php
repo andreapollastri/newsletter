@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\MailWebhookController;
+use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\SubscribeController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\Web\AccountController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\RoleController;
 use App\Http\Controllers\Web\SegmentController;
+use App\Http\Controllers\Web\SenderIdentityController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SsoController;
 use App\Http\Controllers\Web\SsoProviderController;
@@ -34,12 +37,30 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/subscribe', [SubscribeController::class, 'showForm'])->name('subscribe.form');
 Route::post('/subscribe', [SubscribeController::class, 'subscribe'])->name('subscribe.store')->middleware('throttle:subscribe');
+// The same sign-up for a form pasted into another site, which has no token of ours to send.
+Route::post('/subscribe/embedded', [SubscribeController::class, 'subscribe'])->name('subscribe.embedded')->middleware('throttle:subscribe')->withoutMiddleware([ValidateCsrfToken::class]);
 Route::get('/subscribe/confirm/{token}', [SubscribeController::class, 'confirm'])->name('subscribe.confirm');
 
 Route::post('/unsubscribe/test', [SubscribeController::class, 'testUnsubscribe'])->name('unsubscribe.test')->withoutMiddleware([ValidateCsrfToken::class]);
 Route::get('/unsubscribe/{subscriber}', [SubscribeController::class, 'unsubscribe'])->name('unsubscribe');
 Route::post('/unsubscribe/{subscriber}', [SubscribeController::class, 'oneClickUnsubscribe'])->name('unsubscribe.oneClick')->withoutMiddleware([ValidateCsrfToken::class]);
 Route::post('/unsubscribe/{subscriber}/confirm', [SubscribeController::class, 'confirmUnsubscribe'])->name('unsubscribe.confirm');
+Route::post('/unsubscribe/{subscriber}/reason', [SubscribeController::class, 'reason'])->name('unsubscribe.reason')->middleware('throttle:subscribe');
+
+// Signed links from the emails: the person's own choices, and a message read on the web.
+Route::get('/preferences/{subscriber}', [PreferencesController::class, 'show'])->name('preferences.show');
+Route::post('/preferences/{subscriber}', [PreferencesController::class, 'update'])->name('preferences.update');
+Route::post('/preferences', [PreferencesController::class, 'sendLink'])->name('preferences.link')->middleware('throttle:subscribe');
+Route::get('/view/{messageSend}', [PreferencesController::class, 'message'])->name('messages.view');
+Route::get('/senders/{sender}/verify/{token}', [SenderIdentityController::class, 'verify'])->name('senders.verify');
+
+// What mail providers report about emails already sent. Each call is verified by its own endpoint.
+Route::controller(MailWebhookController::class)->prefix('/webhooks/mail')->name('webhooks.mail.')->middleware('throttle:600,1')->withoutMiddleware([ValidateCsrfToken::class])->group(function (): void {
+    Route::post('/resend', 'resend')->name('resend');
+    Route::post('/postmark', 'postmark')->name('postmark');
+    Route::post('/mailgun', 'mailgun')->name('mailgun');
+    Route::post('/ses', 'ses')->name('ses');
+});
 
 Route::get('/track/open/{messageSend}', [TrackingController::class, 'open'])->name('tracking.open');
 Route::get('/track/click/{messageSend}', [TrackingController::class, 'click'])->name('tracking.click');
@@ -96,6 +117,10 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/messages/{message}/send', [MessageController::class, 'send'])->name('messages.send');
     Route::post('/messages/{message}/test', [MessageController::class, 'test'])->name('messages.test');
     Route::post('/messages/{message}/duplicate', [MessageController::class, 'duplicate'])->name('messages.duplicate');
+    Route::post('/messages/plain-text', [MessageController::class, 'plainText'])->name('messages.plain-text');
+    Route::post('/messages/{message}/pause', [MessageController::class, 'pause'])->name('messages.pause');
+    Route::post('/messages/{message}/resume', [MessageController::class, 'resume'])->name('messages.resume');
+    Route::post('/messages/{message}/cancel', [MessageController::class, 'cancel'])->name('messages.cancel');
     Route::resource('messages', MessageController::class);
 
     // Content
@@ -132,6 +157,9 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/updates/apply', [UpdateController::class, 'apply'])->name('updates.apply');
     Route::put('/updates/channel', [UpdateController::class, 'channel'])->name('updates.channel');
     Route::put('/updates/automatic', [UpdateController::class, 'automatic'])->name('updates.automatic');
+
+    Route::post('/senders/{sender}/verification', [SenderIdentityController::class, 'resend'])->name('senders.resend')->middleware('throttle:6,1');
+    Route::resource('senders', SenderIdentityController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

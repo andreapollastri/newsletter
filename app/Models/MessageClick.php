@@ -18,6 +18,12 @@ class MessageClick extends Model
         'clicked_at',
         'ip_address',
         'user_agent',
+        'clicks_total',
+        'last_clicked_at',
+        'is_machine',
+        'client',
+        'device',
+        'os',
     ];
 
     /**
@@ -27,6 +33,8 @@ class MessageClick extends Model
     {
         return [
             'clicked_at' => 'datetime',
+            'last_clicked_at' => 'datetime',
+            'is_machine' => 'boolean',
         ];
     }
 

@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Copy, Eye, History, Pencil } from 'lucide-react';
+import { ArrowLeft, CircleStop, Copy, Eye, History, Pause, Pencil, Play } from 'lucide-react';
 import { useState } from 'react';
+import { Confirm } from '@/components/confirm';
 import { EmptyRow, SearchInput, TablePagination, Toolbar } from '@/components/data-table';
 import { DateTime } from '@/components/date-time';
 import { EmailPreviewDialog } from '@/components/email-preview';
@@ -76,6 +77,7 @@ export default function MessageShow({
     const viewer = useViewer();
     const [preview, setPreview] = useState(false);
     const [history, setHistory] = useState(false);
+    const [stopping, setStopping] = useState(false);
 
     return (
         <Page
@@ -93,6 +95,12 @@ export default function MessageShow({
                             {t('Sent')} <DateTime value={message.sent_at} />
                         </span>
                     )}
+                    {message.cancelled_at && <ToneBadge tone="warning">{t('Stopped before the end')}</ToneBadge>}
+                    {message.status === 'paused' && message.paused_at && (
+                        <span>
+                            {t('Paused')} <DateTime value={message.paused_at} />
+                        </span>
+                    )}
                     {!message.sent_at && message.scheduled_at && (
                         <span>
                             {t('Scheduled')} <DateTime value={message.scheduled_at} />
@@ -108,6 +116,24 @@ export default function MessageShow({
                             {t('Messages')}
                         </Link>
                     </Button>
+                    {message.can.control && message.status === 'sending' && (
+                        <Button variant="outline" onClick={() => router.post(`/messages/${message.id}/pause`, {}, { preserveScroll: true })}>
+                            <Pause className="size-4" />
+                            {t('Pause')}
+                        </Button>
+                    )}
+                    {message.can.control && message.status === 'paused' && (
+                        <Button onClick={() => router.post(`/messages/${message.id}/resume`, {}, { preserveScroll: true })}>
+                            <Play className="size-4" />
+                            {t('Resume')}
+                        </Button>
+                    )}
+                    {message.can.control && (
+                        <Button variant="outline" className="text-destructive" onClick={() => setStopping(true)}>
+                            <CircleStop className="size-4" />
+                            {t('Stop')}
+                        </Button>
+                    )}
                     <Button variant="outline" onClick={() => setPreview(true)}>
                         <Eye className="size-4" />
                         {t('Preview')}
@@ -251,6 +277,15 @@ export default function MessageShow({
                 <TablePagination page={sends} />
             </div>
 
+            <Confirm
+                open={stopping}
+                onOpenChange={setStopping}
+                title={t('Stop sending')}
+                description={t('Who has not received the message yet never will: :count emails are still to go. This cannot be undone.', { count: stats.pending })}
+                confirmLabel={t('Stop')}
+                destructive
+                onConfirm={() => router.post(`/messages/${message.id}/cancel`)}
+            />
             <EmailPreviewDialog src={`/messages/${message.id}/preview`} open={preview} onOpenChange={setPreview} title={message.subject} />
             {viewer.can('messages.update') && <VersionHistory basePath={`/messages/${message.id}/versions`} open={history} onOpenChange={setHistory} canDuplicate={viewer.can('messages.create')} />}
         </Page>

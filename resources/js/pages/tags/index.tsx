@@ -21,12 +21,13 @@ interface Tag {
     id: string;
     name: string;
     is_testing: boolean;
+    is_public: boolean;
     subscribers_count: number;
     created_at: string | null;
 }
 
 function TagDialog({ tag, open, onOpenChange }: { tag: Tag | null; open: boolean; onOpenChange: (open: boolean) => void }) {
-    const form = useForm({ name: tag?.name ?? '', is_testing: tag?.is_testing ?? false });
+    const form = useForm({ name: tag?.name ?? '', is_testing: tag?.is_testing ?? false, is_public: tag?.is_public ?? false });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -56,7 +57,16 @@ function TagDialog({ tag, open, onOpenChange }: { tag: Tag | null; open: boolean
                             </label>
                             <p className="text-xs text-muted-foreground">{t('Messages sent only to testing tags are left out of the statistics.')}</p>
                         </div>
-                        <Switch id="tag-testing" checked={form.data.is_testing} onCheckedChange={(checked) => form.setData('is_testing', checked)} />
+                        <Switch id="tag-testing" checked={form.data.is_testing} onCheckedChange={(checked) => form.setData((data) => ({ ...data, is_testing: checked, is_public: checked ? false : data.is_public }))} />
+                    </div>
+                    <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
+                        <div className="space-y-1">
+                            <label htmlFor="tag-public" className="text-sm font-medium">
+                                {t('Topic people can choose')}
+                            </label>
+                            <p className="text-xs text-muted-foreground">{t('Shown with this name on the sign-up form and in the preferences of each subscriber, who can add or remove it themselves.')}</p>
+                        </div>
+                        <Switch id="tag-public" checked={form.data.is_public} disabled={form.data.is_testing} onCheckedChange={(checked) => form.setData('is_public', checked)} />
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -113,6 +123,7 @@ export default function TagsIndex({ tags, filters }: { tags: Paginated<Tag>; fil
                                 <TableCell className="font-medium">
                                     <span className="mr-2">{tag.name}</span>
                                     {tag.is_testing && <ToneBadge tone="warning">{t('testing')}</ToneBadge>}
+                                    {tag.is_public && <ToneBadge tone="info">{t('topic')}</ToneBadge>}
                                 </TableCell>
                                 <TableCell className="text-right tabular-nums">{viewer.number(tag.subscribers_count)}</TableCell>
                                 <TableCell>

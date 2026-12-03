@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\TagFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ class Tag extends Model
     protected $fillable = [
         'name',
         'is_testing',
+        'is_public',
     ];
 
     /**
@@ -30,7 +32,18 @@ class Tag extends Model
     {
         return [
             'is_testing' => 'boolean',
+            'is_public' => 'boolean',
         ];
+    }
+
+    /**
+     * The tags people see and choose for themselves, on the sign-up form and in their preferences.
+     *
+     * @return Collection<int, Tag>
+     */
+    public static function publicTopics(): Collection
+    {
+        return static::query()->where('is_public', true)->where('is_testing', false)->orderBy('name')->get();
     }
 
     /**

@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useViewer } from '@/hooks/use-viewer';
 import { t } from '@/lib/i18n';
@@ -31,7 +32,11 @@ export interface Subscriber {
     fields: Record<string, CustomFieldValue>;
     confirmed_at: string | null;
     created_at: string | null;
+    locale: string | null;
+    do_not_track: boolean;
 }
+
+export const languages: Record<string, string> = { it: 'Italiano', en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', pt: 'Português' };
 
 interface Filters {
     search: string;
@@ -49,6 +54,8 @@ export function SubscriberDialog({ subscriber, tags, fields, open, onOpenChange 
         tags: subscriber?.tags.map((tag) => tag.id) ?? [],
         // Every field is sent, so that emptying one clears it.
         fields: Object.fromEntries(fields.map((field) => [field.key, subscriber?.fields[field.key] ?? null])) as Record<string, CustomFieldValue>,
+        locale: subscriber?.locale ?? null,
+        do_not_track: subscriber?.do_not_track ?? false,
     });
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -93,6 +100,30 @@ export function SubscriberDialog({ subscriber, tags, fields, open, onOpenChange 
                     <Field label={t('Tags')} htmlFor="subscriber-tags" error={form.errors.tags}>
                         <TagsSelect id="subscriber-tags" options={tags} value={form.data.tags} onChange={(value) => form.setData('tags', value)} />
                     </Field>
+                    <Field label={t('Language')} htmlFor="subscriber-locale" error={errors.locale} hint={t('For the pages and the emails this person gets about their subscription.')}>
+                        <Select value={form.data.locale ?? 'none'} onValueChange={(value) => form.setData('locale', value === 'none' ? null : value)}>
+                            <SelectTrigger id="subscriber-locale" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">{t('Not known')}</SelectItem>
+                                {Object.entries(languages).map(([code, label]) => (
+                                    <SelectItem key={code} value={code}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
+                        <div className="space-y-1">
+                            <label htmlFor="subscriber-dnt" className="text-sm font-medium">
+                                {t('Do not track')}
+                            </label>
+                            <p className="text-xs text-muted-foreground">{t('Emails to this person carry no pixel and untouched links: their opens and clicks are not recorded.')}</p>
+                        </div>
+                        <Switch id="subscriber-dnt" checked={form.data.do_not_track} onCheckedChange={(checked) => form.setData('do_not_track', checked)} />
+                    </div>
                     {fields.map((field) => (
                         <Field key={field.key} label={field.label} htmlFor={`subscriber-field-${field.key}`} error={errors[`fields.${field.key}`]}>
                             <CustomFieldInput

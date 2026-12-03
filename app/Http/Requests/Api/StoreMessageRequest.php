@@ -42,7 +42,7 @@ class StoreMessageRequest extends FormRequest
             if ($status instanceof MessageStatus) {
                 $status = $status->value;
             }
-            if (in_array($status, [MessageStatus::Sending->value, MessageStatus::Sent->value], true)) {
+            if (in_array($status, [MessageStatus::Sending->value, MessageStatus::Paused->value, MessageStatus::Sent->value], true)) {
                 $validator->errors()->add('status', __('Creating messages in :status status is not allowed via API.', [
                     'status' => $status,
                 ]));

@@ -44,13 +44,13 @@ class UpdateMessageRequest extends FormRequest
                 return;
             }
 
-            if ($message->status === MessageStatus::Sent || $message->status === MessageStatus::Sending) {
+            if ($message->status->isOut()) {
                 if ($this->hasAny(['template_id', 'subject', 'html_content', 'status', 'scheduled_at', 'tag_ids', 'excluded_tag_ids'])) {
                     $validator->errors()->add('status', __('Sent or sending messages cannot be modified via API.'));
                 }
             }
 
-            if ($message->status === MessageStatus::Sending && $this->has('status')) {
+            if (in_array($message->status, [MessageStatus::Sending, MessageStatus::Paused], true) && $this->has('status')) {
                 $validator->errors()->add('status', __('Cannot change status while the message is sending.'));
             }
 

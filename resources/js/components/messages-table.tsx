@@ -24,8 +24,10 @@ export interface MessageRow {
     opens: number;
     scheduled_at: string | null;
     sent_at: string | null;
+    paused_at?: string | null;
+    cancelled_at?: string | null;
     estimated: string | null;
-    can: { view: boolean; update: boolean; delete: boolean; send: boolean };
+    can: { view: boolean; update: boolean; delete: boolean; send: boolean; control?: boolean };
 }
 
 export function Audience({ audience, excluded }: { audience: string[]; excluded: string[] }) {
@@ -114,7 +116,7 @@ export function MessagesTable({ messages, showCampaign = true, empty }: { messag
                                             )}
                                             {message.can.view && (
                                                 <DropdownMenuItem asChild>
-                                                    <Link href={`/messages/${message.id}`}>{message.status === 'sent' || message.status === 'sending' ? t('Report') : t('View')}</Link>
+                                                    <Link href={`/messages/${message.id}`}>{['sent', 'sending', 'paused'].includes(message.status) ? t('Report') : t('View')}</Link>
                                                 </DropdownMenuItem>
                                             )}
                                             {message.can.send && message.status === 'ready' && <DropdownMenuItem onClick={() => setSending(message)}>{t('Send Now')}</DropdownMenuItem>}

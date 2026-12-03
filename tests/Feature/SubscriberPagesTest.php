@@ -4,6 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\SubscriberStatus;
 use App\Models\Activity;
+use App\Models\Message;
+use App\Models\MessageClick;
+use App\Models\MessageOpen;
+use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Models\User;
@@ -45,6 +49,46 @@ class SubscriberPagesTest extends TestCase
         $this->get("/subscribers/{$subscriber->id}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('subscribers/show')->where('subscriber.email', $subscriber->email));
+    }
+
+    public function test_the_detail_page_tells_what_happened_newest_first(): void
+    {
+        $this->travelTo('2026-12-01 09:00:00');
+        $subscriber = Subscriber::factory()->confirmed()->create(['locale' => 'it', 'do_not_track' => true]);
+        $message = Message::factory()->sent()->create(['subject' => 'December news']);
+        $send = MessageSend::factory()->create(['message_id' => $message->id, 'subscriber_id' => $subscriber->id, 'sent_at' => now()->addHour(), 'delivered_at' => now()->addHours(2)]);
+        MessageOpen::create(['message_send_id' => $send->id, 'opened_at' => now()->addHours(3), 'is_machine' => true]);
+        MessageClick::create(['message_send_id' => $send->id, 'url' => 'https://example.com/offer', 'clicked_at' => now()->addHours(4)]);
+        $subscriber->update(['status' => SubscriberStatus::Unsubscribed, 'unsubscribed_at' => now()->addHours(5), 'unsubscribed_from_message_id' => $message->id, 'unsubscribe_reason' => 'too_many']);
+
+        $this->get("/subscribers/{$subscriber->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('subscriber.locale', 'it')
+            ->where('subscriber.do_not_track', true)
+            ->where('subscriber.unsubscribe_reason', 'too_many')
+            ->where('timeline.0.type', 'unsubscribed')
+            ->where('timeline.0.detail', 'too_many')
+            ->where('timeline.1.type', 'clicked')
+            ->where('timeline.1.detail', 'https://example.com/offer')
+            ->where('timeline.2.type', 'opened')
+            ->where('timeline.2.machine', true)
+            ->where('timeline.3.type', 'delivered')
+            ->where('timeline.4.type', 'sent')
+            ->where('timeline.4.subject', 'December news')
+            ->where('timeline.4.message_id', $message->id));
+    }
+
+    public function test_language_and_the_wish_not_to_be_tracked_are_saved_with_the_subscriber(): void
+    {
+        $subscriber = Subscriber::factory()->confirmed()->create();
+        $payload = ['email' => $subscriber->email, 'status' => 'confirmed', 'tags' => []];
+
+        $this->put("/subscribers/{$subscriber->id}", $payload + ['locale' => 'xx'])->assertSessionHasErrors('locale');
+        $this->put("/subscribers/{$subscriber->id}", $payload + ['locale' => 'de', 'do_not_track' => true])->assertSessionHasNoErrors();
+        $this->assertSame(['de', true], [$subscriber->refresh()->locale, $subscriber->do_not_track]);
+
+        // A form that does not send them leaves them as they are.
+        $this->put("/subscribers/{$subscriber->id}", $payload)->assertSessionHasNoErrors();
+        $this->assertSame(['de', true], [$subscriber->refresh()->locale, $subscriber->do_not_track]);
     }
 
     public function test_can_create_subscriber(): void

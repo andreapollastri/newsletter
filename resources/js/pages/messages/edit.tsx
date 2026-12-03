@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Copy, Eye, FlaskConical, History, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, CircleAlert, CircleCheck, Copy, Eye, FlaskConical, History, Send, Trash2, TriangleAlert } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { EmailPreviewDialog } from '@/components/email-preview';
@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useViewer } from '@/hooks/use-viewer';
 import { formatDateTime, isoToWallClock, wallClockToIso, zoneLabel } from '@/lib/dates';
 import { request } from '@/lib/http';
@@ -31,6 +32,16 @@ interface MessageForm {
     tag_ids: string[];
     excluded_tag_ids: string[];
     segment_id: number | null;
+    preheader: string;
+    sender_identity_id: number | null;
+    text_content: string;
+}
+
+interface ChecklistItem {
+    key: string;
+    level: 'ok' | 'warning' | 'problem';
+    title: string;
+    detail: string;
 }
 
 interface Props {
@@ -39,6 +50,9 @@ interface Props {
     templates: Option[];
     tags: TagOption[];
     segments: Array<{ id: number; name: string }>;
+    senders: Array<{ id: number; name: string; email: string }>;
+    defaultSender: string;
+    checklist: ChecklistItem[];
     canSchedule: boolean;
     can: { update: boolean; delete: boolean; send: boolean };
 }
@@ -77,7 +91,57 @@ function TestDialog({ messageId, open, onOpenChange }: { messageId: string; open
     );
 }
 
-export default function MessageEdit({ message, campaigns, templates, tags, segments, canSchedule, can }: Props) {
+/**
+ * What is worth a look before the message goes out, as it was when the message was last saved.
+ */
+function Checklist({ items, stale }: { items: ChecklistItem[]; stale: boolean }) {
+    const problems = items.filter((item) => item.level === 'problem').length;
+    const warnings = items.filter((item) => item.level === 'warning').length;
+    const [showAll, setShowAll] = useState(false);
+    const shown = showAll ? items : items.filter((item) => item.level !== 'ok');
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('Before sending')}</CardTitle>
+                <CardDescription>
+                    {problems > 0
+                        ? t('Problems stop the sending; the rest is advice.')
+                        : warnings > 0
+                          ? t('Nothing stops the sending. A few things are worth a look.')
+                          : t('Everything looks right.')}
+                    {stale && <> {t('Save to check the latest changes.')}</>}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+                <ul className={stale ? 'grid gap-3 opacity-60' : 'grid gap-3'}>
+                    {shown.map((item) => (
+                        <li key={item.key} className="flex gap-2.5 text-sm">
+                            {item.level === 'problem' ? (
+                                <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-label={t('Problem')} />
+                            ) : item.level === 'warning' ? (
+                                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-label={t('Advice')} />
+                            ) : (
+                                <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-label={t('Fine')} />
+                            )}
+                            <div className="min-w-0">
+                                <div className="font-medium">{item.title}</div>
+                                {item.detail && <div className="break-words text-muted-foreground">{item.detail}</div>}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+                {items.some((item) => item.level === 'ok') && (
+                    <Button type="button" variant="ghost" size="sm" className="justify-self-start px-0 text-muted-foreground hover:bg-transparent" onClick={() => setShowAll(!showAll)}>
+                        {showAll ? t('Show only what needs a look') : t('Show all :count checks', { count: items.length })}
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function MessageEdit({ message, campaigns, templates, tags, segments, senders, defaultSender, checklist, canSchedule, can }: Props) {
     const viewer = useViewer();
     const form = useForm({
         campaign_id: message.campaign_id ?? '',
@@ -89,7 +153,11 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
         tag_ids: message.tag_ids,
         excluded_tag_ids: message.excluded_tag_ids,
         segment_id: message.segment_id,
+        preheader: message.preheader,
+        sender_identity_id: message.sender_identity_id,
+        text_content: message.text_content,
     });
+    const [writingText, setWritingText] = useState(message.text_content !== '');
     const [zone, setZone] = useState(viewer.zone);
     const [recipients, setRecipients] = useState<number | null>(null);
     const [preview, setPreview] = useState(false);
@@ -123,6 +191,12 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
     };
 
     const scheduled = form.data.scheduled_at;
+
+    const startFromHtml = () => {
+        request<{ text: string }>('/messages/plain-text', { method: 'POST', body: { template_id: form.data.template_id || null, html_content: form.data.html_content || '<p></p>' } })
+            .then((data) => form.setData('text_content', data.text))
+            .catch(() => undefined);
+    };
 
     return (
         <form onSubmit={submit}>
@@ -212,6 +286,9 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                             <Field label={t('Subject')} htmlFor="subject" error={form.errors.subject} hint={t('Placeholders: {{name}}, {{email}}')}>
                                 <Input id="subject" required maxLength={255} value={form.data.subject} onChange={(event) => form.setData('subject', event.target.value)} />
                             </Field>
+                            <Field label={t('Preheader')} htmlFor="preheader" error={form.errors.preheader} hint={t('The line mail programs show after the subject. Around 40–90 characters work best.')}>
+                                <Input id="preheader" maxLength={255} value={form.data.preheader} onChange={(event) => form.setData('preheader', event.target.value)} />
+                            </Field>
                             <Field
                                 label={t('Message Content')}
                                 error={form.errors.html_content}
@@ -219,10 +296,58 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                             >
                                 <RichEditor value={form.data.html_content} onChange={(html) => form.setData('html_content', html)} invalid={!!form.errors.html_content} />
                             </Field>
+                            <Field
+                                label={t('Plain-text version')}
+                                htmlFor="text-content"
+                                error={form.errors.text_content}
+                                hint={
+                                    writingText
+                                        ? t('Sent next to the HTML for the programs that do not show it. Merge tags work here too; the unsubscribe link is added at the end if it is missing.')
+                                        : t('Written automatically from the content when the message goes out.')
+                                }
+                            >
+                                {writingText ? (
+                                    <div className="grid gap-2">
+                                        <Textarea id="text-content" rows={10} className="font-mono text-sm" value={form.data.text_content} onChange={(event) => form.setData('text_content', event.target.value)} />
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button type="button" variant="outline" size="sm" onClick={startFromHtml}>
+                                                {t('Start from the content')}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => {
+                                                    form.setData('text_content', '');
+                                                    setWritingText(false);
+                                                }}
+                                            >
+                                                {t('Go back to the automatic one')}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <Button
+                                        id="text-content"
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="justify-self-start"
+                                        onClick={() => {
+                                            setWritingText(true);
+                                            startFromHtml();
+                                        }}
+                                    >
+                                        {t('Write it by hand')}
+                                    </Button>
+                                )}
+                            </Field>
                         </CardContent>
                     </Card>
 
                     <div className="grid gap-6">
+                        {exists && checklist.length > 0 && <Checklist items={checklist} stale={form.isDirty} />}
+
                         <Card>
                             <CardHeader>
                                 <CardTitle>{t('Recipients')}</CardTitle>
@@ -270,6 +395,24 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                     <CardDescription>{t('A message is sent only when it is "Ready": at the scheduled time, or when you send it now.')}</CardDescription>
                                 </CardHeader>
                                 <CardContent className="grid gap-5">
+                                    <Field label={t('From')} htmlFor="sender" error={form.errors.sender_identity_id} hint={senders.length === 0 ? t('Administrators add other senders in Administration → Senders.') : undefined}>
+                                        <Select
+                                            value={form.data.sender_identity_id === null ? 'default' : String(form.data.sender_identity_id)}
+                                            onValueChange={(value) => form.setData('sender_identity_id', value === 'default' ? null : Number(value))}
+                                        >
+                                            <SelectTrigger id="sender" className="w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="default">{defaultSender}</SelectItem>
+                                                {senders.map((sender) => (
+                                                    <SelectItem key={sender.id} value={String(sender.id)}>
+                                                        {sender.name} &lt;{sender.email}&gt;
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
                                     <Field label={t('Status')} htmlFor="status" error={form.errors.status}>
                                         <Select value={form.data.status} onValueChange={(value) => form.setData('status', value)}>
                                             <SelectTrigger id="status" className="w-full">

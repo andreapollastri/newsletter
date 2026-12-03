@@ -39,6 +39,11 @@ class Message extends Model
         'scheduled_at',
         'sent_at',
         'segment_id',
+        'preheader',
+        'sender_identity_id',
+        'text_content',
+        'paused_at',
+        'cancelled_at',
     ];
 
     /**
@@ -50,6 +55,8 @@ class Message extends Model
             'status' => MessageStatus::class,
             'scheduled_at' => 'datetime',
             'sent_at' => 'datetime',
+            'paused_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -75,6 +82,16 @@ class Message extends Model
     public function segment(): BelongsTo
     {
         return $this->belongsTo(Segment::class);
+    }
+
+    /**
+     * Who the message is sent as; none means the address of the mail configuration.
+     *
+     * @return BelongsTo<SenderIdentity, $this>
+     */
+    public function senderIdentity(): BelongsTo
+    {
+        return $this->belongsTo(SenderIdentity::class);
     }
 
     /**
@@ -124,10 +141,13 @@ class Message extends Model
         return [
             'excluded_tag_ids' => $this->excludedTags()->pluck('tags.id')->sort()->values()->all(),
             'html_content' => (string) $this->html_content,
+            'preheader' => $this->preheader,
             'segment_id' => $this->segment_id,
+            'sender_identity_id' => $this->sender_identity_id,
             'subject' => (string) $this->subject,
             'tag_ids' => $this->tags()->pluck('tags.id')->sort()->values()->all(),
             'template_id' => $this->template_id,
+            'text_content' => $this->text_content,
         ];
     }
 
@@ -145,6 +165,16 @@ class Message extends Model
 
         if (is_string($snapshot['template_id'] ?? null) && Template::query()->whereKey($snapshot['template_id'])->exists()) {
             $attributes['template_id'] = $snapshot['template_id'];
+        }
+
+        foreach (['preheader', 'text_content'] as $optional) {
+            if (array_key_exists($optional, $snapshot)) {
+                $attributes[$optional] = is_string($snapshot[$optional]) ? $snapshot[$optional] : null;
+            }
+        }
+
+        if (array_key_exists('sender_identity_id', $snapshot)) {
+            $attributes['sender_identity_id'] = $snapshot['sender_identity_id'] !== null && SenderIdentity::query()->whereKey($snapshot['sender_identity_id'])->exists() ? $snapshot['sender_identity_id'] : null;
         }
 
         if (array_key_exists('segment_id', $snapshot)) {
@@ -226,7 +256,10 @@ class Message extends Model
      */
     public static function audienceQuery(array $includedTagIds, array $excludedTagIds = [], ?Segment $segment = null): Builder
     {
-        $query = Subscriber::query()->where('status', SubscriberStatus::Confirmed);
+        // People who asked for a pause are left out until it ends.
+        $query = Subscriber::query()
+            ->where('status', SubscriberStatus::Confirmed)
+            ->where(fn (Builder $q) => $q->whereNull('paused_until')->orWhere('paused_until', '<=', now()));
 
         // A segment narrows the audience; tags then include and exclude within it.
         if ($segment !== null) {

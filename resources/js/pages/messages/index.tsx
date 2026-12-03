@@ -38,7 +38,7 @@ export default function MessagesIndex({ messages, filters, campaigns }: { messag
                     <SelectContent>
                         <SelectItem value="all">{t('All statuses')}</SelectItem>
                         {messageStatuses
-                            .filter((status) => viewer.can('messages.view-sent') || !['sent', 'sending'].includes(status.value))
+                            .filter((status) => viewer.can('messages.view-sent') || !['sent', 'sending', 'paused'].includes(status.value))
                             .map((status) => (
                                 <SelectItem key={status.value} value={status.value}>
                                     {t(status.label)}

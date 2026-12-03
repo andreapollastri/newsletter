@@ -50,6 +50,14 @@ class MessagePolicy
         return ! $this->isOut($message) && $user->can('messages.send');
     }
 
+    /**
+     * Pause, resume or stop a message that is going out.
+     */
+    public function control(User $user, Message $message): bool
+    {
+        return in_array($message->status, [MessageStatus::Sending, MessageStatus::Paused], true) && $user->can('messages.send');
+    }
+
     public function restore(User $user, Message $message): bool
     {
         return $user->can('messages.send');
@@ -71,6 +79,6 @@ class MessagePolicy
 
     private function isOut(Message $message): bool
     {
-        return in_array($message->status, [MessageStatus::Sent, MessageStatus::Sending], true);
+        return $message->status->isOut();
     }
 }

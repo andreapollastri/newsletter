@@ -1,43 +1,49 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ __('Subscribe to Newsletter') }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-100 min-h-screen flex items-center justify-center">
-    <div class="max-w-md w-full mx-4">
-        <div class="bg-white rounded-lg shadow-md p-8">
-            <h1 class="text-2xl font-bold text-gray-900 mb-6 text-center">{{ __('Subscribe to Newsletter') }}</h1>
-            
-            <form action="{{ route('subscribe.store') }}" method="POST" class="space-y-4">
-                @csrf
-                
-                <div>
-                    <label for="name" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Name (optional)') }}</label>
-                    <input type="text" name="name" id="name" value="{{ old('name') }}"
-                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    @error('name')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                
-                <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Email *') }}</label>
-                    <input type="email" name="email" id="email" value="{{ old('email') }}" required
-                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    @error('email')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                
-                <button type="submit" 
-                    class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors font-medium">
-                    {{ __('Subscribe') }}
-                </button>
-            </form>
+@extends('subscribe.layout')
+
+@section('title', __('Subscribe to Newsletter'))
+@section('icon', 'mail')
+
+@section('content')
+    <h1>{{ __('Subscribe to Newsletter') }}</h1>
+    <p class="lead">{{ __('Leave your address: we will send you a link to confirm it.') }}</p>
+
+    <form action="{{ route('subscribe.store') }}" method="POST">
+        @csrf
+        <input type="hidden" name="locale" value="{{ app()->getLocale() }}">
+
+        <div>
+            <label for="email">{{ __('Email *') }}</label>
+            <input type="email" name="email" id="email" value="{{ old('email') }}" required autocomplete="email">
+            @error('email')
+                <p class="error">{{ $message }}</p>
+            @enderror
         </div>
-    </div>
-</body>
-</html>
+
+        <div>
+            <label for="name">{{ __('Name (optional)') }}</label>
+            <input type="text" name="name" id="name" value="{{ old('name') }}" autocomplete="name">
+            @error('name')
+                <p class="error">{{ $message }}</p>
+            @enderror
+        </div>
+
+        @if ($topics->isNotEmpty())
+            <fieldset>
+                <legend>{{ __('What would you like to receive?') }}</legend>
+                @foreach ($topics as $topic)
+                    <label class="choice"><input type="checkbox" name="topics[]" value="{{ $topic->id }}" @checked(in_array($topic->id, (array) old('topics', []), true))> {{ $topic->name }}</label>
+                @endforeach
+            </fieldset>
+        @endif
+
+        {{-- Left empty by people, filled in by programs that fill in every field. --}}
+        <div class="trap" aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button type="submit">{{ __('Subscribe') }}</button>
+
+        <p class="hint">{{ __('You can leave at any time with the link at the bottom of every email.') }}</p>
+    </form>
+@endsection

@@ -5,16 +5,24 @@ namespace App\Http\Controllers\Web;
 use App\Audit\Audit;
 use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendNewsletterEmail;
+use App\Mail\NewsletterMail;
 use App\Models\Campaign;
 use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\Segment;
+use App\Models\SenderIdentity;
 use App\Models\Tag;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\MessageCompletionService;
 use App\Services\MessageDispatchService;
+use App\Services\MessageRenderer;
+use App\Support\MessageChecklist;
 use App\Support\NewsletterHtml;
+use App\Support\PlainText;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +56,7 @@ class MessageController extends Controller
                 ->withSum(['sends as opens_sum' => fn (Builder $query) => $query->whereNotNull('sent_at')], 'opens_count')
                 // Sent messages that only went to testing tags are not part of the list (2.x).
                 ->excludeSentTestingOnly()
-                ->unless($user->can('messages.view-sent'), fn (Builder $query) => $query->whereNotIn('status', [MessageStatus::Sent, MessageStatus::Sending]))
+                ->unless($user->can('messages.view-sent'), fn (Builder $query) => $query->whereNotIn('status', [MessageStatus::Sent, MessageStatus::Sending, MessageStatus::Paused]))
                 ->when($search !== '', fn (Builder $query) => $query->whereLike('subject', "%{$search}%"))
                 ->when($status, fn (Builder $query, string $value) => $query->where('status', $value))
                 ->when($campaign, fn (Builder $query, string $value) => $query->where('campaign_id', $value))
@@ -75,7 +83,11 @@ class MessageController extends Controller
                 'tag_ids' => [],
                 'excluded_tag_ids' => [],
                 'segment_id' => null,
+                'preheader' => '',
+                'sender_identity_id' => null,
+                'text_content' => '',
             ],
+            'checklist' => [],
             'can' => ['update' => true, 'delete' => false, 'send' => false],
         ]);
     }
@@ -177,7 +189,11 @@ class MessageController extends Controller
                 'tag_ids' => $message->tags->modelKeys(),
                 'excluded_tag_ids' => $message->excludedTags->modelKeys(),
                 'segment_id' => $message->segment_id,
+                'preheader' => (string) $message->preheader,
+                'sender_identity_id' => $message->sender_identity_id,
+                'text_content' => (string) $message->text_content,
             ],
+            'checklist' => MessageChecklist::for($message),
             'can' => [
                 'update' => true,
                 'delete' => $user->can('delete', $message),
@@ -217,16 +233,34 @@ class MessageController extends Controller
      * The email as a recipient would see it. Served sandboxed: whatever the HTML contains, it cannot
      * run scripts or act as the signed-in user.
      */
-    public function preview(Request $request, Message $message): HttpResponse
+    public function preview(Request $request, Message $message, MessageRenderer $renderer): HttpResponse
     {
         $this->authorize('view', $message);
 
         $user = $request->user();
 
-        return response(NewsletterHtml::preview($message, $user->name, $user->email))
+        return response($renderer->sample($message, $user->name, $user->email)->html)
             ->header('Content-Type', 'text/html; charset=UTF-8')
             ->header('Content-Security-Policy', "sandbox; default-src 'none'; img-src * data:; style-src 'unsafe-inline' *; font-src *")
             ->header('X-Robots-Tag', 'noindex');
+    }
+
+    /**
+     * The plain-text part as it would be written from the content being edited, for who wants to start
+     * from it rather than from an empty box.
+     */
+    public function plainText(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('messages.update') || $request->user()->can('messages.create'), 403);
+
+        $data = $request->validate([
+            'template_id' => ['nullable', 'uuid', 'exists:templates,id'],
+            'html_content' => ['required', 'string'],
+        ]);
+
+        $template = isset($data['template_id']) ? Template::query()->find($data['template_id']) : null;
+
+        return response()->json(['text' => PlainText::fromHtml(NewsletterHtml::mergeIntoTemplate($template?->html_content, $data['html_content']))]);
     }
 
     public function send(Message $message, MessageDispatchService $dispatcher): RedirectResponse
@@ -235,6 +269,12 @@ class MessageController extends Controller
 
         if ($message->status !== MessageStatus::Ready) {
             return back()->with('error', __('Set the message to "Ready" before sending it.'));
+        }
+
+        $problem = collect(MessageChecklist::for($message))->firstWhere('level', 'problem');
+
+        if ($problem !== null && $problem['key'] !== 'audience') {
+            return back()->with('error', $problem['title']);
         }
 
         $queued = $dispatcher->dispatch($message);
@@ -248,25 +288,110 @@ class MessageController extends Controller
         return redirect()->route('messages.index')->with('success', __('Message ":subject" is being sent to :count recipients.', ['subject' => $message->subject, 'count' => $queued]));
     }
 
-    public function test(Request $request, Message $message): RedirectResponse
+    public function test(Request $request, Message $message, MessageRenderer $renderer): RedirectResponse
     {
         $this->authorize('send', $message);
 
         $data = $request->validate(['test_email' => ['required', 'email', 'max:255']]);
 
-        $subject = NewsletterHtml::fillPlaceholders($message->subject, 'NAME', 'EMAIL', '#');
-        $html = NewsletterHtml::fillPlaceholders(NewsletterHtml::absolutizeImageSources(NewsletterHtml::compose($message)), 'NAME', 'EMAIL', '#');
+        $email = $renderer->sample($message->loadMissing('senderIdentity'), 'NAME', 'EMAIL');
 
-        Mail::html($html, function ($mail) use ($subject, $data): void {
-            $mail->to($data['test_email'])->subject('[TEST] '.$subject);
-            $mail->getSymfonyMessage()->getHeaders()
-                ->addTextHeader('List-Unsubscribe', '<'.route('unsubscribe.test').'>')
-                ->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
-        });
+        Mail::mailer(config('newsletter.mailer') ?: null)->to($data['test_email'])->send(new NewsletterMail(
+            '[TEST] '.$email->subject,
+            $email->html,
+            route('unsubscribe.test'),
+            $email->text,
+            $email->fromName,
+            $email->fromEmail,
+            $email->replyTo,
+        ));
 
         Audit::action('messages.test-sent', $message, ['to' => $data['test_email']]);
 
         return back()->with('success', __('Email sent to :email', ['email' => $data['test_email']]));
+    }
+
+    /**
+     * Stops a message that is going out: what has not left yet waits until it is resumed.
+     */
+    public function pause(Message $message): RedirectResponse
+    {
+        $this->authorize('control', $message);
+
+        $paused = Message::query()->whereKey($message->id)->where('status', MessageStatus::Sending)
+            ->update(['status' => MessageStatus::Paused, 'paused_at' => now()]);
+
+        if ($paused === 0) {
+            return back()->with('error', __('Only a message that is being sent can be paused.'));
+        }
+
+        Audit::action('messages.paused', $message, ['pending' => $this->pendingSends($message)->count()]);
+
+        return back()->with('success', __('Sending paused. Emails already handed to the mail server are on their way.'));
+    }
+
+    public function resume(Message $message, MessageCompletionService $completion): RedirectResponse
+    {
+        $this->authorize('control', $message);
+
+        $resumed = Message::query()->whereKey($message->id)->where('status', MessageStatus::Paused)
+            ->update(['status' => MessageStatus::Sending, 'paused_at' => null]);
+
+        if ($resumed === 0) {
+            return back()->with('error', __('This message is not paused.'));
+        }
+
+        $pending = $this->pendingSends($message)->pluck('id');
+        $pending->each(fn (string $id) => SendNewsletterEmail::dispatch($id));
+
+        Audit::action('messages.resumed', $message, ['pending' => $pending->count()]);
+        $completion->completeIfFinished($message->refresh());
+
+        return back()->with('success', __('Sending resumed: :count emails to go.', ['count' => $pending->count()]));
+    }
+
+    /**
+     * Stops a message for good: who has not received it yet never will. What was sent stays sent, and
+     * the report covers those people.
+     */
+    public function cancel(Message $message, MessageCompletionService $completion): RedirectResponse
+    {
+        $this->authorize('control', $message);
+
+        if (! in_array($message->status, [MessageStatus::Sending, MessageStatus::Paused], true)) {
+            return back()->with('error', __('Only a message that is being sent can be stopped.'));
+        }
+
+        // Paused first, so that no worker picks up a send between the count and the delete.
+        $message->forceFill(['status' => MessageStatus::Paused, 'paused_at' => $message->paused_at ?? now()])->save();
+
+        $dropped = $this->pendingSends($message)->delete();
+        $sent = $message->sends()->whereNotNull('sent_at')->count();
+
+        // Nobody received it: the attempts that failed go too, and the message starts over clean.
+        if ($sent === 0) {
+            $message->sends()->delete();
+        }
+
+        $message->forceFill(['cancelled_at' => now(), 'paused_at' => null, 'status' => $sent > 0 ? MessageStatus::Sending : MessageStatus::Draft])->save();
+
+        if ($sent > 0) {
+            $completion->completeIfFinished($message);
+        }
+
+        Audit::action('messages.cancelled', $message, ['sent' => $sent, 'not_sent' => $dropped]);
+
+        return back()->with('success', $sent > 0
+            ? __('Sending stopped: :sent received the message, :dropped will not.', ['sent' => $sent, 'dropped' => $dropped])
+            : __('Sending stopped before anyone received the message: it is a draft again.'));
+    }
+
+    /**
+     * @return HasMany<MessageSend, Message>
+     */
+    private function pendingSends(Message $message): HasMany
+    {
+        return $message->sends()->whereNull('sent_at')->whereNull('failed_at');
     }
 
     public function duplicate(Message $message): RedirectResponse
@@ -338,12 +463,15 @@ class MessageController extends Controller
             'opens' => (int) ($message->opens_sum ?? 0),
             'scheduled_at' => $message->scheduled_at?->toIso8601String(),
             'sent_at' => $message->sent_at?->toIso8601String(),
+            'paused_at' => $message->paused_at?->toIso8601String(),
+            'cancelled_at' => $message->cancelled_at?->toIso8601String(),
             'estimated' => $message->getEstimatedSendTime(),
             'can' => [
                 'view' => $user->can('view', $message),
                 'update' => $user->can('update', $message),
                 'delete' => $user->can('delete', $message),
                 'send' => $user->can('send', $message),
+                'control' => $user->can('control', $message),
             ],
         ];
     }
@@ -358,6 +486,8 @@ class MessageController extends Controller
             'templates' => Template::query()->orderBy('name')->get(['id', 'name']),
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
             'segments' => Segment::query()->orderBy('name')->get(['id', 'name']),
+            'senders' => SenderIdentity::query()->verified()->orderBy('name')->get(['id', 'name', 'email']),
+            'defaultSender' => trim(config('mail.from.name').' <'.config('mail.from.address').'>'),
             'canSchedule' => $user->can('messages.send'),
         ];
     }
@@ -381,6 +511,9 @@ class MessageController extends Controller
             'excluded_tag_ids' => ['array'],
             'excluded_tag_ids.*' => ['uuid', 'exists:tags,id'],
             'segment_id' => ['nullable', 'integer', 'exists:segments,id'],
+            'preheader' => ['nullable', 'string', 'max:255'],
+            'sender_identity_id' => ['nullable', 'integer', Rule::exists('sender_identities', 'id')->whereNotNull('verified_at')],
+            'text_content' => ['nullable', 'string', 'max:200000'],
         ]);
 
         $included = array_values($data['tag_ids'] ?? []);
@@ -407,6 +540,9 @@ class MessageController extends Controller
                 'subject' => $data['subject'],
                 'html_content' => $data['html_content'],
                 'segment_id' => $data['segment_id'] ?? null,
+                'preheader' => filled($data['preheader'] ?? null) ? trim($data['preheader']) : null,
+                'sender_identity_id' => $data['sender_identity_id'] ?? null,
+                'text_content' => filled($data['text_content'] ?? null) ? $data['text_content'] : null,
                 // 2.x: without the right to send, a message stays a draft with no schedule.
                 'status' => $canSchedule ? ($data['status'] ?? MessageStatus::Draft->value) : MessageStatus::Draft->value,
                 'scheduled_at' => $scheduledAt,

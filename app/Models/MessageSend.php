@@ -26,6 +26,9 @@ class MessageSend extends Model
         'error_message',
         'opens_count',
         'clicks_count',
+        'provider_message_id',
+        'delivered_at',
+        'complained_at',
     ];
 
     /**
@@ -36,6 +39,8 @@ class MessageSend extends Model
         return [
             'sent_at' => 'datetime',
             'failed_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'complained_at' => 'datetime',
             'opens_count' => 'integer',
             'clicks_count' => 'integer',
         ];

@@ -1,24 +1,30 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ __('Unsubscribe completed') }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-100 min-h-screen flex items-center justify-center">
-    <div class="max-w-md w-full mx-4">
-        <div class="bg-white rounded-lg shadow-md p-8 text-center">
-            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg class="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                </svg>
+@extends('subscribe.layout')
+
+@section('title', __('Unsubscribe completed'))
+@section('icon', 'check')
+@section('tone', 'ok')
+
+@section('content')
+    <h1>{{ __('Unsubscribe completed') }}</h1>
+    <p class="lead">{{ __('You will no longer receive our updates.') }}</p>
+
+    @if ($thanked ?? false)
+        <p class="notice ok" role="status">{{ __('Thank you, that helps us do better.') }}</p>
+    @elseif (isset($subscriber))
+        <hr>
+        <form action="{{ route('unsubscribe.reason', $subscriber) }}" method="POST" style="margin-top: 0">
+            @csrf
+            <fieldset>
+                <legend>{{ __('Would you tell us why? (optional)') }}</legend>
+                @foreach ($reasons as $key => $label)
+                    <label class="choice"><input type="radio" name="reason" value="{{ $key }}" required> {{ $label }}</label>
+                @endforeach
+            </fieldset>
+            <div>
+                <label for="comment">{{ __('Anything else?') }}</label>
+                <textarea name="comment" id="comment" maxlength="500"></textarea>
             </div>
-            <h1 class="text-2xl font-bold text-gray-900 mb-4">{{ __('Unsubscribe completed') }}</h1>
-            <p class="text-gray-600">
-                {{ __('You will no longer receive our updates.') }}
-            </p>
-        </div>
-    </div>
-</body>
-</html>
+            <button type="submit" class="quiet">{{ __('Send') }}</button>
+        </form>
+    @endif
+@endsection

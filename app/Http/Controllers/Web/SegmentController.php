@@ -80,7 +80,7 @@ class SegmentController extends Controller
     {
         $this->authorizeManagement($request);
 
-        if ($segment->messages()->whereIn('status', ['ready', 'sending'])->exists()) {
+        if ($segment->messages()->whereIn('status', ['ready', 'sending', 'paused'])->exists()) {
             return back()->with('error', __('A message that is ready or being sent uses this segment.'));
         }
 

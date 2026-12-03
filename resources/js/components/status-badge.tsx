@@ -31,6 +31,7 @@ const message: Record<string, [string, Tone]> = {
     draft: [msg('Draft'), 'neutral'],
     ready: [msg('Ready'), 'warning'],
     sending: [msg('Sending'), 'info'],
+    paused: [msg('Paused'), 'warning'],
     sent: [msg('Sent'), 'success'],
 };
 

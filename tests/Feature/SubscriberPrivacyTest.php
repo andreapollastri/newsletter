@@ -147,7 +147,7 @@ class SubscriberPrivacyTest extends TestCase
         $this->assertFalse($this->privacy()->isSuppressed('grace@example.com'));
         $this->assertSame(64, strlen($entry->email_hash));
         $this->assertNotSame(hash('sha256', 'ada@example.com'), $entry->email_hash, 'a plain hash could be reversed with a list of addresses');
-        $this->assertStringNotContainsString('ada', (string) json_encode(DB::table('suppressions')->get()));
+        $this->assertStringNotContainsStringIgnoringCase('ada@', (string) json_encode(DB::table('suppressions')->get()), 'the hash is hexadecimal, so "ada" alone could turn up in it by chance');
         $this->assertSame(64, strlen((string) Settings::get('privacy.suppression_key')));
 
         // Suppressing twice is one entry.

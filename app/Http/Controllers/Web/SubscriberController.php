@@ -11,6 +11,8 @@ use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Services\SubscriberPrivacy;
+use App\Services\SubscriberTimeline;
+use App\Support\UserLocale;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +50,7 @@ class SubscriberController extends Controller
         ]);
     }
 
-    public function show(Subscriber $subscriber): Response
+    public function show(Subscriber $subscriber, SubscriberTimeline $timeline): Response
     {
         $this->authorize('view', $subscriber);
 
@@ -58,7 +60,12 @@ class SubscriberController extends Controller
             'subscriber' => $this->row($subscriber) + [
                 'unsubscribed_at' => $subscriber->unsubscribed_at?->toIso8601String(),
                 'unsubscribed_from' => $subscriber->unsubscribedFromMessage?->subject,
+                'unsubscribe_reason' => $subscriber->unsubscribe_reason,
+                'unsubscribe_comment' => $subscriber->unsubscribe_comment,
+                'paused_until' => $subscriber->isPaused() ? $subscriber->paused_until->toIso8601String() : null,
             ],
+            'timeline' => $timeline->for($subscriber),
+            'reasons' => Subscriber::unsubscribeReasons(),
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'is_testing']),
             'fields' => $this->fieldDefinitions(),
             'consents' => $subscriber->consents()->with('recorder:id,name')->latest('id')->get()->map(fn (Consent $consent): array => [
@@ -117,7 +124,7 @@ class SubscriberController extends Controller
 
         $data = $this->validated($request, $subscriber);
 
-        $subscriber->fill(['email' => $data['email'], 'name' => $data['name'] ?? null]);
+        $subscriber->fill(['email' => $data['email'], 'name' => $data['name'] ?? null] + array_intersect_key($data, ['locale' => true, 'do_not_track' => true]));
         $this->applyStatus($subscriber, SubscriberStatus::from($data['status']));
         $subscriber->save();
         $subscriber->tags()->sync($data['tags'] ?? []);
@@ -399,6 +406,8 @@ class SubscriberController extends Controller
             'fields' => (object) $subscriber->fields(),
             'confirmed_at' => $subscriber->confirmed_at?->toIso8601String(),
             'created_at' => $subscriber->created_at?->toIso8601String(),
+            'locale' => $subscriber->locale,
+            'do_not_track' => $subscriber->do_not_track,
         ];
     }
 
@@ -428,6 +437,8 @@ class SubscriberController extends Controller
             'tags' => ['array'],
             'tags.*' => ['uuid', 'exists:tags,id'],
             'fields' => ['nullable', 'array'],
+            'locale' => ['sometimes', 'nullable', Rule::in(UserLocale::ALLOWED)],
+            'do_not_track' => ['sometimes', 'boolean'],
         ]);
 
         // Each custom field is checked against its own type before anything is saved.
