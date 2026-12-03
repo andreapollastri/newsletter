@@ -1,0 +1,587 @@
+# Newsletter v3 — implementation plan
+
+> Working document for the `v3` branch. It is removed before `v3` is merged into `main`
+> (its content moves to the README, the CHANGELOG and the website).
+>
+> **How to use it.** Every working session starts here: read sections 2–4, pick the first milestone in
+> section 11 that still has unchecked boxes, tick them as they land, and record anything that changes a
+> decision in section 12. Do not start a milestone before the previous one is green.
+
+| | |
+| :--- | :--- |
+| Baseline | `main` @ `154f4e4` — release 2.3.1 (Laravel 13, Filament 5, Livewire 4) |
+| Target | 3.0.0 — same domain, new interface, new auth, new capabilities |
+| Decided with the owner | 3 December 2026 (section 2) |
+| Delivery | commits per milestone on `v3`, one draft pull request to `main` |
+
+---
+
+## 1. Goal
+
+Turn Newsletter into a complete, self-hosted email marketing platform with a minimal, professional
+interface built on [shadcn/ui](https://ui.shadcn.com/), first-class REST API and MCP, full tracking,
+useful downloadable reports, GDPR tooling, six languages, time zones, granular permissions, SSO,
+passkeys, 2FA and an audit log — **without losing a single row of an existing 2.3 installation**.
+
+Not in 3.0: multi-tenancy (workspaces), SMS/push channels, a hosted SaaS mode, SAML.
+
+---
+
+## 2. Decisions
+
+### Confirmed by the owner
+
+| Topic | Decision |
+| :--- | :--- |
+| Interface | **Inertia + React + TypeScript + shadcn/ui.** Filament is removed completely (and Livewire with it). |
+| Advanced features in 3.0 | Segments and custom fields · Automations · A/B tests · Block editor · A professional editor for templates |
+| Data | If the database structure changes, existing data is **migrated**, never dropped (section 6). |
+| Import / export | Safe, usable import and export of the main entities (section 7.13). |
+| Sending | Scheduler + jobs on **Laravel's default queue** (no dedicated queue), through Laravel's mailer (`smtp`, `resend`, `ses`, …). |
+| Languages | Italian, English, French, German, Spanish, Portuguese — interface, public pages, system emails. |
+| Git | Branch `v3`, incremental commits per milestone, draft pull request to `main`. |
+
+### Taken as defaults (change them in section 12 if they are wrong)
+
+| Topic | Default | Why |
+| :--- | :--- | :--- |
+| Tenancy | Single organisation, many users | "Multi-user with roles and permissions"; same shape as Boogle, Hackly, Checkin |
+| SSO protocol | Generic **OpenID Connect** with discovery | Checkin is a standard OIDC provider (code + PKCE, JWKS, UserInfo), and so are Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID: one client covers all of them |
+| Local sign-in | Laravel **Fortify**: password, TOTP 2FA with recovery codes, passkeys | Same building blocks as Checkin (`Features::twoFactorAuthentication`, `Features::passkeys`) |
+| Permissions | `spatie/laravel-permission`, custom roles, the three 2.x roles kept as system roles | Preferred dependency set; 2.x behaviour stays identical for existing users |
+| API tokens | Sanctum stays; token abilities become granular scopes | No breaking change for existing tokens (`api`, `mcp` keep working) |
+| MCP sign-in | Sanctum token (as today) **and** OAuth 2.1 through Passport, opt-in | OAuth is what remote MCP clients expect; opt-in because it needs keys |
+| Tests | PHPUnit stays | Repository convention (`CLAUDE.md`) |
+| PHP floor | `^8.3` stays | Existing installations; raise only if a dependency forces it — stop and ask first |
+
+---
+
+## 3. Constraints that shape everything
+
+1. **The 2.3 updater installs 3.0 by itself.** On the *Stable* channel with automatic updates on (the
+   default), an installation moves to the newest `X.Y.Z` tag the night it is published. The 2.3 updater
+   does exactly this and nothing else: database backup → `composer install --no-dev` → `npm ci && npm run build`
+   → `php artisan migrate --force` → cache rebuild → `queue:restart` → `php artisan about` (boot check);
+   on failure it restores code and database. Therefore:
+   - every schema change **and every data backfill** runs inside `php artisan migrate`;
+   - 3.0 boots and works with a 2.3 `.env`: **no new required variable, no manual command** (no
+     `passport:keys`, no `storage:link`, no seeder);
+   - `npm run build` must succeed with Node 22 and the memory of a small VPS (check the build's peak memory).
+2. **Pre-release tags are safe, `main` is not.** The updater only recognises `^v?\d+\.\d+(\.\d+)?$`, so
+   `3.0.0-beta.1` is ignored by every installation. The *Beta* channel follows the head of `main`:
+   **nothing of v3 is merged into `main` until 3.0.0 is ready.**
+3. **Storage time zone.** `config/app.php` hard-codes `'timezone' => 'Europe/Rome'`, so every timestamp
+   in existing databases is Rome local time. See 7.5 — the storage zone is frozen, not converted.
+4. **Repository rules** (`CLAUDE.md`): PHPUnit, Pint (`vendor/bin/pint --dirty --format agent`), every
+   change tested, no test removed without approval, dependencies changed only with approval. Section 10
+   lists the Filament-coupled tests that must be rewritten and section 4 the dependency changes: both need
+   the owner's explicit OK in the pull request.
+5. **Environment.** `composer install` and `npm install` must work in the working session. If package
+   installs are refused, stop: nothing in this plan can be verified without them.
+
+---
+
+## 4. Stack
+
+Versions are resolved by Composer/npm at install time; the list says *what*, not *which number*. Anything
+marked *verify* must be checked against Laravel 13 / React 19 before it is adopted, and replaced by the
+fallback if it does not fit.
+
+**Remove:** `filament/filament` (and Livewire), `darkaonline/l5-swagger`, `public/js/filament`,
+`public/css/filament`, `public/fonts/filament`, `app/Filament`, `resources/views/filament`,
+`app/Providers/Filament`, the `filament:upgrade` Composer script.
+
+**Keep:** `laravel/framework` 13, `laravel/sanctum`, `laravel/mcp`, `spatie/laravel-backup`,
+`league/flysystem-aws-s3-v3`, `andreapollastri/boogle-client`, the self-updater (`app/Updates`),
+Tailwind 4, Vite.
+
+**Add — PHP**
+
+| Package | Purpose |
+| :--- | :--- |
+| `inertiajs/inertia-laravel` (v3) | Server side of the interface |
+| `laravel/fortify` | Sign-in, password reset, TOTP, passkeys |
+| `laravel/wayfinder` | Typed routes for the React side |
+| `laravel/socialite` + `firebase/php-jwt` | OIDC client: redirect/callback plumbing and ID token validation |
+| `laravel/passport` | OAuth 2.1 server for MCP only, opt-in |
+| `spatie/laravel-permission` | Roles and permissions |
+| `spatie/laravel-activitylog` | Store of the audit log |
+| `spatie/simple-excel` (OpenSpout) | Streaming CSV/XLSX import and export |
+| `dompdf/dompdf` *(verify)* | PDF reports without a headless browser on the server |
+| `dedoc/scramble` *(verify; fallback: keep l5-swagger)* | OpenAPI 3.1 generated from the code |
+| `matomo/device-detector` *(verify)* | Email client / device from the user agent |
+
+**Add — JavaScript**
+
+| Package | Purpose |
+| :--- | :--- |
+| `react` 19, `@inertiajs/react` 3, `typescript` | Interface |
+| shadcn/ui (Radix/Base UI primitives, `lucide-react`, `sonner`, `cmdk`) | Components, copied into `resources/js/components/ui` |
+| `recharts` (shadcn charts) | Charts |
+| `@tanstack/react-table` | Data tables (server-side pagination, sorting, filters) |
+| `@laravel/passkeys` | WebAuthn ceremonies |
+| `i18next` + `react-i18next` | Translations on the React side |
+| `grapesjs` + `grapesjs-mjml` + `mjml-browser` *(verify in a spike, 7.8)* | Block editor |
+| `@uiw/react-codemirror` (CodeMirror 6) | Code editor of the template studio |
+| `@xyflow/react` | Automation flow builder |
+| `@tiptap/react` | Simple rich-text body (today's Filament `RichEditor`) |
+| `vitest`, `@testing-library/react`, `playwright` | Front-end tests; screenshots and recordings for the website |
+
+The starting point for layout, auth and settings pages is the official Laravel React starter kit
+(Inertia 3, React 19, Tailwind 4, shadcn/ui, Fortify): generate it in a scratch directory and port its
+files, do not hand-write what it already provides.
+
+---
+
+## 5. Code layout
+
+```
+app/
+  Actions/            one class per use case (SendMessage, ImportSubscribers, EraseSubscriber, …)
+  Http/Controllers/   Web (Inertia) · Api/V1 · Public (subscribe, tracking, preferences) · Webhooks
+  Http/Requests/      one form request per write
+  Http/Resources/     API resources (v1)
+  Models/  Policies/  Enums/  Jobs/  Mail/  Mcp/  Services/  Support/  Updates/     (existing, extended)
+  Sso/                OIDC provider, discovery, ID token validation, provisioning
+  Audit/              access-event subscriber, activity describers
+  Reports/            report builders + CSV/XLSX/PDF writers
+  Transfers/          importers, exporters, bundle manifest
+  Automations/        triggers, step handlers, runner
+resources/js/
+  components/ui/      shadcn components        components/   app components (data-table, charts, editors)
+  layouts/            app (sidebar), auth, settings, public
+  pages/              one directory per area (section 8)
+  lib/  hooks/  types/  i18n/
+lang/{it,en,fr,de,es,pt}.json      single source for PHP and React
+docs/                 the website (Netlify publishes this directory as is)
+```
+
+New base folders under `app/` (`Actions`, `Sso`, `Audit`, `Reports`, `Transfers`, `Automations`) need the
+owner's OK (repository rule).
+
+---
+
+## 6. Database: changes and data migration
+
+### Rules
+
+- **Additive only in 3.0.** New tables and nullable/defaulted columns. Nothing is renamed or dropped;
+  legacy columns and tables that are fully replaced are dropped in 3.1, one release later.
+- **Backfills live in migrations**, written with the query builder (never models), chunked, idempotent
+  (safe to run twice), and working on SQLite, MySQL and PostgreSQL.
+- **Heavy backfills** (anything proportional to opens/clicks) do not block `migrate`: the migration
+  dispatches a chunked, resumable job on the default queue and records progress in `settings`; until it
+  finishes, reports compute those values live.
+- **Proof.** `tests/Feature/Upgrade/UpgradeFrom23Test` loads a fixture of the 2.3.1 schema with
+  representative rows (`tests/Fixtures/schema-2.3.1.sql`, generated once from `main`), runs `migrate`,
+  and asserts: row counts per table unchanged, every user keeps equivalent permissions, 2FA secrets still
+  verify, message statuses and schedules unchanged, and `NewsletterReportingService` returns the same
+  numbers before and after. A second test upgrades a database produced by `newsletter:seed-data` on 2.3.1.
+- `newsletter:upgrade --check` (new command, optional for the operator): read-only preflight that reports
+  what the upgrade will touch and warns about anything that needs attention (see the 2FA row below).
+
+### Map
+
+| Area | 2.3.1 | 3.0 | Data migration |
+| :--- | :--- | :--- | :--- |
+| Roles | `users.role` (`editor`/`manager`/`administrator`) | Spatie tables; system roles *Editor*, *Manager*, *Administrator*, new *Analyst* | Create permissions and system roles; assign each user the role named by `users.role`. `users.role` stays (unused) until 3.1 |
+| 2FA (TOTP) | Filament: `app_authentication_secret`, `app_authentication_recovery_codes` | Fortify: `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at` | Re-encrypt the secret in Fortify's format so the same authenticator app keeps working. Recovery codes: convert if readable, otherwise clear them and ask for new ones at next sign-in. A secret that cannot be decrypted leaves 2FA off and sets `two_factor_setup_required`. **Verify both formats in code before writing this migration** |
+| 2FA (email codes) | `has_email_authentication` | no equivalent in Fortify | Set `two_factor_setup_required`: at next sign-in the user must add TOTP or a passkey before going on (no silent downgrade) |
+| Users | — | `timezone`, `two_factor_setup_required`, `last_login_at`, `suspended_at`, `invited_at` | `timezone` = the application's zone |
+| Subscribers | `email`, `name`, `status`, tokens, dates | + `locale`, `timezone`, `source`, `do_not_track`, `unsubscribe_reason`, `unsubscribe_source`, `last_engaged_at` | `source = 'legacy'`; `last_engaged_at` by the queued backfill |
+| Consent | — | `consents` (what, when, how, proof) | One row per confirmed subscriber: `granted_at = confirmed_at`, `source = 'legacy'`, proof empty and flagged as *pre-3.0, not captured* — it never invents evidence |
+| Subscription history | dates on `subscribers` | `subscription_events` (subscribed, confirmed, unsubscribed, bounced, complained, erased) | Rebuilt from `created_at`, `confirmed_at`, `unsubscribed_at`, `bounces` |
+| Custom fields | — | `custom_fields`, `subscriber_field_values` | none |
+| Segments | tags include/exclude on messages | `segments` (rule tree) + `messages.segment_id`; tag targeting stays | none |
+| Suppression | — | `suppressions` (hashed email, reason) | None: unsubscribed and bounced subscribers keep their rows and their status already blocks them. The list starts empty and fills from erasures and complaints |
+| Messages | subject, body, status, schedule | + `preheader`, `from_name`, `from_email`, `reply_to`, `editor` (`simple`/`blocks`/`html`), `design` (json), `mjml`, `text_content`, `timezone`, `created_by`, `settings` (json); statuses + `paused`, `cancelled` | `editor = 'simple'`, `timezone` = application zone, sender left null (= mailer default, as today) |
+| A/B tests | — | `message_variants`, `message_sends.variant_id` | none |
+| Templates | `name`, `html_content`, `placeholders` | + `editor`, `design`, `mjml`, `description`, `category`, `thumbnail_path`; `template_versions` | `editor = 'html'`; version 1 created for each template |
+| Sends | `sent_at`, `failed_at`, counters | + `provider_message_id`, `delivered_at`, `first_opened_at`, `first_clicked_at`, `automation_run_id` | `first_*` by the queued backfill |
+| Opens / clicks | one row per send (opens) and per send+URL (clicks) | same rows + `hits`, `last_at`, `client`, `device`, `os`, `country`, `is_machine`; `message_links` | `hits = 1`; `message_links` from distinct clicked URLs per message |
+| Bounces | `type`, `raw_message` | + `code`, `source` (`imap`/`webhook`), `provider`; `delivery_events` for delivered/deferred/complained | none |
+| API tokens | abilities `api`, `mcp` | granular scopes | None: `api` is read as "all API scopes", `mcp` as "MCP" |
+| Queue | jobs on `newsletters` | default queue | `database` driver: pending rows move to the default queue name. Other drivers: `start-worker.sh` keeps listening on `newsletters` for 3.0; `newsletter:process-pending` already re-dispatches unsent sends |
+| Filament import/export history | `imports`, `exports`, `failed_import_rows` | `data_transfers` | Not migrated (job history only); tables left in place until 3.1 |
+| Notifications | Filament database notifications | Laravel database notifications in the new bell menu | Rendered from the same `title`/`body` keys |
+| Runtime settings | env/config only | `settings` (key, json) | Seeded from the current config so behaviour is identical after the upgrade |
+| New, empty | — | `passkeys`, `sso_providers`, `sso_identities`, `activity_log`, `automations`, `automation_steps`, `automation_runs`, `webhooks`, `webhook_deliveries`, `report_schedules`, `saved_blocks`, `media` | none |
+
+---
+
+## 7. Features
+
+### 7.1 Sign-in and account security
+- Fortify: password sign-in with throttling, password reset, password confirmation for sensitive actions.
+- **2FA (TOTP)** with confirmation and recovery codes; **passkeys** (WebAuthn) for passwordless sign-in and
+  as a second factor; several passkeys per user, named, with last-used date.
+- Policy (Settings → Security): require a second factor for everyone or per role; password rules (the
+  existing ones stay); session lifetime.
+- Sessions: list and revoke own sessions (works with the `database` session driver, hidden otherwise).
+- Users are **invited** by email (signed link, expiry) instead of receiving a password typed by an admin;
+  accounts can be suspended.
+- `newsletter:make-user` replaces `make:filament-user`; the first account is still an Administrator.
+
+### 7.2 Single sign-on (OpenID Connect)
+- Any number of providers, managed in Settings → Single sign-on (permission `sso.manage`), client secret
+  encrypted at rest. Presets that only pre-fill issuer, scopes and claims: **Microsoft Entra ID, Google,
+  Okta, Keycloak, Authentik, Pocket ID, Checkin**, plus *Custom OIDC* (issuer URL → discovery).
+- Authorization Code + **PKCE (S256)**, `state` and `nonce`; ID token validated against the provider's
+  JWKS (`iss`, `aud`, `exp`, `nonce`, signature; keys cached, refreshed on unknown `kid`).
+- Provisioning per provider: link by verified email only (`email_verified`), create users just-in-time
+  (on/off), allowed email domains, default role, optional mapping *claim value → role* (e.g. groups).
+- Options: "SSO only" (password sign-in hidden, with a break-glass Administrator), whether a sign-in from
+  this provider still asks for the local second factor, RP-initiated logout.
+- Callback: `/auth/sso/{provider}/callback`. Env-based configuration of one provider is supported for
+  installations that prefer files to the interface.
+- Tested against a fake provider (discovery, JWKS, token endpoint) and manually against Checkin.
+
+### 7.3 Roles and permissions
+- Permissions are `area.action`: `dashboard.view` · `subscribers.{view,create,update,delete,import,export,erase}`
+  · `tags.manage` · `fields.manage` · `segments.{view,manage}` · `campaigns.{view,create,update,delete}`
+  · `messages.{view,view-sent,create,update,delete,send}` · `templates.{view,manage}`
+  · `automations.{view,manage,activate}` · `reports.{view,export}` · `suppression.manage` · `gdpr.manage`
+  · `users.manage` · `roles.manage` · `tokens.{own,all}` · `webhooks.manage` · `sso.manage`
+  · `settings.manage` · `audit.{view,export}` · `updates.manage` · `data.backup`.
+- System roles reproduce the 2.x matrix exactly (the README table becomes a test): *Editor* (draft
+  messages in existing campaigns, own campaigns), *Manager*, *Administrator* (everything, cannot be
+  deleted, at least one must exist); new *Analyst* (read-only + reports). Custom roles from a
+  permission-matrix page.
+- Policies check permissions; the interface receives the current user's abilities as Inertia shared data
+  and hides what is not allowed. The API and MCP enforce the same policies **and** the token's scopes.
+
+### 7.4 Audit log
+- **Access:** sign-in, failed sign-in, lockout, sign-out, password reset, 2FA and passkey changes, SSO
+  sign-in, invitation, suspension, token created/revoked.
+- **Actions:** create/update/delete of every main entity with a field diff (secrets and email bodies
+  excluded), send/schedule/cancel, import/export (who, filters, rows, file hash), GDPR erasure and data
+  export, role and permission changes, settings and SSO changes, updates, every MCP tool call and every
+  API write (actor = token owner, token name recorded).
+- Each entry: actor, event, subject, IP, user agent, time. Page for `audit.view`: filters (person, event,
+  entity, period, IP), detail drawer with the diff, CSV export (`audit.export`). Retention configurable
+  (default 12 months), pruned by the scheduler. Entries are append-only from the interface.
+
+### 7.5 Languages and time zones
+- `lang/*.json` stays the single source; the React side loads the same files (i18next). A test fails when
+  a key is missing in any of the six languages. Public pages and system emails follow the subscriber's
+  `locale`, the interface follows the user's.
+- **Storage zone is frozen:** `'timezone' => env('APP_TIMEZONE', 'Europe/Rome')`. Existing installations
+  have no `APP_TIMEZONE`, so their data keeps meaning what it meant; `.env.example` sets `APP_TIMEZONE=UTC`
+  for new installations. The variable is documented as "never change after installation".
+- **Display zone is separate:** organisation default (Settings) and per-user `timezone`. JSON always
+  carries ISO-8601 UTC; the interface formats with `Intl` in the user's zone. Scheduling shows and accepts
+  the chosen zone and states the equivalent in the organisation's zone.
+- Optional *send at the subscriber's local time* when `subscribers.timezone` is known (others fall back to
+  the message's zone).
+
+### 7.6 Contacts
+- Subscribers with **custom fields** (text, number, date, boolean, single/multi choice), tags, activity
+  timeline (subscribed, sends, opens, clicks, bounces, unsubscribes, consents), notes.
+- **Segments:** rule tree (AND/OR) over status, tags, fields, sign-up date and source, locale, engagement
+  (opened / clicked / did not open — a message, the last N messages, the last N days), bounces. Compiled
+  to an Eloquent query from a whitelist of fields and operators; live count; usable as a message audience
+  next to today's include/exclude tags.
+- **Suppression list** (hashed addresses that must never be mailed or re-imported).
+- Public pages, localised and restyled: subscribe (double opt-in), confirmation, **preference centre**
+  (topics = tags marked public, language, pause), unsubscribe with optional reason, one-click
+  unsubscribe (RFC 8058, unchanged), view in browser. Embeddable sign-up form snippet.
+
+### 7.7 Campaigns, messages, A/B tests
+- Campaigns and messages keep their shape. New per message: preheader, sender name/address/reply-to
+  (from verified sender identities), plain-text part (generated, editable), pre-send checklist (subject,
+  unsubscribe link, physical address, broken links, images without `alt`, size above Gmail's clipping
+  limit, audience size), test send, schedule with time zone, pause/resume/cancel while sending.
+- **A/B test:** 2–4 variants of subject, preheader, sender name or content; sample size (%), metric (open
+  or click rate), test duration, winner sent automatically or after approval. Guard on minimum sample; a
+  note explains why click rate is the more reliable metric (mail privacy proxies inflate opens).
+
+### 7.8 Templates and editors
+Three ways to write, all producing plain HTML stored in `html_content` so the sending pipeline does not
+change and the server never needs Node at send time:
+
+1. **Simple** — rich text inside a template's `{{body}}` (today's behaviour).
+2. **Blocks** — drag-and-drop designer producing MJML → responsive HTML compiled in the browser. Blocks:
+   section/columns, text, image, button, divider, spacer, social, hero, card, footer with unsubscribe and
+   address. Saved blocks, **brand kit** (logo, colours, fonts) applied as a theme, merge-tag picker, media
+   library (resized uploads on the public/S3 disk), desktop/mobile/dark preview, undo/redo.
+   *Spike first:* GrapesJS + `grapesjs-mjml` with React 19 and Vite 8 (licence, bundle size as a lazy
+   chunk, output quality in Outlook/Gmail). Fallbacks, in order: Easy Email (React + MJML), EmailBuilder.js.
+   Record the outcome in section 12.
+3. **Template studio** (the professional editor) — CodeMirror 6 with HTML and MJML modes, split live
+   preview in a sandboxed iframe, device widths and dark-mode simulation, merge-tag autocompletion, lint
+   (unclosed tags, missing `alt`, missing `{{unsubscribe_url}}`, relative URLs, size), CSS inlining on save,
+   **version history** with diff and restore, duplicate, thumbnails, preview with a real subscriber's data,
+   starter gallery of six well-built templates.
+
+Merge tags stay literal replacements (no template engine evaluated): `{{body}}`, `{{name}}`, `{{email}}`,
+`{{unsubscribe_url}}` (unchanged) + `{{preferences_url}}`, `{{view_in_browser_url}}`, `{{field.KEY}}`,
+default values (`{{name|there}}`), `{{organisation_address}}`.
+
+### 7.9 Sending
+- `newsletter:send-scheduled` (every minute) finds due messages and dispatches `PrepareMessageSends`,
+  which streams recipients in chunks, creates `message_sends` and dispatches `SendNewsletterEmail` in a
+  batch — all on the **default connection and queue** (`onQueue('newsletters')` is removed;
+  `NEWSLETTER_QUEUE` exists but is empty by default).
+- Mailer: `NEWSLETTER_MAILER` (empty = Laravel's default mailer). Any driver, including `failover` and
+  `roundrobin`.
+- Kept: rate limits per minute/hour/day, no duplicate sends, `newsletter:process-pending`, UTM, testing
+  tags, IMAP bounces. New: pause/resume/cancel, per-domain throttling (optional), `provider_message_id`
+  captured from the `MessageSent` event.
+- **Provider webhooks** (signed, verified): Resend, Amazon SES (SNS), Postmark, Mailgun → delivered,
+  bounced, complained, deferred. IMAP stays the provider-agnostic path for plain SMTP.
+
+### 7.10 Tracking
+- Events: sent, delivered (when the provider says so), opened (unique + total), clicked (per link, unique
+  + total), bounced (hard/soft, code), complained, unsubscribed (reason, source), failed, viewed in browser.
+- Opens from mail-privacy proxies and scanners are flagged `is_machine` and reported separately.
+- Email client, device, OS from the user agent; country only with an optional local GeoIP database (off
+  by default).
+- Signed click links and the "ignore engagement of bounced sends" rule stay.
+- Privacy modes (Settings → Privacy): *full*, *anonymous* (no IP, no user agent, aggregate only), *off*;
+  per-subscriber `do_not_track`.
+
+### 7.11 Automations
+- Triggers: subscribed/confirmed, tag added/removed, field changed, date field (anniversary), link clicked,
+  inactive for N days, manual (API, MCP, webhook).
+- Steps: send email, wait (duration, or until a weekday/time in a zone), condition (opened, clicked, has
+  tag, field) with yes/no branches, add/remove tag, set field, call webhook, exit. Re-entry rules.
+- `newsletter:run-automations` (every minute) claims due runs atomically and dispatches
+  `AdvanceAutomationRun` on the default queue. Emails go through the normal pipeline, so tracking,
+  unsubscribes, rate limits and reports apply unchanged.
+- Visual builder (React Flow), draft/active/paused, per-step statistics, people currently in each step.
+
+### 7.12 Reports and downloads
+- **Dashboard:** KPIs with trend against the previous period, sends/opens/clicks over time, audience
+  growth, latest messages, deliverability health.
+- **Message report:** funnel (sent → delivered → opened → clicked), first-48-hours timeline, links ranked,
+  clients and devices, receiving domains (Gmail, Outlook, …) with bounce rates, bounce breakdown,
+  unsubscribe reasons, A/B result, recipients table with filters.
+- **Also:** campaign comparison, audience growth by source, engagement cohorts (active / at risk /
+  inactive), best time to send (weekday × hour heat map), automation performance.
+- **Download** every report as **PDF** (branded, charts as SVG), **XLSX** (one sheet per table), **CSV**,
+  JSON. Scheduled delivery by email (weekly/monthly, chosen recipients). Read-only share link (signed,
+  expiring, revocable).
+- Numbers come from one place (`NewsletterReportingService`, extended) for the interface, the API, MCP
+  and the downloads; testing-tag sends stay excluded.
+
+### 7.13 Import and export
+- **Entities:** subscribers (with tags, fields, status, consent), tags, custom fields, segments,
+  suppression list, templates, campaigns and messages (content and settings; statistics on request),
+  automations, users and roles (never passwords or secrets), settings (never secrets).
+- **Formats:** CSV and XLSX for tabular data; versioned JSON for structured entities; a **portable
+  bundle** (ZIP with `manifest.json`: schema version, application version, counts, SHA-256 per file) to
+  move everything between installations.
+- **Import wizard:** upload → detect encoding/delimiter → map columns (remembered per source) → options
+  (update or skip existing, tag everything, status policy) → **dry run** with a validation report →
+  confirm → chunked jobs on the default queue with live progress → result with a downloadable error file →
+  undo of the records the import created.
+- **Import rules, each one tested:** an import never resubscribes an unsubscribed, bounced, complained or
+  suppressed address; importing as *confirmed* requires the operator to state the lawful basis and source
+  (stored as the consent record), otherwise people are imported as *pending* and receive the double
+  opt-in email; incoming ids are never trusted (references resolve by natural keys: tag name, field key,
+  template name); HTML is sanitised like editor output; type, size and row limits; streaming reader;
+  idempotent per file hash; one transaction per chunk.
+- **Export:** entity + current filters or segment + columns + format → queued → private disk → signed,
+  expiring link bound to the requesting user → notification → pruned after 24 hours. Spreadsheet formula
+  injection is neutralised. Exports containing personal data ask for password confirmation and can be
+  delivered as an encrypted ZIP.
+- Permissions `*.import` / `*.export` / `data.backup`; every transfer is in the audit log. The same
+  operations exist in the API (asynchronous: `202` + status resource) and in MCP.
+
+### 7.14 GDPR
+- **Consent proof** per subscriber: text shown, form/source, time, IP and user agent (subject to the
+  privacy mode), double opt-in confirmation.
+- **Access and portability:** one click (or API call) produces everything held about a person as JSON + CSV.
+- **Erasure:** removes personal data, anonymises statistics (counts stay, identity goes), adds the hashed
+  address to the suppression list; audit entry kept.
+- **Retention:** configurable pruning of tracking IPs/user agents, raw bounce messages, unconfirmed
+  sign-ups, exports, audit log — run by the scheduler, each rule visible in Settings → Privacy.
+- Unsubscribe always one click, never behind a sign-in; `List-Unsubscribe` headers stay.
+- Organisation details (name, postal address, privacy policy URL, DPO contact) shown on public pages and
+  available as merge tags. A documentation page lists what is stored, where, and for how long.
+
+### 7.15 REST API v1
+- `/api/v1/…`; today's unversioned routes remain as deprecated aliases for all of 3.x.
+- Resources: subscribers (incl. bulk upsert), tags, fields, segments (incl. preview count), suppression,
+  templates, campaigns, messages (schedule, send, pause, cancel, test, report), variants, automations
+  (incl. trigger), reports, imports, exports, GDPR (export, erase), webhooks, audit log, users and roles.
+- Conventions: Sanctum bearer tokens with scopes (`subscribers:read`, `messages:send`, …) checked together
+  with the owner's permissions; cursor pagination; filtering, sorting, sparse fieldsets, includes;
+  `Idempotency-Key` on writes; rate limits with standard headers; errors as RFC 9457 problem details.
+- OpenAPI 3.1 generated from the code, browsable at `/docs/api`, exported to `storage/api-docs` for the
+  website. Contract tests assert the published spec matches the responses.
+
+### 7.16 MCP
+- Endpoint unchanged (`/mcp/newsletter`). Auth: Sanctum token with the `mcp` scope (as today) and, when
+  enabled in Settings, **OAuth 2.1** via Passport (`Mcp::oauthRoutes()`, discovery + dynamic client
+  registration) — enabling it generates the keys, so the upgrade itself needs no manual step.
+- **Tools** (read-only ones annotated as such; every tool checks the acting user's permissions):
+  campaigns, messages and templates (list, get, create, update), message report, overall report, send
+  history analysis, best time to send, subscribers (search, get with timeline, upsert, tag, unsubscribe),
+  tags, segments (list, create, preview), automations (list, trigger), generate template HTML, send test.
+  **Scheduling and sending from MCP are off by default** (Settings → AI); when on, they require
+  `messages.send` and an explicit `confirm` argument. Option to mask email addresses in MCP responses.
+- **Resources:** a template's HTML, a message's rendered HTML, the merge-tag reference, the brand kit, the
+  overview report. **Prompts:** write a campaign, analyse the last send, plan a re-engagement, improve
+  subject lines (plus the existing assistant prompt).
+- Every call is audit-logged and rate-limited. Tests with the package's testing helpers; connection
+  instructions for Claude, Claude Code, Cursor and VS Code on the website.
+
+### 7.17 Outgoing webhooks
+Subscriptions to events (subscriber created/confirmed/unsubscribed/bounced/complained, message
+sent/completed, link clicked, import/export finished), HMAC-SHA256 signature with timestamp, retries with
+backoff, delivery log with replay, automatic disable after repeated failures.
+
+### 7.18 Settings and updates
+Organisation, branding, sender identities, mail and queue status (read-only diagnostics + test email),
+security, SSO, privacy, AI/MCP, API tokens, webhooks, updates. The Updates page is ported as is
+(`app/Updates` untouched apart from what 3.0 needs: the asset build, the `VERSION` file).
+
+---
+
+## 8. Interface
+
+**Design rules:** shadcn/ui defaults, neutral palette, one accent, generous whitespace, no decoration that
+carries no information; light, dark and system themes; sidebar layout (collapsible, remembered); ⌘K
+command palette; every list is a data table with server-side search, filters, sorting, column visibility,
+bulk actions and export; empty states that explain the next step; skeletons while loading; toasts for
+results; destructive actions confirmed; keyboard reachable, WCAG AA contrast; responsive down to a phone.
+
+| Area | Pages |
+| :--- | :--- |
+| Auth | sign in (password, passkey, SSO buttons) · 2FA challenge · forgot/reset password · accept invitation · forced second-factor setup |
+| Dashboard | overview |
+| Audience | subscribers (list, detail with timeline, create/edit) · segments (list, builder) · tags · custom fields · suppression · imports |
+| Campaigns | campaigns (list, detail) · messages (list, compose: content → audience → A/B → schedule → review; report) |
+| Content | templates (gallery, studio) · saved blocks · media · brand kit |
+| Automations | list · builder · run history |
+| Reports | overview · campaigns · audience · engagement · best time · scheduled reports · exports |
+| Developers | API tokens · webhooks · API reference · MCP |
+| Administration | users · roles · audit log · single sign-on · settings · privacy · updates |
+| Account | profile · language and time zone · password · two-factor · passkeys · sessions |
+| Public | subscribe · confirm · preferences · unsubscribe · view in browser · shared report |
+
+---
+
+## 9. Website (`docs/`)
+
+Static, no build step on Netlify (publish `docs/` as today). English. Visual direction in the family of
+`cipi.sh` and `larapilot.web.ap.it`: strong hero, real product, motion that explains.
+
+- **Landing:** hero with headline, install command and a framed, *interactive* product window (tabs
+  switch between real screens; light/dark toggle swaps the screenshots); feature bento; "from draft to
+  report" guided tour with chapters; block editor and template studio in motion; reports gallery;
+  API and MCP side by side with copyable requests and a replayable terminal session; security and GDPR
+  section (SSO, passkeys, audit log, consent); six languages; comparison with hosted services; quick
+  start; FAQ; closing call to action.
+- **Docs:** multi-page with sidebar (Start · Sending · Audience · Content · Automations · Reports ·
+  API · MCP · Security · Privacy · Operations · Upgrading from 2.x), `⌘K` search over a generated index,
+  `llms.txt`, sitemap, Open Graph images.
+- **Media are real:** `npm run docs:capture` drives Playwright against an installation seeded with
+  `newsletter:seed-data` and regenerates screenshots (light and dark, WebP) and short recordings
+  (WebM + MP4, with a poster, lazy-loaded, pause control, disabled under `prefers-reduced-motion`).
+  Nothing on the site is a mock-up of a screen that does not exist.
+- README rewritten around the same screenshots; CHANGELOG entry for 3.0.0; upgrade guide.
+
+---
+
+## 10. Tests and CI
+
+- PHPUnit for everything on the server; Inertia pages asserted with `AssertableInertia`; Vitest for
+  non-trivial React logic (segment builder, schedule/time-zone picker, import mapping); Playwright smoke
+  tests for the critical journeys (sign in with 2FA, compose and schedule, import, report download).
+- GitHub Actions (new): Pint, PHPUnit on SQLite + MySQL + PostgreSQL, the upgrade tests, `tsc`, ESLint,
+  Vitest, `npm run build`.
+- **Tests coupled to Filament — to be rewritten, not dropped (needs the owner's OK):**
+  `EmailAuthenticationCodeTest` (feature removed → replaced by the forced-setup test),
+  `EmailPreviewActionTest`, `FilamentUserRolesTest`, `ManageApiTokensTest`, `MessageResourceTest`,
+  `SendsChartWidgetTest`, `SubscriberResourceTest`, `UpdatesPageTest`, `UserPasswordValidationTest`,
+  `MessageDispatchServiceTest` (the notification and list-page assertions), `ExampleTest`. Each keeps its
+  scenarios against the new controllers/pages. The other 27 test files (38 in total, 234 tests) must pass
+  unchanged or with mechanical edits.
+
+---
+
+## 11. Milestones
+
+Each milestone ends with: tests green, Pint clean, build passing, the six languages complete, a commit
+(or a few) on `v3`, the boxes below ticked.
+
+**M0 — Plan** ✅ this document.
+
+**M1 — Foundation**
+- [ ] Remove Filament/Livewire; add Inertia, React, TypeScript, shadcn/ui, Wayfinder; app shell (sidebar, theme, ⌘K, notifications)
+- [ ] Fortify: password, reset, TOTP, passkeys; account pages; `newsletter:make-user`; invitations; suspension
+- [ ] Roles and permissions + role data migration; users and roles pages; policies rewritten
+- [ ] 2FA data migration (verify Filament/Fortify formats first); forced second-factor setup
+- [ ] i18n on the React side + missing-key test; `APP_TIMEZONE`, user and organisation zones
+- [ ] `settings` table; audit log (store, access subscriber, page)
+- [ ] Updates page ported; CI workflow
+- [ ] `UpgradeFrom23Test` with the 2.3.1 fixture
+- *Accept:* a 2.3.1 database upgraded by `migrate` alone signs in with the same password and the same authenticator app, with the same permissions.
+
+**M2 — Single sign-on**
+- [ ] OIDC client (discovery, PKCE, nonce, JWKS validation), providers page, presets, provisioning rules, SSO-only mode
+- *Accept:* sign-in through a fake provider in tests and through Checkin by hand.
+
+**M3 — Audience and sending**
+- [ ] Subscribers, tags, custom fields, segments, suppression; consent and subscription history + backfills
+- [ ] Campaigns and messages (compose flow, simple editor, sender identities, checklist, test send, schedule with zone, pause/cancel)
+- [ ] Pipeline on the default queue + queue data migration; mailer selection; provider webhooks; tracking v2
+- [ ] Public pages, preference centre, localisation
+- *Accept:* a seeded campaign goes from draft to sent on the `database` queue with one worker; opens, clicks, unsubscribes and bounces land in the right places; numbers equal 2.3's for the same data.
+
+**M4 — Editors**
+- [ ] Block-editor spike and decision; block editor; brand kit; saved blocks; media library
+- [ ] Template studio; versions; starter templates
+- *Accept:* a block-built email renders correctly in the sandbox at desktop and mobile widths and passes the pre-send checklist.
+
+**M5 — Import, export, GDPR**
+- [ ] `data_transfers`, import wizard, exporters, portable bundle, rules of 7.13 as tests
+- [ ] Consent proof, access export, erasure, retention rules, privacy modes
+- *Accept:* a bundle exported from one installation imports into an empty one with identical counts; an erased subscriber cannot be re-imported.
+
+**M6 — Reports**
+- [ ] Dashboard, message report, the other reports; PDF/XLSX/CSV/JSON; scheduled reports; share links
+- *Accept:* every number in a downloaded file equals the number on screen and in the API.
+
+**M7 — A/B tests and automations**
+- [ ] Variants, sampling, winner selection, report
+- [ ] Triggers, steps, runner, builder, statistics
+- *Accept:* a welcome series and an A/B test run end to end in tests with time travel.
+
+**M8 — API and MCP**
+- [ ] API v1, scopes, idempotency, problem details, OpenAPI, legacy aliases, contract tests
+- [ ] Outgoing webhooks
+- [ ] MCP tools, resources, prompts; OAuth opt-in; send guard; audit of calls
+- *Accept:* the existing API and MCP tests pass against the legacy routes; a remote MCP client completes the OAuth flow.
+
+**M9 — Website and release**
+- [ ] `docs:capture`, landing, docs pages, search, README, CHANGELOG, upgrade guide
+- [ ] `3.0.0-beta.1` tag; upgrade rehearsal on a copy of a real 2.3 installation (updater end to end, then rollback)
+- [ ] Remove this file; merge; tag `3.0.0`
+
+**Recommended before 3.0.0 (separate small pull request to `main`): release 2.4.0** with one change to the
+updater — a major version is never installed by the nightly run; it waits for an Administrator's
+confirmation on the Updates page, which shows the upgrade notes and the preflight result. Installations
+that jump straight from 2.3 to 3.0 are still covered by constraint 1.
+
+---
+
+## 12. Open questions and decision log
+
+| # | Question | Default taken | Owner's answer |
+| :-- | :--- | :--- | :--- |
+| 1 | Convert stored timestamps from Europe/Rome to UTC, or freeze the storage zone? | Freeze (7.5): no mass rewrite, no DST ambiguity | |
+| 2 | Users who used Filament's email codes as second factor | Must add TOTP or a passkey at next sign-in | |
+| 3 | "Professional editor for templates" = the template studio of 7.8 (code + preview + versions), next to the block editor? | Yes | |
+| 4 | Website language | English only | |
+| 5 | Legacy unversioned API routes | Kept as deprecated aliases for 3.x | |
+| 6 | PDF engine | Dompdf (no Chromium on the server) | |
+| 7 | Country-level geography in reports | Off by default, optional local GeoIP database | |
+| 8 | New base folders under `app/` and the dependency list of section 4 | As written | |
+| 9 | Rewriting the Filament-coupled tests listed in section 10 | As written | |
+| 10 | Release 2.4.0 with "major updates need confirmation" first | Recommended | |
+
+*Log:* 2026-12-03 — plan written; stack, feature scope and delivery confirmed by the owner; data
+migration and import/export added at the owner's request.
