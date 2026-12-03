@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Message;
 use App\Models\Template;
 use App\Models\User;
+use App\Support\NewsletterHtml;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,7 +27,7 @@ class EmailPreviewTest extends TestCase
 
         $response = $this->get("/messages/{$message->id}/preview")->assertOk();
 
-        $this->assertSame('<div class="frame">Hi Ada Lovelace <p>Preview body</p></div>', $response->getContent());
+        $this->assertSame('<div class="frame">Hi Ada Lovelace <p>Preview body</p></div>'.NewsletterHtml::badge(), $response->getContent());
         // The HTML is served sandboxed: it cannot run scripts nor act as the signed-in person.
         $this->assertStringStartsWith('sandbox;', (string) $response->headers->get('Content-Security-Policy'));
     }

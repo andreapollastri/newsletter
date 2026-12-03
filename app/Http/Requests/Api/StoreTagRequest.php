@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Support\UserLocale;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -20,6 +21,9 @@ class StoreTagRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255', 'unique:tags,name'],
             'is_testing' => ['sometimes', 'boolean'],
+            'is_public' => ['sometimes', 'boolean'],
+            'public_names' => ['sometimes', 'nullable', 'array:'.implode(',', UserLocale::ALLOWED)],
+            'public_names.*' => ['nullable', 'string', 'max:80'],
         ];
     }
 }

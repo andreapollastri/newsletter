@@ -50,10 +50,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute((int) config('newsletter.api.rate_limit', 120))
             ->by((string) ($request->user()?->currentAccessToken()?->id ?? $request->user()?->id ?? $request->ip())));
 
-        RateLimiter::for('subscribe', fn (Request $request): array => [
+        // The incoming webhook of an automation: counted per address, whoever calls it.
+        RateLimiter::for('automation-webhooks', fn (Request $request): Limit => Limit::perMinute(600)->by('hook:'.$request->route('token')));
+
+        // Per address of the caller and, where an email is sent along, per email. Without the check, the
+        // pages that send none (the reason for leaving, the categories) would all share one count.
+        RateLimiter::for('subscribe', fn (Request $request): array => array_values(array_filter([
             Limit::perMinute(10)->by('ip:'.$request->ip()),
-            Limit::perHour(5)->by('email:'.Str::lower((string) $request->input('email'))),
-        ]);
+            $request->filled('email') ? Limit::perHour(5)->by('email:'.Str::lower((string) $request->input('email'))) : null,
+        ])));
 
         if (! $this->app->environment('local')) {
             URL::forceScheme('https');

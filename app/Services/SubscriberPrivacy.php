@@ -9,8 +9,10 @@ use App\Models\Bounce;
 use App\Models\Consent;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
+use App\Models\SubscriberEvent;
 use App\Models\Suppression;
 use App\Models\User;
+use App\Models\WebhookDelivery;
 use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -218,6 +220,8 @@ class SubscriberPrivacy
             ])->all(),
             'bounces' => Bounce::query()->where('email', $subscriber->email)->orderBy('detected_at')->get()
                 ->map(fn (Bounce $bounce): array => ['type' => $bounce->type, 'detected_at' => $iso($bounce->detected_at)])->all(),
+            'events' => SubscriberEvent::query()->where('subscriber_id', $subscriber->id)->orderBy('id')->get()
+                ->map(fn (SubscriberEvent $event): array => ['event' => $event->name, 'data' => $event->payload, 'source' => $event->source, 'received_at' => $iso($event->created_at)])->all(),
         ];
     }
 
@@ -242,6 +246,9 @@ class SubscriberPrivacy
             Bounce::query()->where('email', $email)->delete();
             $subscriber->consents()->delete();
             $subscriber->tags()->detach();
+            // What other systems said about the person, and where the automations called for them.
+            SubscriberEvent::query()->where('subscriber_id', $subscriber->id)->delete();
+            WebhookDelivery::query()->where('subscriber_id', $subscriber->id)->update(['subscriber_id' => null]);
 
             // What the audit log says about this person no longer names them.
             Activity::query()

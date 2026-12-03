@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AutomationController;
 use App\Http\Controllers\Api\CampaignController;
+use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\FieldController;
 use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageController;
@@ -60,6 +61,11 @@ Route::middleware(['auth:sanctum', 'abilities:api', 'throttle:api'])->prefix('v1
     Route::post('/automations/{automation}/activate', [AutomationController::class, 'activate'])->name('automations.activate');
     Route::post('/automations/{automation}/pause', [AutomationController::class, 'pause'])->name('automations.pause');
     Route::apiResource('automations', AutomationController::class);
+
+    // What other systems tell us happened to a subscriber: automations can start from it.
+    Route::get('/events', [EventController::class, 'index'])->name('events.index');
+    Route::post('/events', [EventController::class, 'store'])->name('events.store');
+    Route::get('/automations/{automation}/deliveries', [AutomationController::class, 'deliveries'])->name('automations.deliveries');
 
     Route::get('/suppression', [SuppressionController::class, 'index'])->name('suppression.index');
     Route::post('/suppression', [SuppressionController::class, 'store'])->name('suppression.store');

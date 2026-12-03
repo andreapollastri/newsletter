@@ -237,6 +237,7 @@ function shot_url(string $name): string
         '/^(composer.*)$/' => '/messages/01a2…/edit',
         '/^(email)$/' => '/view/01a2…',
         '/^(automations)$/' => '/automations',
+        '/^(automation-event)$/' => '/automations/2/edit',
         '/^(automation.*)$/' => '/automations/1/edit',
         '/^(segments)$/' => '/segments',
         '/^(segment.*)$/' => '/segments/1/edit',
@@ -254,6 +255,8 @@ function shot_url(string $name): string
         '/^(sso)$/' => '/settings/sso',
         '/^(swagger)$/' => '/api/documentation',
         '/^(subscribe)$/' => '/subscribe',
+        '/^(unsubscribe)$/' => '/unsubscribe/01a2…',
+        '/^(search)$/' => '/',
         '/^(mobile-.*)$/' => '/reports',
     ];
     foreach ($map as $re => $path) {

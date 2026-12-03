@@ -169,7 +169,7 @@ class UpgradeFrom23Test extends UpgradeTestCase
         Queue::assertPushed(SendNewsletterEmail::class, 2);
     }
 
-    public function test_existing_templates_and_messages_render_byte_for_byte_as_before(): void
+    public function test_existing_templates_and_messages_render_byte_for_byte_as_before_plus_the_mark(): void
     {
         $this->assertNotEmpty($this->fixture['rendered']);
 
@@ -177,7 +177,8 @@ class UpgradeFrom23Test extends UpgradeTestCase
             $message = Message::query()->with('template')->findOrFail($messageId);
 
             $this->assertSame($expected['composed'], NewsletterHtml::compose($message), $expected['subject']);
-            $this->assertSame($expected['preview'], NewsletterHtml::preview($message, 'Ada', 'ada@example.test'), $expected['subject']);
+            // What 2.x rendered, closed by the "Powered by newsletter" mark every email carries since 3.1.
+            $this->assertSame(NewsletterHtml::withBadge($expected['preview']), NewsletterHtml::preview($message, 'Ada', 'ada@example.test'), $expected['subject']);
         }
 
         foreach ($this->fixture['tables']['templates'] as $template) {

@@ -8,6 +8,7 @@ use App\Models\Template;
 use App\Models\User;
 use App\Support\BrandKit;
 use App\Support\EmailBlocks;
+use App\Support\NewsletterHtml;
 use App\Support\Permissions;
 use App\Support\Settings;
 use App\Support\StarterTemplates;
@@ -220,7 +221,8 @@ class BlockEditorTest extends TestCase
     {
         $colours = ['primary' => '#B91C1C', 'secondary' => '#fde68a', 'background' => '#fff7ed', 'surface' => '#fffbeb', 'text' => '#292524'];
 
-        $preview = $this->get('/templates/starters/duo/preview?'.http_build_query($colours + ['font' => 'x', 'junk' => '#000000']))->assertOk()->getContent();
+        // The template itself: the "Powered by newsletter" mark that closes every preview has colours of its own.
+        $preview = str_replace(NewsletterHtml::badge(), '', $this->get('/templates/starters/duo/preview?'.http_build_query($colours + ['font' => 'x', 'junk' => '#000000']))->assertOk()->getContent());
         $this->assertStringContainsString('bgcolor="#fde68a"', $preview, 'the band takes the secondary colour');
         $this->assertStringContainsString('background-color:#b91c1c', $preview, 'the rule and the button take the primary colour');
         $this->assertStringNotContainsString('#2563eb', $preview);

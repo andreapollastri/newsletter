@@ -52,7 +52,8 @@
                                         "type": "string",
                                         "enum": [
                                             "subscribed",
-                                            "tag_added"
+                                            "tag_added",
+                                            "event"
                                         ]
                                     },
                                     "trigger_tag_id": {
@@ -61,8 +62,20 @@
                                         "format": "uuid",
                                         "nullable": true
                                     },
+                                    "trigger_event": {
+                                        "description": "Required when trigger is event: the name of the event that lets people in (see POST /api/v1/events).",
+                                        "type": "string",
+                                        "example": "purchase",
+                                        "nullable": true
+                                    },
+                                    "webhook_email_path": {
+                                        "description": "Where the email is in what is posted to the incoming webhook of the automation; \"email\" when left out.",
+                                        "type": "string",
+                                        "example": "customer.email",
+                                        "nullable": true
+                                    },
                                     "steps": {
-                                        "description": "{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id}",
+                                        "description": "{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id} · {type: webhook, url}. At least one send or webhook step.",
                                         "type": "array",
                                         "items": {
                                             "type": "object"
@@ -221,6 +234,42 @@
                 "responses": {
                     "200": {
                         "description": "Paused"
+                    }
+                }
+            }
+        },
+        "/api/v1/automations/{automation}/deliveries": {
+            "get": {
+                "tags": [
+                    "Automations"
+                ],
+                "summary": "The calls its webhook steps made, newest first",
+                "operationId": "automationsDeliveries",
+                "parameters": [
+                    {
+                        "name": "automation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "delivered",
+                                "failed"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The last 100 calls: step, address, status, what the other side answered, attempts"
                     }
                 }
             }
@@ -447,6 +496,110 @@
                     },
                     "404": {
                         "description": "Not found"
+                    }
+                }
+            }
+        },
+        "/api/v1/events": {
+            "get": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "List the events received, newest first",
+                "operationId": "eventsIndex",
+                "parameters": [
+                    {
+                        "name": "event",
+                        "in": "query",
+                        "description": "Only events with this name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "description": "Only events of the subscriber with this address",
+                        "schema": {
+                            "type": "string",
+                            "format": "email"
+                        }
+                    },
+                    {
+                        "name": "subscriber_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 25,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of events"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Record an event for a subscriber",
+                "description": "Say that something happened to a subscriber — `purchase`, `trial.started`, `booking_cancelled`. Automations that start with an event of that name let the person in at their next pass (within a minute), once, if they are a confirmed subscriber. The subscriber is given by `email` or `subscriber_id` and must already exist: events do not add people to the list.",
+                "operationId": "eventsStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "event"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "description": "Lower case; letters, digits and . _ - :",
+                                        "type": "string",
+                                        "example": "purchase",
+                                        "maxLength": 60
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "subscriber_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "data": {
+                                        "description": "Anything worth keeping with the event, up to 16 KB; handed on to the webhooks the automation calls",
+                                        "type": "object",
+                                        "example": {
+                                            "order": "A-1042",
+                                            "total": 59.9
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Recorded; `automations` lists the active automations that start with this event"
+                    },
+                    "422": {
+                        "description": "The name is not valid, the data is too large, or there is no such subscriber"
                     }
                 }
             }
@@ -2068,6 +2221,18 @@
                                             "is_testing": {
                                                 "type": "boolean"
                                             },
+                                            "is_public": {
+                                                "description": "A category people choose at sign-up and can leave on its own",
+                                                "type": "boolean"
+                                            },
+                                            "public_names": {
+                                                "description": "Its name for the public by language: it, en, fr, de, es, pt",
+                                                "type": "object",
+                                                "example": {
+                                                    "it": "Tecnologia",
+                                                    "en": "Technology"
+                                                }
+                                            },
                                             "subscribers_count": {
                                                 "type": "integer"
                                             },
@@ -2624,6 +2789,10 @@
         {
             "name": "Suppression",
             "description": "Addresses that must never be contacted again"
+        },
+        {
+            "name": "Events",
+            "description": "Events"
         }
     ]
 }

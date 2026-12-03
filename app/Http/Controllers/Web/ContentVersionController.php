@@ -69,7 +69,7 @@ class ContentVersionController extends Controller
             $html = NewsletterHtml::preview($draft, $request->user()->name, $request->user()->email);
         } else {
             $html = NewsletterHtml::fillPlaceholders(
-                NewsletterHtml::mergeIntoTemplate((string) ($snapshot['html_content'] ?? ''), NewsletterHtml::SAMPLE_BODY),
+                NewsletterHtml::withBadge(NewsletterHtml::mergeIntoTemplate((string) ($snapshot['html_content'] ?? ''), NewsletterHtml::SAMPLE_BODY)),
                 $request->user()->name,
                 $request->user()->email,
                 '#',

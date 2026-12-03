@@ -22,12 +22,24 @@ interface Tag {
     name: string;
     is_testing: boolean;
     is_public: boolean;
+    public_names: Record<string, string>;
     subscribers_count: number;
     created_at: string | null;
 }
 
+// The languages of the public pages, each written in itself.
+const languages: Array<[string, string]> = [
+    ['it', 'Italiano'],
+    ['en', 'English'],
+    ['fr', 'Français'],
+    ['de', 'Deutsch'],
+    ['es', 'Español'],
+    ['pt', 'Português'],
+];
+
 function TagDialog({ tag, open, onOpenChange }: { tag: Tag | null; open: boolean; onOpenChange: (open: boolean) => void }) {
-    const form = useForm({ name: tag?.name ?? '', is_testing: tag?.is_testing ?? false, is_public: tag?.is_public ?? false });
+    const form = useForm({ name: tag?.name ?? '', is_testing: tag?.is_testing ?? false, is_public: tag?.is_public ?? false, public_names: { ...(tag?.public_names ?? {}) } as Record<string, string> });
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -41,7 +53,7 @@ function TagDialog({ tag, open, onOpenChange }: { tag: Tag | null; open: boolean
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
+            <DialogContent className="max-h-[92vh] overflow-y-auto">
                 <form onSubmit={submit} className="grid gap-5">
                     <DialogHeader>
                         <DialogTitle>{tag ? t('Edit tag') : t('New tag')}</DialogTitle>
@@ -59,14 +71,47 @@ function TagDialog({ tag, open, onOpenChange }: { tag: Tag | null; open: boolean
                         </div>
                         <Switch id="tag-testing" checked={form.data.is_testing} onCheckedChange={(checked) => form.setData((data) => ({ ...data, is_testing: checked, is_public: checked ? false : data.is_public }))} />
                     </div>
-                    <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
-                        <div className="space-y-1">
-                            <label htmlFor="tag-public" className="text-sm font-medium">
-                                {t('Topic people can choose')}
-                            </label>
-                            <p className="text-xs text-muted-foreground">{t('Shown with this name on the sign-up form and in the preferences of each subscriber, who can add or remove it themselves.')}</p>
+                    <div className="grid gap-4 rounded-lg border p-3">
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="space-y-1">
+                                <label htmlFor="tag-public" className="text-sm font-medium">
+                                    {t('Public tag')}
+                                </label>
+                                <p className="text-xs text-pretty text-muted-foreground">
+                                    {t('A category people see and choose for themselves: on the sign-up page, on the unsubscribe page — where they can leave this one and keep the others — and in their preferences.')}
+                                </p>
+                            </div>
+                            <Switch id="tag-public" checked={form.data.is_public} disabled={form.data.is_testing} onCheckedChange={(checked) => form.setData('is_public', checked)} />
                         </div>
-                        <Switch id="tag-public" checked={form.data.is_public} disabled={form.data.is_testing} onCheckedChange={(checked) => form.setData('is_public', checked)} />
+                        {form.data.is_public && (
+                            <div className="grid gap-3 border-t pt-4">
+                                <div className="space-y-1">
+                                    <p className="text-sm font-medium">{t('Name for the public')}</p>
+                                    <p className="text-xs text-pretty text-muted-foreground">
+                                        {t('What people read, in the language of the page. A language left empty shows the English name; with none written, the name of the tag.')}
+                                    </p>
+                                </div>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {languages.map(([code, label]) => (
+                                        <div key={code} className="flex items-center gap-2">
+                                            <label htmlFor={`tag-public-${code}`} className="w-20 shrink-0 text-xs text-muted-foreground" lang={code}>
+                                                {label}
+                                            </label>
+                                            <Input
+                                                id={`tag-public-${code}`}
+                                                lang={code}
+                                                maxLength={80}
+                                                className="h-8"
+                                                placeholder={code === 'en' ? form.data.name : (form.data.public_names.en ?? form.data.name)}
+                                                aria-invalid={Boolean(errors[`public_names.${code}`])}
+                                                value={form.data.public_names[code] ?? ''}
+                                                onChange={(event) => form.setData('public_names', { ...form.data.public_names, [code]: event.target.value })}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -123,7 +168,7 @@ export default function TagsIndex({ tags, filters }: { tags: Paginated<Tag>; fil
                                 <TableCell className="font-medium">
                                     <span className="mr-2">{tag.name}</span>
                                     {tag.is_testing && <ToneBadge tone="warning">{t('testing')}</ToneBadge>}
-                                    {tag.is_public && <ToneBadge tone="info">{t('topic')}</ToneBadge>}
+                                    {tag.is_public && <ToneBadge tone="info">{t('public')}</ToneBadge>}
                                 </TableCell>
                                 <TableCell className="text-right tabular-nums">{viewer.number(tag.subscribers_count)}</TableCell>
                                 <TableCell>

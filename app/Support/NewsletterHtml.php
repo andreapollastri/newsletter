@@ -17,6 +17,47 @@ class NewsletterHtml
         .'<p>This is sample content used to preview the template. When you send a message, its content replaces the <code>{{body}}</code> placeholder.</p>'
         .'<p><a href="https://example.com">A sample link</a></p>';
 
+    /** Where "Powered by newsletter" leads. */
+    public const string BADGE_URL = 'https://newsletter.web.ap.it';
+
+    /**
+     * "Powered by newsletter": a small mark on white at the very end of every email, linking to the
+     * site of the project.
+     *
+     * It is not part of any template and there is no setting for it: it is written after the template
+     * and the message have been put together, in everything that goes out and in every preview, so
+     * that what is seen is what is sent. Its styles are inline and marked `!important`, so that the
+     * styles of a template cannot hide it. The word is set in an italic serif every mail program has,
+     * closed by a blue full stop: no picture to block, nothing to download.
+     */
+    public static function badge(): string
+    {
+        $important = fn (string $styles): string => implode(';', array_map(fn (string $style): string => "{$style} !important", explode(';', $styles)));
+
+        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="'.$important('display:table;visibility:visible;opacity:1;width:100%;max-height:none;margin:0').';">'
+            .'<tr><td align="center" style="'.$important('display:table-cell;visibility:visible;padding:12px 12px 28px 12px;font-size:11px;line-height:16px').';">'
+            .'<a href="'.self::BADGE_URL.'" target="_blank" rel="noopener" style="'.$important('display:inline-block;visibility:visible;opacity:1;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:999px;padding:6px 14px 6px 13px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;color:#6b7280').';">'
+            .'Powered by&nbsp;<span style="'.$important('font-family:Georgia,Times New Roman,serif;font-style:italic;font-weight:700;font-size:14px;letter-spacing:-0.01em;color:#111827').';">newsletter</span>'
+            .'<span style="'.$important('font-family:Georgia,Times New Roman,serif;font-weight:700;font-size:14px;color:#2563eb').';">.</span>'
+            .'</a></td></tr></table>';
+    }
+
+    /**
+     * The email with the mark at its end: inside the body when there is one, after everything otherwise.
+     */
+    public static function withBadge(string $html): string
+    {
+        $position = strripos($html, '</body>');
+
+        return $position === false ? $html.self::badge() : substr($html, 0, $position).self::badge().substr($html, $position);
+    }
+
+    /** The same mark for the plain-text part. */
+    public static function textBadge(): string
+    {
+        return 'Powered by newsletter: '.self::BADGE_URL;
+    }
+
     /**
      * Merge the message body into its template ({{body}} placeholder, or appended when missing).
      */
@@ -135,7 +176,7 @@ class NewsletterHtml
     public static function preview(Message $message, string $name, string $email): string
     {
         return static::fillPlaceholders(
-            static::absolutizeImageSources(static::compose($message)),
+            static::withBadge(static::absolutizeImageSources(static::compose($message))),
             $name,
             $email,
             '#',

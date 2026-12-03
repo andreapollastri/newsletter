@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $automation_id
  * @property string $subscriber_id
+ * @property ?int $subscriber_event_id
  * @property int $step
  * @property string $status
  * @property ?Carbon $next_run_at
@@ -25,7 +26,7 @@ class AutomationRun extends Model
     /** The person left the list, or the automation, before the end. */
     public const string EXITED = 'exited';
 
-    protected $fillable = ['automation_id', 'subscriber_id', 'step', 'status', 'next_run_at'];
+    protected $fillable = ['automation_id', 'subscriber_id', 'subscriber_event_id', 'step', 'status', 'next_run_at'];
 
     /**
      * @return array<string, string>
@@ -49,5 +50,15 @@ class AutomationRun extends Model
     public function subscriber(): BelongsTo
     {
         return $this->belongsTo(Subscriber::class);
+    }
+
+    /**
+     * The event that let the person in, when the automation starts with one.
+     *
+     * @return BelongsTo<SubscriberEvent, $this>
+     */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(SubscriberEvent::class, 'subscriber_event_id');
     }
 }

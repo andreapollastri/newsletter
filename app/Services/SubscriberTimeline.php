@@ -8,6 +8,7 @@ use App\Models\MessageClick;
 use App\Models\MessageOpen;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
+use App\Models\SubscriberEvent;
 use Illuminate\Support\Carbon;
 
 /**
@@ -43,6 +44,9 @@ class SubscriberTimeline
         });
 
         $sends = $subscriber->messageSends()->with('message:id,subject')->latest()->limit($limit)->get()->keyBy('id');
+
+        SubscriberEvent::query()->where('subscriber_id', $subscriber->id)->latest('id')->limit($limit)->get()
+            ->each(fn (SubscriberEvent $event) => $add('event', $event->created_at, $event->name, detail: $event->source));
 
         $sends->each(function (MessageSend $send) use ($add): void {
             $add('sent', $send->sent_at, $send->message?->subject, $send->message_id);

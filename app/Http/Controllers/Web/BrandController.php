@@ -65,7 +65,7 @@ class BrandController extends Controller
         }
 
         return response(NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::mergeIntoTemplate(StarterTemplates::html('banner', $brand), EmailBlocks::render(EmailBlocks::sample(), $brand)),
+            NewsletterHtml::withBadge(NewsletterHtml::mergeIntoTemplate(StarterTemplates::html('banner', $brand), EmailBlocks::render(EmailBlocks::sample(), $brand))),
             $request->user()->name,
             $request->user()->email,
             '#',

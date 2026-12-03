@@ -16,6 +16,7 @@ interface AutomationRow {
     status: string;
     trigger: string;
     tag: string | null;
+    event: string | null;
     steps: number;
     emails: number;
     inside: number;
@@ -29,7 +30,7 @@ export default function AutomationsIndex({ automations, can }: { automations: Au
     return (
         <Page
             title={t('Automations')}
-            description={t('Sequences people go through on their own: a welcome series when they confirm, a follow-up when they receive a tag.')}
+            description={t('Sequences people go through on their own: a welcome series when they confirm, a follow-up when they receive a tag or when another system says something happened. Steps send emails, wait, change tags and call webhooks.')}
             actions={
                 can.manage && (
                     <Button asChild>
@@ -64,7 +65,11 @@ export default function AutomationsIndex({ automations, can }: { automations: Au
                                         {automation.name}
                                     </Link>
                                     <p className="max-w-md truncate text-xs text-muted-foreground">
-                                        {automation.trigger === 'tag_added' ? t('Starts when somebody receives the tag :tag', { tag: automation.tag ?? '—' }) : t('Starts when somebody confirms their subscription')}
+                                        {automation.trigger === 'tag_added'
+                                            ? t('Starts when somebody receives the tag :tag', { tag: automation.tag ?? '—' })
+                                            : automation.trigger === 'event'
+                                              ? t('Starts when the event :event arrives', { event: automation.event ?? '—' })
+                                              : t('Starts when somebody confirms their subscription')}
                                     </p>
                                 </TableCell>
                                 <TableCell>

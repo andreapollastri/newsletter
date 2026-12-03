@@ -193,7 +193,7 @@ class ConfigurationBundle
      */
     private function readTags(): array
     {
-        return Tag::query()->orderBy('name')->get()->map(fn (Tag $tag): array => ['name' => $tag->name, 'is_testing' => $tag->is_testing, 'is_public' => $tag->is_public])->all();
+        return Tag::query()->orderBy('name')->get()->map(fn (Tag $tag): array => ['name' => $tag->name, 'is_testing' => $tag->is_testing, 'is_public' => $tag->is_public, 'public_names' => $tag->public_names])->all();
     }
 
     /**
@@ -265,7 +265,7 @@ class ConfigurationBundle
         }
 
         $testing = (bool) ($row['is_testing'] ?? false);
-        ($existing ?? new Tag(['name' => mb_substr(trim($row['name']), 0, 255)]))->fill(['is_testing' => $testing, 'is_public' => ! $testing && (bool) ($row['is_public'] ?? false)])->save();
+        ($existing ?? new Tag(['name' => mb_substr(trim($row['name']), 0, 255)]))->fill(['is_testing' => $testing, 'is_public' => ! $testing && (bool) ($row['is_public'] ?? false), 'public_names' => is_array($row['public_names'] ?? null) ? $row['public_names'] : null])->save();
 
         return true;
     }

@@ -12,8 +12,8 @@ use App\Support\Tracking;
 use Illuminate\Support\Facades\URL;
 
 /**
- * Turns a message into the email one person receives: template, preheader, merge tags, tracking and
- * the plain-text part. The queue, the test send, the preview and "view in browser" all come here, so
+ * Turns a message into the email one person receives: template, preheader, merge tags, tracking, the
+ * plain-text part and, at the very end, the "Powered by newsletter" mark. The queue, the test send, the preview and "view in browser" all come here, so
  * they cannot drift apart.
  */
 class MessageRenderer
@@ -86,7 +86,7 @@ class MessageRenderer
      */
     private function content(Message $message): string
     {
-        return NewsletterHtml::absolutizeImageSources(NewsletterHtml::compose($message));
+        return NewsletterHtml::withBadge(NewsletterHtml::absolutizeImageSources(NewsletterHtml::compose($message)));
     }
 
     private function usesFields(Message $message): bool
@@ -107,6 +107,11 @@ class MessageRenderer
 
         if ($unsubscribeUrl !== '#' && ! str_contains($text, $unsubscribeUrl)) {
             $text .= "\n\n".__('Unsubscribe').': '.$unsubscribeUrl;
+        }
+
+        // Read from the HTML, the text already ends with the mark; written by hand, it gets it here.
+        if (! str_contains($text, NewsletterHtml::BADGE_URL)) {
+            $text .= "\n\n".NewsletterHtml::textBadge();
         }
 
         return $text;
@@ -141,7 +146,8 @@ class MessageRenderer
                 // do the links that belong to the person: the way out, their preferences, the web copy.
                 $own = str_starts_with($url, rtrim(url('/'), '/').'/') && preg_match('#/(preferences|view)/#', $url) === 1;
 
-                if (preg_match('#^https?://#i', $url) !== 1 || str_contains($url, '/track/') || str_contains($url, '/unsubscribe/') || $own) {
+                // "Powered by newsletter" is not content of the message: its clicks are nobody's statistics.
+                if (preg_match('#^https?://#i', $url) !== 1 || str_contains($url, '/track/') || str_contains($url, '/unsubscribe/') || $own || rtrim($url, '/') === NewsletterHtml::BADGE_URL) {
                     return $match[0];
                 }
 

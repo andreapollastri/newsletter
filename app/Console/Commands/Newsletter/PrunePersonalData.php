@@ -15,7 +15,7 @@ class PrunePersonalData extends Command
 
     protected $signature = 'newsletter:prune-personal-data';
 
-    protected $description = 'Apply the retention rules of Settings → Privacy: request details of opens and clicks, raw bounce messages, sign-ups never confirmed';
+    protected $description = 'Apply the retention rules of Settings → Privacy (request details of opens and clicks, raw bounce messages, sign-ups never confirmed) and remove old events and webhook calls';
 
     public function handle(): int
     {
@@ -54,6 +54,14 @@ class PrunePersonalData extends Command
                 });
 
             $this->components->info("Removed {$removed} sign-ups that were never confirmed.");
+        }
+
+        // Events received from other systems and the log of webhook calls: kept for a while, not for ever.
+        if (($keep = (int) config('newsletter.automation_webhooks.keep_days', 90)) > 0) {
+            $events = DB::table('subscriber_events')->where('created_at', '<', now()->subDays($keep))->delete();
+            $calls = DB::table('webhook_deliveries')->where('created_at', '<', now()->subDays($keep))->delete();
+
+            $this->components->info("Removed {$events} events and {$calls} webhook calls older than {$keep} days.");
         }
 
         return self::SUCCESS;

@@ -39,7 +39,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.0.2</span></a>
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.1.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -80,7 +80,7 @@
           </header>
     <article class="prose">
 <p>The interface speaks six languages: <strong>Italian</strong>, <strong>English</strong>, <strong>German</strong>, <strong>French</strong>, <strong>Spanish</strong>, and <strong>Portuguese</strong>.</p>
-<ul><li>Each person chooses their language on the <strong>Account</strong> page</li><li>Before sign-in, the browser&#039;s <code>Accept-Language</code> header picks the closest supported language (English otherwise)</li><li>Notifications and invitations are written in the language of who receives them</li></ul>
+<ul><li>Each person chooses their language on the <strong>Account</strong> page</li><li>Before sign-in, the browser&#039;s <code>Accept-Language</code> header picks the closest supported language (English otherwise)</li><li>The <strong>public pages</strong> — sign-up, unsubscribe, preferences — follow the reader: the language picked at the bottom of the page (or <code>?lang=es</code> in the address, remembered for the visit), then the browser&#039;s. That holds for a member of staff who is signed in as well: <code>/subscribe?lang=es</code> is Spanish whatever the language of their account, which is used only when they picked none</li><li>Notifications and invitations are written in the language of who receives them</li></ul>
 <p>Dates are <strong>stored in UTC</strong> and shown in a time zone people recognise:</p>
 <ul><li><strong>Settings → Organisation</strong> sets the zone everybody shares; the nightly update, the backups and the other clock-time jobs follow it</li><li>Each person can keep the organisation&#039;s zone, follow their browser, or pick a zone of their own</li><li>A message is scheduled in the zone you choose, and the composer says what that is in the organisation&#039;s zone</li><li>Days in the dashboard and in reports are days of the reader&#039;s zone</li></ul>    </article>
     <nav class="pager" aria-label="Next and previous">

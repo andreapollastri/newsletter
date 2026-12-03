@@ -52,6 +52,8 @@ class TemplateController extends Controller
             'template' => ['id' => null, 'name' => '', 'html_content' => self::starter()],
             'sampleBody' => NewsletterHtml::SAMPLE_BODY,
             'sample' => self::sample(),
+            // "Powered by newsletter": added to every email when it is sent, so the preview shows it too.
+            'badge' => NewsletterHtml::badge(),
         ]);
     }
 
@@ -72,6 +74,7 @@ class TemplateController extends Controller
             'template' => ['id' => $template->id, 'name' => $template->name, 'html_content' => $template->html_content],
             'sampleBody' => NewsletterHtml::SAMPLE_BODY,
             'sample' => self::sample(),
+            'badge' => NewsletterHtml::badge(),
         ]);
     }
 
@@ -142,11 +145,11 @@ class TemplateController extends Controller
         $colours = StarterTemplates::onlyColours($request->query()) + StarterTemplates::colours($starter, $brand);
 
         return $this->sandboxed(NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::mergeIntoTemplate(
+            NewsletterHtml::withBadge(NewsletterHtml::mergeIntoTemplate(
                 StarterTemplates::html($starter, $brand, $colours),
                 // The sample is written in the colours of the template, as a message in blocks would be.
                 EmailBlocks::render(EmailBlocks::sample(), ['accent' => $colours['primary'], 'text' => $colours['text'], 'surface' => $colours['surface']] + $brand),
-            ),
+            )),
             $request->user()->name,
             $request->user()->email,
             '#',
@@ -201,7 +204,7 @@ class TemplateController extends Controller
         $user = $request->user();
 
         $html = NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::absolutizeImageSources(NewsletterHtml::mergeIntoTemplate((string) ($data['html_content'] ?? ''), NewsletterHtml::SAMPLE_BODY)),
+            NewsletterHtml::withBadge(NewsletterHtml::absolutizeImageSources(NewsletterHtml::mergeIntoTemplate((string) ($data['html_content'] ?? ''), NewsletterHtml::SAMPLE_BODY))),
             $user->name,
             $user->email,
             '#',

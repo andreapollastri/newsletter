@@ -1,4 +1,4 @@
-# Newsletter 3.0.2 — the documentation
+# Newsletter 3.1.0 — the documentation
 
 Source: https://newsletter.web.ap.it/
 
@@ -8,7 +8,7 @@ URL: https://newsletter.web.ap.it/
 
 Newsletter is an open-source, self-hosted Laravel app for email newsletters: segments, a block editor, automations, A/B tests, reports to download and share, a privacy toolkit for the GDPR, a REST API and an MCP server.
 
-v3.0.2A new interface, a block editor, automations, A/B tests, reports
+v3.1.0Events and webhooks for automations, categories people choose, records in search
  Send newsletters.Keep the list.
 
  Newsletter is a Laravel app for email newsletters: segments and custom fields, a block editor, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.
@@ -88,11 +88,13 @@ for the list you built.
  03 — Automations
  A welcome series that runs itself
 
- Emails, waits and tags, in the order you set. It starts when somebody confirms their subscription or receives a tag, and each person goes through it on their own clock — however they arrived: the form, an import, the API.
+ Emails, waits, tags and calls to a webhook, in the order you set. It starts when somebody confirms their subscription, receives a tag, or when another system says something happened — a purchase, a booking — and each person goes through it on their own clock.
 
  Each email is an ordinary message, with its own report
 
  How many people are waiting at every step
+
+ Events come in by API or by a webhook address; calls going out are signed and retried
 
  Whoever unsubscribes leaves the sequence
 
@@ -226,18 +228,19 @@ Install itClone, set up, build: a few minutes on a server with PHP 8.4.
  IntegrateThe REST API and the MCP server for AI clients.
 
 AreaWhat you get
-AudienceSubscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; a suppression list
+AudienceSubscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; public categories people choose and leave one by one; a suppression list
 Import & exportA checked, step-by-step CSV import with a trial run and an undo; CSV exports; the whole set-up moved between installations as one file
 WritingA simple rich-text editor or a block editor with a live preview; a brand kit that also dresses the public pages; saved blocks; a media library; preheader and plain-text part
 TemplatesA code editor with live preview and checks, pictures from the media library, twelve gallery templates in your colours, version history
 Version historyEvery saved state of a draft or a template: compare, name, restore
 SendingLaravel's scheduler and default queue, any Laravel mail driver, rate limits, a pre-send checklist, verified sender identities, pause, resume and stop
 A/B testsUp to four subjects on a test group; the best one goes to everybody else, by itself or when you say so
-AutomationsSequences each person goes through on their own clock: emails, waits, tags — a welcome series, a follow-up
+AutomationsSequences each person goes through on their own clock: emails, waits, tags, calls to a webhook — started by a sign-up, a tag or an event sent by another system
 TrackingOpens and clicks per send, machine opens told apart, bounces, complaints and deliveries from your provider's webhooks, unsubscribes with their reason
 ReportsAn overview and a report per message, on screen and as PDF, Excel, CSV or JSON; share links; reports by email on a schedule
 Privacy & GDPRDouble opt-in with proof of consent, a preference centre, tracking modes, retention rules, data export and erasure per person
 PeopleAdministrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; an audit log
+SearchOne field (⌘K / Ctrl K) for pages, actions and records — subscribers, messages, campaigns, automations, templates, segments, tags, users — each shown only to who may see it
 Sign-inPasswords, two-factor authentication (authenticator app or codes by email), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…)
 REST APIVersioned (/api/v1), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit
 MCP serverAn endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages
@@ -321,6 +324,9 @@ NEWSLETTER_RATE_LIMIT_PER_HOURMax sends per rolling hour (0 = no cap)0
 NEWSLETTER_RATE_LIMIT_PER_DAYMax sends per rolling day (0 = no cap)0
 NEWSLETTER_MAILERThe Laravel mailer newsletters go out with, when it is not the default one (MAIL_MAILER keeps serving sign-in and system emails)default mailer
 NEWSLETTER_API_RATE_LIMITAPI requests per minute for each token120
+NEWSLETTER_WEBHOOKS_ALLOW_PRIVATELet the webhook steps of automations call private addresses (same network, localhost)false
+NEWSLETTER_WEBHOOKS_TIMEOUTSeconds a webhook call waits for an answer10
+NEWSLETTER_WEBHOOKS_KEEP_DAYSDays the events received and the log of webhook calls are kept (0 = for ever)90
 
 See Rate limiting for behaviour and tuning.
 
@@ -373,7 +379,7 @@ Demo data, a worker, and you are in.
 Seed demo data (optional, recommended for a first look):Terminal
 php artisan newsletter:seed-data
 
-This creates a realistic, reproducible dataset: 400 subscribers (--subscribers= to change it) with mixed statuses and tags, three templates and campaigns, six sent messages with opens, clicks, bounces and unsubscribes, plus a scheduled message, drafts and a testing-tag message. All addresses use reserved example.* domains. Re-running it is safe, and it refuses to run in production unless you pass --force.
+This creates a realistic, reproducible dataset: 400 subscribers (--subscribers= to change it) with mixed statuses and tags, three templates and campaigns, six sent messages with opens, clicks, bounces and unsubscribes, plus a scheduled message, drafts and a testing-tag message; three public categories (News, Offers, Events) and two automations — a welcome series, and one that a purchase event starts and that calls a webhook. All addresses use reserved example.* domains. Re-running it is safe, and it refuses to run in production unless you pass --force.
 
 Start the queue worker:Terminal
 ./start-worker.sh
@@ -509,6 +515,8 @@ TextHeadings and paragraphs
 
 Once added, a template is ordinary HTML of yours. It opens with a comment that lists its colours and what each one does — to change one later, search for its value and replace it — and each part is announced by a comment (HEADER, BODY, FOOTER). A logo sits on a small plate when the band behind it is not one of the colours it was drawn for. The gallery itself is one documented class, app/Support/StarterTemplates.php.
 
+Powered by newsletter. Every email that goes out ends with a small mark — "Powered by newsletter", on a white plate, linked to newsletter.web.ap.it. It is not part of your templates: it is added below them when a message is rendered — the send, the test, the web copy and every preview, so what you see is what goes out — and there is no setting that hides it. The plain-text part ends with the same line. The link is not counted among the clicks.
+
 ---
 
 # Version history
@@ -595,8 +603,8 @@ Sequences each person goes through on their own clock.
 
 Campaigns → Automations are sequences each person goes through on their own clock.
 
-It starts when somebody confirms their subscription, or when they receive a tag. Only people who arrive after the automation is switched on enter it, and each person goes through it once — however they arrived: the public form, an import, the API.
-Steps: send an email, wait (hours or days), give or take away a tag.
+It starts when somebody confirms their subscription, when they receive a tag, or when an event arrives from another system (see below). Only people who arrive after the automation is switched on enter it, and each person goes through it once — however they arrived: the public form, an import, the API, a webhook.
+Steps: send an email, wait (hours or days), give or take away a tag, call a webhook. An automation needs at least one email or one webhook.
 Emails are ordinary draft messages: write them under Messages, then choose them in the automation. From then on such a message stays a draft that cannot be sent to a whole audience or deleted by mistake. Tracking, unsubscribing, rate limits and the message report work as for any other message.
 Switching it on checks that every email has a subject and content. Steps can be changed only while the automation is paused; people stay where they are in the meantime.
 Whoever unsubscribes, bounces or is erased leaves the automation. Whoever is taking a break (see the preference centre) continues when the break is over.
@@ -604,6 +612,64 @@ Whoever unsubscribes, bounces or is erased leaves the automation. Whoever is tak
 The builder shows how many people entered, are inside, finished or left, how many are waiting at each step, and what each email did.
 
 newsletter:run-automations runs every minute from the scheduler.
+
+Events: starting an automation from outside
+
+An event is a name — purchase, trial.started, booking_cancelled — that another system says happened to a subscriber, optionally with some data. An automation whose start is an event arrives from another system lets the person in within a minute. There are two ways to send it, both shown in the builder with the values of that automation:
+
+With an API token — for anything that can set a header:
+
+Terminal
+curl -X POST https://newsletter.example.com/api/v1/events \
+ -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+ -d '{"event":"purchase","email":"ada@example.com","data":{"order":"A-1042","total":59.9}}'
+
+With the incoming webhook of the automation — for systems that can only "call a URL" (a shop, a form builder, Zapier, n8n, Make). Each automation that starts with an event has its own address, /hooks/automations/<secret>: a POST there, as JSON or as a form, records its event. The email is read from the field email, or from wherever you say (customer.email, data.object.customer_email). The address is the secret; if it leaks, make a new one from the builder and the old one stops working at once.
+
+What to know:
+
+Events are about people already on the list: they never add a subscriber (joining goes through consent). The API answers 422 for an unknown address; the webhook answers 202 either way, so it cannot be used to find out who is subscribed.
+Only confirmed subscribers enter; an event recorded while somebody is still pending counts once they confirm.
+Once per person: a second purchase does not start the same automation again.
+The name is lower case, up to 60 characters: letters, digits and . _ - :. The data is an object of at most 16 KB.
+Events are shown in the subscriber's timeline, are part of their personal-data export and go with them when they are erased. They are kept for NEWSLETTER_WEBHOOKS_KEEP_DAYS (90).
+
+Webhooks: telling another system
+
+The step Call a webhook posts to an address of yours when a person reaches it — a CRM, a chat, your own code. The sequence goes on without waiting for the answer.
+
+JSON
+{
+ "id": 4127,
+ "type": "automation.webhook",
+ "created_at": "2026-12-03T18:00:14+00:00",
+ "automation": { "id": 3, "name": "After a purchase", "step": 1 },
+ "subscriber": {
+ "id": "01a23b0a-7e96-73e0-b07b-5028e41ca5ec", "email": "ada@example.com", "name": "Ada",
+ "status": "confirmed", "confirmed_at": "2026-07-24T02:01:33+00:00",
+ "tags": ["Customers"], "fields": { "city": "Torino", "plan": "Team" }
+ },
+ "trigger": { "type": "event", "event": "purchase", "data": { "order": "A-1042" }, "received_at": "2026-12-03T18:00:02+00:00" }
+}
+
+trigger says what let the person in: {"type":"subscribed"}, {"type":"tag_added","tag":"…"} or the event with its data.
+
+Every call is signed with the signing secret of the automation (shown in the builder, where it can be replaced). The header X-Newsletter-Signature holds t=<unix time>,v1=<signature>; the signature is the HMAC-SHA256 of <unix time>.<body>:
+
+PHP
+[$time, $signature] = sscanf($_SERVER['HTTP_X_NEWSLETTER_SIGNATURE'], 't=%d,v1=%s');
+$body = file_get_contents('php://input');
+
+if (! hash_equals(hash_hmac('sha256', "{$time}.{$body}", $secret), $signature) || abs(time() - $time) > 300) {
+ http_response_code(401);
+ exit;
+}
+
+Any 2xx answer is a delivery. A timeout, a 5xx, 408, 425 or 429 is tried again after 1, 5 and 30 minutes; any other answer is a refusal and is not repeated. Redirects are not followed.
+X-Newsletter-Delivery (and id in the body) is the same on every attempt of the same call: use it to ignore a repeat.
+The builder lists the last calls of the automation with what the other side answered; GET /api/v1/automations/{id}/deliveries gives the last hundred.
+Only public addresses are called. The address is typed in the application and called by the server, so it may not point at the server itself or at a private network (127.0.0.1, 10.x, 169.254.169.254…); the host is looked up when the call is made and that address is the one called. For a receiver on the same private network set NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE=true.
+Calls are queued jobs on the default queue: a worker must be running, as for everything else.
 
 ---
 
@@ -738,6 +804,10 @@ API tokens, audit log, updates———✓
 
 Permissions are area.action (messages.send, subscribers.erase, audit.export…). The interface hides what a person may not do, and the server refuses it.
 
+Search
+
+The field at the top (⌘K on a Mac, Ctrl K elsewhere) lists pages and actions, and — from the second character — records that match what is typed: subscribers by email or name, messages by subject, campaigns, automations, templates, segments, tags and users by name. Both halves follow the permissions of who is searching: an Editor finds drafts and campaigns and nothing else, an Analyst finds sent messages and subscribers but is taken to the lists rather than to forms they could not use, and only Administrators find people of the team. The search runs on the server, five results per kind.
+
 Managing people
 
 Administrators invite people from Users: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be suspended (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted. For somebody who lost the phone, Remove the second factor takes away authenticator app, recovery codes, codes by email and passkeys, so that the password is enough to get back in. The list shows how each person is protected and when they last used the application.
@@ -805,7 +875,19 @@ Exporting and erasing need their own permissions (subscribers.export, subscriber
 
 Preference centre
 
-Every message can link to {{preferences_url}}: a page, in the person's language, where they change their name and language, choose the public tags they want (mark tags as public in Audience → Tags), fill in the custom fields you made visible, take a break for a while instead of leaving, or unsubscribe. Who has lost the link asks for a new one at /preferences. On unsubscribing, people can say why; the reasons are in the reports.
+Every message can link to {{preferences_url}}: a page, in the person's language, where they change their name and language, choose the categories they want (the public tags, see below), fill in the custom fields you made visible, take a break for a while instead of leaving, or unsubscribe. Who has lost the link asks for a new one at /preferences. On unsubscribing, people can say why; the reasons are in the reports.
+
+Categories people choose: public tags
+
+A tag marked public in Audience → Tags is a category the public sees — Technology, Leisure, Offers. It has a name for the public in each language of the pages (Italian, English, French, German, Spanish, Portuguese): a language left empty shows the English name, and with none written the name of the tag. The name of the tag itself stays the one you use inside the application.
+
+Public tags appear in three places:
+
+on the sign-up page, where people tick what they want to receive;
+on the unsubscribe page: somebody who receives one or more categories can stop receiving only some of them — those of the email that brought them there are already ticked — or unsubscribe from everything, which stays one button away. The unsubscribe button of mail programs (one-click) always means everything;
+in the preference centre.
+
+A message sent to a public tag reaches who chose that category; a message sent with no tags reaches every confirmed subscriber, whatever they chose. Testing tags are never public.
 
 Tracking modes
 
@@ -844,7 +926,7 @@ Endpoints live under /api/v1 and need a Bearer token with the api ability. Error
 
 ResourceEndpoints
 AccountGET /user
-TagsGET, POST /tags · GET, PUT, DELETE /tags/{tag}
+TagsGET, POST /tags · GET, PUT, DELETE /tags/{tag} (with is_public and public_names)
 Custom fieldsGET, POST /fields · GET, PUT, DELETE /fields/{field}
 SubscribersGET, POST /subscribers · GET, PUT, DELETE /subscribers/{subscriber} (with locale, do_not_track and fields)
 PrivacyGET /subscribers/{subscriber}/personal-data · POST /subscribers/{subscriber}/erase · GET, POST /suppression
@@ -853,7 +935,8 @@ TemplatesGET, POST /templates · GET, PUT, DELETE /templates/{template}
 CampaignsGET, POST /campaigns · GET, PUT, DELETE /campaigns/{campaign}
 MessagesGET, POST /campaigns/{campaign}/messages · GET, PUT, DELETE …/messages/{message} — with preheader, text_content, segment_id, sender_identity_id, ab_test and blocks (the server draws html_content from them)
 Message actionsGET …/messages/{message}/checklist · GET …/report · GET …/versions · POST …/versions/{number}/restore · POST …/pause · POST …/resume
-AutomationsGET, POST /automations · GET, PUT, DELETE /automations/{automation} · POST …/activate · POST …/pause
+AutomationsGET, POST /automations · GET, PUT, DELETE /automations/{automation} · POST …/activate · POST …/pause · GET …/deliveries (the calls its webhook steps made) — with trigger_event, webhook_email_path and {type: webhook, url} steps
+EventsPOST /events (say that something happened to a subscriber: automations can start from it) · GET /events
 ReportsGET /reports/overview · GET /reports/newsletter
 
 The addresses of version 2 without /v1 (/api/tags, /api/subscribers…) keep answering exactly as before, with a Deprecation: true header: move to /api/v1 when you can.
@@ -963,6 +1046,8 @@ RouteMethodDescription
 /unsubscribe/{subscriber}/reasonPOSTWhy the person left (optional)
 /preferences/{subscriber}GET, POSTPreference centre (signed link)
 /preferencesGET, POSTAsk for a new link to the preference centre
+/unsubscribe/{subscriber}/topicsPOSTLeave some categories (public tags) and stay subscribed
+/hooks/automations/{secret}POSTIncoming webhook of an automation: records its event (no CSRF token, 600/min per address, returns 202)
 /view/{send}GETWeb copy of a message (signed link)
 /senders/{sender}/verify/{token}GETConfirms a sender address
 /webhooks/mail/{provider}POSTDelivery events from Resend, Postmark, Mailgun, Amazon SES
@@ -980,6 +1065,7 @@ The interface speaks six languages: Italian, English, German, French, Spanish, a
 
 Each person chooses their language on the Account page
 Before sign-in, the browser's Accept-Language header picks the closest supported language (English otherwise)
+The public pages — sign-up, unsubscribe, preferences — follow the reader: the language picked at the bottom of the page (or ?lang=es in the address, remembered for the visit), then the browser's. That holds for a member of staff who is signed in as well: /subscribe?lang=es is Spanish whatever the language of their account, which is used only when they picked none
 Notifications and invitations are written in the language of who receives them
 
 Dates are stored in UTC and shown in a time zone people recognise:
@@ -1202,7 +1288,7 @@ By hand, it is the usual sequence:
 
 Terminal
 php artisan down
-git fetch --tags && git checkout 3.0.2
+git fetch --tags && git checkout 3.1.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -1234,7 +1320,8 @@ Exports ask for the password again, and are written to the audit log.
 Pictures uploaded with version 2 are in Content → Media.
 Public sign-up is a switch (since 3.0.2), off on a new installation. An installation that already has subscribers keeps it on, and the Administrators find a notice pointing to Settings → Sign-up form: switch it off there if you do not use the sign-up page or a form on your site.
 The public pages wear the brand kit (since 3.0.2): sign-up, confirmation, unsubscribe and the preference centre take their colours, font and logo from Content → Brand kit.
-Environment. Nothing must change. New, optional: NEWSLETTER_MAILER, NEWSLETTER_API_RATE_LIMIT, the webhook secrets (NEWSLETTER_RESEND_WEBHOOK_SECRET, NEWSLETTER_POSTMARK_WEBHOOK_TOKEN, NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY, NEWSLETTER_SES_TOPIC_ARN) and SSO_OIDC_* for a single sign-on provider set from the environment.
+Every email ends with a "Powered by newsletter" mark (since 3.1.0): a small line under your template, linked to newsletter.web.ap.it. It is added when a message is rendered and cannot be switched off.
+Environment. Nothing must change. New, optional: NEWSLETTER_MAILER, NEWSLETTER_API_RATE_LIMIT, the webhook secrets (NEWSLETTER_RESEND_WEBHOOK_SECRET, NEWSLETTER_POSTMARK_WEBHOOK_TOKEN, NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY, NEWSLETTER_SES_TOPIC_ARN) SSO_OIDC_* for a single sign-on provider set from the environment, and NEWSLETTER_WEBHOOKS_* for the webhook steps of automations.
 
 Afterwards, check
 
@@ -1258,6 +1345,16 @@ Public sign-up stays on if the installation has subscribers (see above); the Adm
 The public pages take the look of the brand kit.
 Last access on the Users page starts to fill in as people use the application.
 
+From 3.0.x to 3.1.0
+
+Nothing to do: the update migrates by itself (two migrations, both additive). What you will notice:
+
+Every email carries the "Powered by newsletter" mark from the first message sent after the update: a small line on a white plate below your template, and one more line in the plain-text part. Your templates are not touched — the mark is added when the message is rendered — and previews show it, so send yourself a test of a draft to see how it sits under your footer.
+Public tags keep working as before and show the name of the tag until you write their names for the public (Audience → Tags, one per language). The unsubscribe page now offers people who chose categories to leave only some of them; unsubscribing from everything stays one button away, and the one-click unsubscribe of mail programs still means everything.
+?lang= on the public pages wins over the language of a signed-in account. If you were checking the sign-up page while signed in and always saw your own language, that was the bug.
+Automations already there are unchanged; each gets an incoming address and a signing secret, used only if you choose the event start or add a webhook step. A queue worker must be running for webhook calls, as for sending.
+Events received and the log of webhook calls are removed after 90 days by the nightly newsletter:prune-personal-data (NEWSLETTER_WEBHOOKS_KEEP_DAYS).
+
 ---
 
 # What’s new
@@ -1269,6 +1366,26 @@ Every release, newest first.
 All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
+
+[3.1.0] - 2026-12-03
+
+Added
+
+Automations start from events. A new start, an event arrives from another system: a name (purchase, trial.started…) that something outside says happened to a subscriber, with optional data. Two ways to send it: POST /api/v1/events with an API token, or the incoming webhook each such automation has — a secret address (/hooks/automations/…) for systems that can only call a URL, which reads the email from the field you say. Events never add subscribers, start an automation once per person, are shown in the subscriber's timeline, belong to their data export and are erased with them. GET /api/v1/events lists them.
+Automations call webhooks. A new step, Call a webhook, posts the subscriber, the automation and what started it to an address of yours. Calls are signed (X-Newsletter-Signature, HMAC-SHA256 with a secret per automation that can be replaced), tried again after 1, 5 and 30 minutes when the other side is down or busy, and listed in the builder with what was answered (GET /api/v1/automations/{id}/deliveries in the API). Only public addresses are called — not the server itself or its private network — unless NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE says otherwise. An automation may now consist of webhooks only.
+The search field finds records. Besides pages and actions, typing two characters or more shows matching subscribers, messages, campaigns, automations, templates, segments, tags and users. Every kind is shown only to who may see its list, a message that was sent only to who may see sent messages, and a result leads to a page that person can open.
+Public categories. A tag marked public gets a name for the public in each language and is offered as a category on the sign-up page, in the preference centre and — new — on the unsubscribe page, where a person can stop receiving only some categories (those of the email they came from are already ticked) or everything. The API reads and writes is_public and public_names on tags; the configuration file carries them.
+NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE, NEWSLETTER_WEBHOOKS_TIMEOUT, NEWSLETTER_WEBHOOKS_KEEP_DAYS (events and the log of calls are kept 90 days).
+
+Changed
+
+Every email ends with a "Powered by newsletter" mark, linked to newsletter.web.ap.it — a small line on a white plate under your template, and a line at the end of the plain-text part. It is added when a message is rendered (send, test, web copy, previews), not written in the templates, and there is no setting that hides it. It appears from the first message sent after the update. Its link is not counted among the clicks.
+The public tags on the sign-up page and in the preference centre are listed by their public name, in the reader's language.
+
+Fixed
+
+The language of a public page followed the account of whoever was signed in, not the reader's choice: /subscribe?lang=es stayed in the language of a member of staff looking at it. Public pages now follow the language chosen on the page first (then the account of whoever is signed in, then the browser); the application keeps following the account.
+The limit on requests of the public pages counted every page that sends no email address (such as the reason for leaving) as the same visitor.
 
 [3.0.2] - 2026-12-03
 
