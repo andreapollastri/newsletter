@@ -23,6 +23,7 @@ interface Props {
     twoFactor: { enabled: boolean; pending: boolean; required: boolean };
     passkeys: Array<{ id: number; name: string; last_used_at: string | null; created_at: string | null }>;
     sessions: Array<{ current: boolean; ip: string | null; agent: string | null; last_active_at: string }> | null;
+    identities: Array<{ id: number; provider: string; email: string | null; last_login_at: string | null }>;
     passwordRules: string;
 }
 
@@ -254,7 +255,7 @@ function PasskeysCard({ passkeys }: { passkeys: Props['passkeys'] }) {
                 {!passkey.isSupported && <p className="text-sm text-muted-foreground">{t('This browser does not support passkeys.')}</p>}
                 {passkeys.length === 0 && passkey.isSupported && <p className="text-sm text-muted-foreground">{t('No passkey yet.')}</p>}
                 {passkeys.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+                    <div key={item.id} className="flex min-w-0 items-center justify-between gap-4 rounded-md border px-3 py-2.5">
                         <div className="min-w-0">
                             <p className="truncate text-sm font-medium">{item.name}</p>
                             <p className="text-xs text-muted-foreground">
@@ -366,7 +367,7 @@ function SessionsCard({ sessions }: { sessions: NonNullable<Props['sessions']> }
             </CardHeader>
             <CardContent className="grid gap-2">
                 {sessions.map((session, index) => (
-                    <div key={index} className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5 text-sm">
+                    <div key={index} className="flex min-w-0 items-center justify-between gap-4 rounded-md border px-3 py-2.5 text-sm">
                         <div className="min-w-0">
                             <p className="truncate">{session.agent ?? t('Unknown browser')}</p>
                             <p className="text-xs text-muted-foreground">
@@ -403,7 +404,44 @@ function SessionsCard({ sessions }: { sessions: NonNullable<Props['sessions']> }
     );
 }
 
-export default function Security({ twoFactor, passkeys, sessions, passwordRules }: Props) {
+function IdentitiesCard({ identities }: { identities: Props['identities'] }) {
+    const [removing, setRemoving] = useState<Props['identities'][number] | null>(null);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('Single sign-on')}</CardTitle>
+                <CardDescription>{t('The providers this account is tied to.')}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+                {identities.map((identity) => (
+                    <div key={identity.id} className="flex min-w-0 items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{identity.provider}</p>
+                            <p className="text-xs text-muted-foreground">
+                                {identity.email} · {identity.last_login_at ? <>{t('last used')} <DateTime value={identity.last_login_at} relative /></> : t('never used')}
+                            </p>
+                        </div>
+                        <Button variant="ghost" size="icon" className="size-8 text-destructive" aria-label={t('Remove :name', { name: identity.provider })} onClick={() => setRemoving(identity)}>
+                            <Trash2 className="size-4" />
+                        </Button>
+                    </div>
+                ))}
+            </CardContent>
+            <Confirm
+                open={removing !== null}
+                onOpenChange={(open) => !open && setRemoving(null)}
+                title={t('Remove this sign-in?')}
+                description={t('Your account is no longer tied to :name. Signing in with it again ties it back, if your email address matches.', { name: removing?.provider })}
+                confirmLabel={t('Remove')}
+                destructive
+                onConfirm={() => removing && router.delete(`/account/sign-ins/${removing.id}`, { preserveScroll: true, onFinish: () => setRemoving(null) })}
+            />
+        </Card>
+    );
+}
+
+export default function Security({ twoFactor, passkeys, sessions, identities, passwordRules }: Props) {
     return (
         <Page width="narrow" title={t('Account')} description={t('How you sign in, and where you are signed in.')}>
             <AccountTabs current="security" />
@@ -415,6 +453,7 @@ export default function Security({ twoFactor, passkeys, sessions, passwordRules 
             <TwoFactorCard twoFactor={twoFactor} />
             <PasskeysCard passkeys={passkeys} />
             <PasswordCard passwordRules={passwordRules} />
+            {identities.length > 0 && <IdentitiesCard identities={identities} />}
             {sessions && <SessionsCard sessions={sessions} />}
         </Page>
     );

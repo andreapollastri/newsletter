@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Audit\Audit;
 use App\Http\Controllers\Controller;
+use App\Models\SsoIdentity;
+use App\Models\SsoProvider;
+use App\Models\User;
 use App\Support\Timezones;
 use App\Support\UserLocale;
 use Illuminate\Http\RedirectResponse;
@@ -59,8 +62,40 @@ class AccountController extends Controller
                 'created_at' => $passkey->created_at?->toIso8601String(),
             ]),
             'sessions' => $this->sessions($request),
+            'identities' => $this->identities($user),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
+    }
+
+    /**
+     * Unties the account from a provider: the next sign-in through it is matched by email again.
+     */
+    public function destroyIdentity(Request $request, SsoIdentity $identity): RedirectResponse
+    {
+        abort_unless($identity->user_id === $request->user()->id, 404);
+
+        $identity->delete();
+
+        Audit::access('auth.sso-unlinked', $request->user(), ['provider' => $identity->provider]);
+
+        return back()->with('success', __('Sign-in removed.'));
+    }
+
+    /**
+     * @return list<array{id: int, provider: string, email: ?string, last_login_at: ?string}>
+     */
+    private function identities(User $user): array
+    {
+        $names = SsoProvider::query()->pluck('name', 'slug');
+        $environment = SsoProvider::fromEnvironment();
+
+        return SsoIdentity::query()->where('user_id', $user->id)->orderBy('provider')->get()
+            ->map(fn (SsoIdentity $identity): array => [
+                'id' => $identity->id,
+                'provider' => $environment?->slug === $identity->provider ? $environment->name : ($names[$identity->provider] ?? $identity->provider),
+                'email' => $identity->email,
+                'last_login_at' => $identity->last_login_at?->toIso8601String(),
+            ])->all();
     }
 
     public function updatePassword(Request $request): RedirectResponse

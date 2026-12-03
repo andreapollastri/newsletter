@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Audit\AccessEventSubscriber;
 use App\Http\Controllers\L5SwaggerController;
+use App\Sso\EndProviderSession;
 use App\Support\Settings;
 use App\Support\Timezones;
 use App\Updates\Updater;
 use App\Updates\UpdateState;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -53,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
 
         Settings::flush();
         Event::subscribe(AccessEventSubscriber::class);
+        Event::listen(Logout::class, EndProviderSession::class);
 
         // Clock-time settings (nightly update, backups) follow the organisation's zone, not UTC.
         config(['app.schedule_timezone' => Timezones::organisation()]);

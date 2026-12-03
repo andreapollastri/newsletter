@@ -12,6 +12,8 @@ use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\RoleController;
 use App\Http\Controllers\Web\SettingsController;
+use App\Http\Controllers\Web\SsoController;
+use App\Http\Controllers\Web\SsoProviderController;
 use App\Http\Controllers\Web\SubscriberController;
 use App\Http\Controllers\Web\TagController;
 use App\Http\Controllers\Web\TemplateController;
@@ -47,6 +49,17 @@ Route::get('/track/click/{messageSend}', [TrackingController::class, 'click'])->
 Route::middleware('guest')->group(function (): void {
     Route::get('/invitations/{user}/{token}', [InvitationController::class, 'show'])->name('invitations.show')->middleware('signed');
     Route::post('/invitations/{user}/{token}', [InvitationController::class, 'accept'])->name('invitations.accept')->middleware(['signed', 'throttle:6,1']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Single sign-on (also used by someone already signed in, to confirm it is still them)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('throttle:30,1')->group(function (): void {
+    Route::get('/auth/sso/{provider}', [SsoController::class, 'redirect'])->name('sso.redirect');
+    Route::get('/auth/sso/{provider}/callback', [SsoController::class, 'callback'])->name('sso.callback');
 });
 
 /*
@@ -102,6 +115,12 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/settings/upgrade', [SettingsController::class, 'upgrade'])->name('settings.upgrade');
+    Route::get('/settings/sso', [SsoProviderController::class, 'index'])->name('settings.sso')->middleware('password.confirm');
+    Route::put('/settings/sso/only', [SsoProviderController::class, 'only'])->name('settings.sso.only');
+    Route::post('/settings/sso', [SsoProviderController::class, 'store'])->name('settings.sso.store');
+    Route::post('/settings/sso/{slug}/test', [SsoProviderController::class, 'test'])->name('settings.sso.test');
+    Route::put('/settings/sso/{provider}', [SsoProviderController::class, 'update'])->name('settings.sso.update');
+    Route::delete('/settings/sso/{provider}', [SsoProviderController::class, 'destroy'])->name('settings.sso.destroy');
 
     // Account
     Route::redirect('/account', '/account/profile');
@@ -110,6 +129,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::get('/account/security', [AccountController::class, 'security'])->name('account.security')->middleware('password.confirm');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password')->middleware('throttle:6,1');
     Route::delete('/account/sessions', [AccountController::class, 'logoutOtherSessions'])->name('account.sessions.destroy');
+    Route::delete('/account/sign-ins/{identity}', [AccountController::class, 'destroyIdentity'])->name('account.identities.destroy');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read', [NotificationController::class, 'read'])->name('notifications.read');

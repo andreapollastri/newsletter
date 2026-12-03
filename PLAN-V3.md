@@ -589,21 +589,21 @@ Each milestone ends with: tests green, Pint clean, build passing, the six langua
 
 **M0 — Plan** ✅ this document.
 
-**M1 — Foundation**
-- [ ] Remove Filament/Livewire; add Inertia, React, TypeScript, shadcn/ui, Wayfinder; app shell (sidebar, theme, ⌘K, notifications)
-- [ ] Fortify: password, reset, TOTP, passkeys; account pages; `newsletter:make-user`; invitations; suspension
-- [ ] Roles and permissions + role data migration; users and roles pages; policies rewritten
-- [ ] 2FA data migration (verify Filament/Fortify formats first); forced second-factor setup
-- [ ] Preflight migration; **time-zone conversion to UTC** with its test matrix (SQLite, PostgreSQL, MySQL with the server in UTC and in Europe/Rome, both DST changes, a scheduled message firing at the same instant)
-- [ ] Organisation and user zones, `schedule_timezone`, dates formatted in the viewer's zone
-- [ ] i18n on the React side + missing-key test
-- [ ] `settings` table; audit log (store, access subscriber, page)
-- [ ] Updates page ported; CI workflow
-- [ ] `UpgradeFrom23Test` with the 2.3.1 fixture, including the golden render of existing templates and messages
+**M1 — Foundation** ✅ (3 Dec 2026)
+- [x] Remove Filament/Livewire; add Inertia, React, TypeScript, shadcn/ui, Wayfinder; app shell (sidebar, theme, ⌘K, notifications)
+- [x] Fortify: password, reset, TOTP, passkeys; account pages; `newsletter:make-user`; invitations; suspension
+- [x] Roles and permissions + role data migration; users and roles pages; policies rewritten
+- [x] 2FA data migration (verify Filament/Fortify formats first); forced second-factor setup
+- [x] Preflight migration; **time-zone conversion to UTC** with its test matrix (SQLite, PostgreSQL, MySQL with the server in UTC and in Europe/Rome, both DST changes, a scheduled message firing at the same instant)
+- [x] Organisation and user zones, `schedule_timezone`, dates formatted in the viewer's zone
+- [x] i18n on the React side + missing-key test
+- [x] `settings` table; audit log (store, access subscriber, page)
+- [x] Updates page ported; CI workflow
+- [x] `UpgradeFrom23Test` with the 2.3.1 fixture, including the golden render of existing templates and messages
 - *Accept:* a 2.3.1 database upgraded by `migrate` alone signs in with the same password and the same authenticator app, with the same permissions; every stored instant is unchanged; every existing template and message renders byte for byte as before.
 
-**M2 — Single sign-on**
-- [ ] OIDC client (discovery, PKCE, nonce, JWKS validation), providers page, presets, provisioning rules, SSO-only mode
+**M2 — Single sign-on** ✅ (3 Dec 2026) — tested against a fake provider that enforces PKCE; *still to do by hand: a sign-in through a real Checkin*
+- [x] OIDC client (discovery, PKCE, nonce, JWKS validation), providers page, presets, provisioning rules, SSO-only mode
 - *Accept:* sign-in through a fake provider in tests and through Checkin by hand.
 
 **M3 — Audience and sending**
@@ -672,3 +672,43 @@ PostgreSQL copies, with the 2.3 updater doing the upgrade end to end, and constr
   frozen zone; the 2.4.0 bridge release is dropped in favour of a fail-closed upgrade; draft versioning of
   campaign messages added (7.7); upgraded installations keep the legacy queue until a probe proves the
   default one is consumed (found while reading `start-worker.sh`).
+- 2026-12-03 — **M1 delivered.** What differs from the plan above, to confirm or reverse:
+  - *PHP floor:* `composer.json` asks for `^8.4`. The lock of 2.3.1 already needed PHP ≥ 8.4.1, so no
+    installation loses support; CI runs 8.4 and 8.5.
+  - *Not adopted:* Wayfinder (plain URLs and named routes are enough for this size), i18next (a 30-line
+    `t()` over the same `lang/*.json` files, checked by `TranslationsTest`), `@tanstack/react-table`
+    (tables are paginated and filtered by the server; a small `data-table` component covers it),
+    Socialite (the OIDC client of M2 needs only `firebase/php-jwt`). `darkaonline/l5-swagger` stays until
+    the API work of M8 replaces it.
+  - *Done earlier than planned:* sending on the default queue with the legacy-queue probe (M3 in the plan)
+    and the basic subscriber, tag, campaign, message and template pages with CSV import/export, so the
+    application is usable at every commit. The M3 boxes stay open for what they add (custom fields,
+    segments, consent, draft versions, provider webhooks, preference centre).
+  - *Second-factor policy:* "required for everyone" is in; "per role" and the session lifetime setting are
+    not yet.
+  - *API route names* are prefixed `api.` (they collided with the web resources of the same name). URLs
+    are unchanged.
+  - *Activity log keys* are stored as text: subscribers, tags, campaigns and messages have UUID keys.
+  - *MySQL and JSON:* MySQL reorders the keys of JSON objects. Ordered data (the role rules of an SSO
+    provider) is stored as a list for this reason.
+  - *Tested on:* SQLite, PostgreSQL 16, MySQL 8.0 and 8.4, MariaDB 10.11 and 11.4 — the upgrade from the
+    2.3.1 fixture included, with the MySQL server in UTC, Europe/Rome, Europe/Berlin, America/New_York and
+    +05:30.
+  - *`composer.lock` was assembled without access to Packagist* (blocked in the build environment) from
+    the GitHub sources of each package. CI installs from it on every engine; `composer validate` passes.
+    A `composer update --lock` on a machine with Packagist is still worth doing before the release.
+  - *`CLAUDE.md` still describes Filament:* `AGENTS.md` was regenerated by `boost:update`; `CLAUDE.md` is
+    not managed by `boost.json` (only the `cursor` agent is) and was left for the owner to regenerate.
+- 2026-12-03 — **M2 delivered.** OpenID Connect providers in Settings → Single sign-on (and one from the
+  environment, `SSO_OIDC_*`), with presets for Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and
+  Checkin. Decisions taken:
+  - An account is found by email only when the provider says the address is verified (or the provider is
+    explicitly trusted for it); after that the provider's `sub` is the key.
+  - The provider answers for the second factor unless the provider is set to "still ask for ours".
+  - "Single sign-on only" leaves passwords and passkeys to Administrators (`/login?local=1`) and switches
+    itself off when no provider is usable, so it cannot lock everybody out.
+  - Coming back from the provider counts as password confirmation, for people who have no password.
+  - ID tokens: RS256/RS384/RS512/PS256/ES256/ES384/EdDSA only; issuer, audience (`azp` with several
+    audiences), expiry, nonce and subject are checked; keys are re-fetched at most once a minute when an
+    unknown key id shows up. Providers must be on HTTPS (HTTP only on localhost or with
+    `SSO_ALLOW_INSECURE_HTTP`).

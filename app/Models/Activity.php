@@ -17,7 +17,7 @@ use Spatie\Activitylog\Models\Activity as SpatieActivity;
 class Activity extends SpatieActivity
 {
     /** Logs written by a model that changes: kept only when a person (or a token) made the change. */
-    public const array MODEL_LOGS = ['users', 'subscribers', 'tags', 'templates', 'campaigns', 'messages', 'roles'];
+    public const array MODEL_LOGS = ['users', 'subscribers', 'tags', 'templates', 'campaigns', 'messages', 'roles', 'sso'];
 
     protected static function booted(): void
     {

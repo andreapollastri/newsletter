@@ -3,6 +3,7 @@
 namespace App\Audit;
 
 use App\Models\User;
+use App\Sso\SsoSession;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -30,6 +31,14 @@ class AccessEventSubscriber
 
         // Signing in is not an edit of the account: `updated_at` stays as it is.
         $event->user->newQuery()->toBase()->where('id', $event->user->id)->update(['last_login_at' => now()]);
+
+        $provider = SsoSession::of(request(), $event->user)['provider'] ?? null;
+
+        if ($provider !== null) {
+            Audit::access('auth.sso-login', $event->user, ['provider' => $provider]);
+
+            return;
+        }
 
         Audit::access('auth.login', $event->user, ['remember' => $event->remember]);
     }
