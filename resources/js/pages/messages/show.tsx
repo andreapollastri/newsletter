@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Copy, Eye, Pencil } from 'lucide-react';
+import { ArrowLeft, Copy, Eye, History, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyRow, SearchInput, TablePagination, Toolbar } from '@/components/data-table';
 import { DateTime } from '@/components/date-time';
@@ -7,6 +7,7 @@ import { EmailPreviewDialog } from '@/components/email-preview';
 import { Audience, type MessageRow } from '@/components/messages-table';
 import { Page } from '@/components/page';
 import { MessageStatus, ToneBadge } from '@/components/status-badge';
+import { VersionHistory } from '@/components/version-history';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -74,6 +75,7 @@ export default function MessageShow({
 }) {
     const viewer = useViewer();
     const [preview, setPreview] = useState(false);
+    const [history, setHistory] = useState(false);
 
     return (
         <Page
@@ -110,6 +112,12 @@ export default function MessageShow({
                         <Eye className="size-4" />
                         {t('Preview')}
                     </Button>
+                    {viewer.can('messages.update') && (
+                        <Button variant="outline" onClick={() => setHistory(true)}>
+                            <History className="size-4" />
+                            {t('History')}
+                        </Button>
+                    )}
                     {viewer.can('messages.create') && (
                         <Button variant="outline" onClick={() => router.post(`/messages/${message.id}/duplicate`)}>
                             <Copy className="size-4" />
@@ -244,6 +252,7 @@ export default function MessageShow({
             </div>
 
             <EmailPreviewDialog src={`/messages/${message.id}/preview`} open={preview} onOpenChange={setPreview} title={message.subject} />
+            {viewer.can('messages.update') && <VersionHistory basePath={`/messages/${message.id}/versions`} open={history} onOpenChange={setHistory} canDuplicate={viewer.can('messages.create')} />}
         </Page>
     );
 }

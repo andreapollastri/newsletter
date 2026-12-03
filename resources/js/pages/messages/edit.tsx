@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Copy, Eye, FlaskConical, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, Eye, FlaskConical, History, Send, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { EmailPreviewDialog } from '@/components/email-preview';
@@ -8,6 +8,7 @@ import { Page } from '@/components/page';
 import { RichEditor } from '@/components/rich-editor';
 import { TagsSelect } from '@/components/tags-select';
 import { TimezoneSelect } from '@/components/timezone-select';
+import { VersionHistory } from '@/components/version-history';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -90,6 +91,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, canSc
     const [recipients, setRecipients] = useState<number | null>(null);
     const [preview, setPreview] = useState(false);
     const [testing, setTesting] = useState(false);
+    const [history, setHistory] = useState(false);
     const [sending, setSending] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const exists = message.id !== null;
@@ -142,6 +144,12 @@ export default function MessageEdit({ message, campaigns, templates, tags, canSc
                             <Button type="button" variant="outline" onClick={() => setTesting(true)} disabled={form.isDirty}>
                                 <FlaskConical className="size-4" />
                                 {t('Send Test')}
+                            </Button>
+                        )}
+                        {exists && (
+                            <Button type="button" variant="outline" onClick={() => setHistory(true)} disabled={form.isDirty} title={form.isDirty ? t('Save first: the history shows what was saved.') : undefined}>
+                                <History className="size-4" />
+                                {t('History')}
                             </Button>
                         )}
                         {exists && (
@@ -292,6 +300,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, canSc
 
                 {exists && <EmailPreviewDialog src={`/messages/${message.id}/preview`} open={preview} onOpenChange={setPreview} title={form.data.subject} />}
                 {exists && testing && <TestDialog messageId={message.id as string} open onOpenChange={setTesting} />}
+                {exists && <VersionHistory basePath={`/messages/${message.id}/versions`} open={history} onOpenChange={setHistory} canDuplicate />}
                 <Confirm
                     open={sending}
                     onOpenChange={setSending}

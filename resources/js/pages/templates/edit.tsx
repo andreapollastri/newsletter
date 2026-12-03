@@ -1,9 +1,10 @@
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Monitor, Smartphone, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, History, Monitor, Smartphone, TriangleAlert } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { EmailFrame } from '@/components/email-preview';
 import { Field } from '@/components/field';
 import { Page } from '@/components/page';
+import { VersionHistory } from '@/components/version-history';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -43,6 +44,7 @@ export default function TemplateEdit({ template, sampleBody }: { template: { id:
     const viewer = useViewer();
     const form = useForm({ name: template.name, html_content: template.html_content });
     const [device, setDevice] = useState('desktop');
+    const [history, setHistory] = useState(false);
     const [preview, setPreview] = useState(template.html_content);
     const exists = template.id !== null;
 
@@ -87,6 +89,12 @@ export default function TemplateEdit({ template, sampleBody }: { template: { id:
                                 {t('Templates')}
                             </Link>
                         </Button>
+                        {exists && (
+                            <Button type="button" variant="outline" onClick={() => setHistory(true)} disabled={form.isDirty} title={form.isDirty ? t('Save first: the history shows what was saved.') : undefined}>
+                                <History className="size-4" />
+                                {t('History')}
+                            </Button>
+                        )}
                         <Button type="submit" disabled={form.processing}>
                             {exists ? t('Save') : t('Create')}
                         </Button>
@@ -141,6 +149,7 @@ export default function TemplateEdit({ template, sampleBody }: { template: { id:
                         ))}
                     </ul>
                 )}
+                {exists && <VersionHistory basePath={`/templates/${template.id}/versions`} open={history} onOpenChange={setHistory} />}
             </Page>
         </form>
     );

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MessageStatus;
 use App\Enums\SubscriberStatus;
+use App\Models\Concerns\HasContentVersions;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -20,6 +21,8 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class Message extends Model
 {
+    use HasContentVersions;
+
     /** @use HasFactory<MessageFactory> */
     use HasFactory;
 
@@ -89,11 +92,80 @@ class Message extends Model
     {
         // MessageSend deletion is handled by database cascade
         // Jobs will gracefully skip if MessageSend no longer exists
+
+        // The version that goes out is marked, so the history shows what people actually received.
+        static::updated(function (Message $message): void {
+            if ($message->wasChanged('status') && in_array($message->status, [MessageStatus::Sending, MessageStatus::Sent], true)) {
+                $message->markSentVersion();
+            }
+        });
+    }
+
+    public function versionType(): string
+    {
+        return 'message';
     }
 
     /**
-     * @return BelongsToMany<Tag, $this>
+     * @return array{excluded_tag_ids: list<string>, html_content: string, subject: string, tag_ids: list<string>, template_id: ?string}
      */
+    public function versionSnapshot(): array
+    {
+        return [
+            'excluded_tag_ids' => $this->excludedTags()->pluck('tags.id')->sort()->values()->all(),
+            'html_content' => (string) $this->html_content,
+            'subject' => (string) $this->subject,
+            'tag_ids' => $this->tags()->pluck('tags.id')->sort()->values()->all(),
+            'template_id' => $this->template_id,
+        ];
+    }
+
+    /**
+     * Tags and templates deleted since the version was saved are left out: the rest is brought back.
+     *
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function applyVersionSnapshot(array $snapshot): void
+    {
+        $attributes = array_filter([
+            'subject' => $snapshot['subject'] ?? null,
+            'html_content' => $snapshot['html_content'] ?? null,
+        ], is_string(...));
+
+        if (is_string($snapshot['template_id'] ?? null) && Template::query()->whereKey($snapshot['template_id'])->exists()) {
+            $attributes['template_id'] = $snapshot['template_id'];
+        }
+
+        $this->forceFill($attributes)->save();
+
+        $existing = fn (mixed $ids): array => Tag::query()->whereIn('id', array_filter((array) $ids, is_string(...)))->pluck('id')->all();
+        $this->tags()->sync($existing($snapshot['tag_ids'] ?? []));
+        $this->excludedTags()->sync($existing($snapshot['excluded_tag_ids'] ?? []));
+        $this->unsetRelation('tags')->unsetRelation('excludedTags');
+    }
+
+    /**
+     * Versions are written while the message is a draft; when it stops being one, the state it leaves
+     * with is recorded too.
+     */
+    public function recordDraftVersion(?User $author = null, bool $leavingDraft = false): ?ContentVersion
+    {
+        return $this->status === MessageStatus::Draft || $leavingDraft ? $this->recordVersion($author) : null;
+    }
+
+    public function markSentVersion(): void
+    {
+        // Edits made while the message was ready are not versions: what goes out is recorded now.
+        $latest = $this->recordVersion(fold: false) ?? $this->latestVersion();
+
+        if ($latest === null || $latest->is_sent) {
+            return;
+        }
+
+        $this->versions()->where('is_sent', true)->update(['is_sent' => false]);
+        $latest->forceFill(['is_sent' => true])->save();
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);

@@ -20,6 +20,7 @@ Schedule::command('app:update apply --auto')->dailyAt(config('updates.time'))->r
 
 // Audit log retention and, for a day after the upgrade from 2.x, the correction of late legacy writes.
 Schedule::command('activitylog:clean --force')->dailyAt('03:30');
+Schedule::command('newsletter:prune-versions')->dailyAt('03:40');
 Schedule::command('newsletter:upgrade --sweep')->everyFiveMinutes()->withoutOverlapping();
 
 // Installations that come from 2.x: find out when a worker consumes the default queue.

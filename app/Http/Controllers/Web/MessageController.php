@@ -84,10 +84,11 @@ class MessageController extends Controller
 
         $data = $this->validated($request);
 
-        $message = DB::transaction(function () use ($data): Message {
+        $message = DB::transaction(function () use ($data, $request): Message {
             $message = Message::create($data['attributes']);
             $message->tags()->sync($data['tag_ids']);
             $message->excludedTags()->sync($data['excluded_tag_ids']);
+            $message->recordDraftVersion($request->user(), leavingDraft: true);
 
             return $message;
         });
@@ -188,10 +189,13 @@ class MessageController extends Controller
 
         $data = $this->validated($request);
 
-        DB::transaction(function () use ($message, $data): void {
+        DB::transaction(function () use ($message, $data, $request): void {
+            $wasDraft = $message->status === MessageStatus::Draft;
+
             $message->update($data['attributes']);
             $message->tags()->sync($data['tag_ids']);
             $message->excludedTags()->sync($data['excluded_tag_ids']);
+            $message->recordDraftVersion($request->user(), leavingDraft: $wasDraft);
         });
 
         return back()->with('success', __('Message saved.'));
@@ -276,6 +280,7 @@ class MessageController extends Controller
             $message->loadMissing(['tags', 'excludedTags']);
             $copy->tags()->attach($message->tags->modelKeys());
             $copy->excludedTags()->attach($message->excludedTags->modelKeys());
+            $copy->recordDraftVersion(request()->user());
 
             return $copy;
         });

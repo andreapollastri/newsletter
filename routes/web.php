@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\AccountController;
 use App\Http\Controllers\Web\ApiTokenController;
 use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\CampaignController;
+use App\Http\Controllers\Web\ContentVersionController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\MessageController;
@@ -92,6 +93,17 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/templates/preview', [TemplateController::class, 'preview'])->name('templates.preview');
     Route::post('/templates/{template}/duplicate', [TemplateController::class, 'duplicate'])->name('templates.duplicate');
     Route::resource('templates', TemplateController::class)->except(['show']);
+
+    // Version history of draft messages and of templates
+    foreach (['message', 'template'] as $kind) {
+        Route::prefix("/{$kind}s/{subject}/versions")->name("{$kind}s.versions.")->controller(ContentVersionController::class)->group(function () use ($kind): void {
+            Route::get('/', 'index')->name('index')->defaults('kind', $kind);
+            Route::get('/{number}/preview', 'preview')->name('preview')->defaults('kind', $kind)->whereNumber('number');
+            Route::put('/{number}', 'update')->name('update')->defaults('kind', $kind)->whereNumber('number');
+            Route::post('/{number}/restore', 'restore')->name('restore')->defaults('kind', $kind)->whereNumber('number');
+            Route::post('/{number}/duplicate', 'duplicate')->name('duplicate')->defaults('kind', $kind)->whereNumber('number');
+        });
+    }
 
     // Developers
     Route::resource('api-tokens', ApiTokenController::class)->only(['index', 'store', 'destroy'])->parameters(['api-tokens' => 'token']);

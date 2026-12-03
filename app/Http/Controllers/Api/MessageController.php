@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreMessageRequest;
 use App\Http\Requests\Api\UpdateMessageRequest;
@@ -93,6 +94,7 @@ class MessageController extends Controller
         $message = $campaign->messages()->create($data);
         $message->tags()->sync($tagIds);
         $message->excludedTags()->sync($excludedTagIds);
+        $message->recordDraftVersion($request->user(), leavingDraft: true);
         $message->load(['tags', 'excludedTags']);
 
         return (new MessageResource($message))
@@ -172,6 +174,7 @@ class MessageController extends Controller
         $this->authorize('update', $message);
 
         $data = $request->validated();
+        $wasDraft = $message->status === MessageStatus::Draft;
         $tagIds = null;
         $excludedTagIds = null;
         if (array_key_exists('tag_ids', $data)) {
@@ -194,6 +197,8 @@ class MessageController extends Controller
         if ($excludedTagIds !== null) {
             $message->excludedTags()->sync($excludedTagIds);
         }
+
+        $message->recordDraftVersion($request->user(), leavingDraft: $wasDraft);
 
         return new MessageResource($message->fresh(['tags', 'excludedTags']));
     }

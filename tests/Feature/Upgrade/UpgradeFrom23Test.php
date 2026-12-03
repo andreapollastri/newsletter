@@ -5,6 +5,7 @@ namespace Tests\Feature\Upgrade;
 use App\Enums\MessageStatus;
 use App\Jobs\SendNewsletterEmail;
 use App\Models\Campaign;
+use App\Models\ContentVersion;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\NewsletterReportingService;
@@ -174,6 +175,33 @@ class UpgradeFrom23Test extends UpgradeTestCase
                 json_decode(DB::table('templates')->where('id', $template['id'])->value('placeholders'), true),
             );
         }
+    }
+
+    public function test_templates_and_drafts_start_their_history_with_what_they_contained(): void
+    {
+        foreach ($this->fixture['tables']['templates'] as $template) {
+            $version = ContentVersion::query()->where('subject_type', 'template')->where('subject_id', $template['id'])->sole();
+            $this->assertSame(1, $version->number);
+            $this->assertSame($template['html_content'], $version->snapshot['html_content']);
+            $this->assertSame($template['name'], $version->snapshot['name']);
+            $this->assertNull($version->user_id);
+        }
+
+        $drafts = collect($this->fixture['tables']['messages'])->where('status', 'draft');
+        $this->assertGreaterThan(0, $drafts->count(), 'the fixture has drafts');
+
+        foreach ($drafts as $message) {
+            $version = ContentVersion::query()->where('subject_type', 'message')->where('subject_id', $message['id'])->sole();
+            $model = Message::query()->findOrFail($message['id']);
+
+            $this->assertSame($message['subject'], $version->snapshot['subject']);
+            $this->assertSame($message['html_content'], $version->snapshot['html_content']);
+            $this->assertEquals($model->versionSnapshot(), $version->snapshot, 'saving the draft unchanged adds no version');
+            $this->assertNull($model->recordVersion());
+        }
+
+        // Messages that already went out are their own record.
+        $this->assertSame($drafts->count(), ContentVersion::query()->where('subject_type', 'message')->count());
     }
 
     public function test_reports_give_the_numbers_version_2_gave(): void
