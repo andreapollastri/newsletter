@@ -319,6 +319,9 @@ class AutomationWebhooksTest extends TestCase
             'a cloud metadata service' => ['http://169.254.169.254/latest/meta-data/'],
             'a private network' => ['https://10.0.0.5/hook'],
             'IPv6 loopback' => ['http://[::1]/hook'],
+            'this machine, written as IPv6' => ['http://[::ffff:127.0.0.1]/hook'],
+            'a private address behind a NAT64 gateway' => ['http://[64:ff9b::a9fe:a9fe]/latest/meta-data/'],
+            'a multicast address' => ['http://224.0.0.1/hook'],
             'a name that resolves to a private address' => ['https://intranet.example.com/hook'],
             'a name that cannot be found' => ['https://nowhere.example.com/hook'],
         ];

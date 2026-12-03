@@ -100,7 +100,30 @@ final class WebhookTarget
 
     private static function isAllowed(string $ip): bool
     {
-        return config('newsletter.automation_webhooks.allow_private') === true
-            || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false;
+        if (config('newsletter.automation_webhooks.allow_private') === true) {
+            return true;
+        }
+
+        $packed = @inet_pton($ip);
+
+        if ($packed === false || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
+            return false;
+        }
+
+        // What the filter above lets through and is still not a public host: multicast, and an IPv4
+        // address wrapped for a NAT64 gateway (64:ff9b::/96), which is judged as the address inside.
+        if (strlen($packed) === 4) {
+            return (ord($packed[0]) & 0xF0) !== 0xE0;
+        }
+
+        if (ord($packed[0]) === 0xFF) {
+            return false;
+        }
+
+        if (str_starts_with($packed, "\x00\x64\xff\x9b".str_repeat("\x00", 8))) {
+            return self::isAllowed((string) inet_ntop(substr($packed, 12)));
+        }
+
+        return true;
     }
 }
