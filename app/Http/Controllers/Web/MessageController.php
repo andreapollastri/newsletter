@@ -48,7 +48,7 @@ class MessageController extends Controller
                 // Sent messages that only went to testing tags are not part of the list (2.x).
                 ->excludeSentTestingOnly()
                 ->unless($user->can('messages.view-sent'), fn (Builder $query) => $query->whereNotIn('status', [MessageStatus::Sent, MessageStatus::Sending]))
-                ->when($search !== '', fn (Builder $query) => $query->where('subject', 'like', "%{$search}%"))
+                ->when($search !== '', fn (Builder $query) => $query->whereLike('subject', "%{$search}%"))
                 ->when($status, fn (Builder $query, string $value) => $query->where('status', $value))
                 ->when($campaign, fn (Builder $query, string $value) => $query->where('campaign_id', $value))
                 ->latest()
@@ -133,7 +133,7 @@ class MessageController extends Controller
             'sends' => (clone $sends)
                 ->with('subscriber:id,email,name')
                 ->when($search !== '', fn (Builder $query) => $query->whereHas('subscriber', fn (Builder $inner) => $inner
-                    ->where('email', 'like', "%{$search}%")->orWhere('name', 'like', "%{$search}%")))
+                    ->whereLike('email', "%{$search}%")->orWhereLike('name', "%{$search}%")))
                 ->latest('sent_at')
                 ->paginate(25)
                 ->withQueryString()

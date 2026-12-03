@@ -32,7 +32,7 @@ class UserController extends Controller
                 ->with('roles:id,name')
                 ->withCount('passkeys')
                 ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner
-                    ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))
+                    ->whereLike('name', "%{$search}%")->orWhereLike('email', "%{$search}%")))
                 ->orderBy('name')
                 ->paginate(25)
                 ->withQueryString()

@@ -94,9 +94,9 @@ class AuditLogController extends Controller
 
         return Activity::query()
             ->when($filters['search'] !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
-                ->where('subject_label', 'like', "%{$filters['search']}%")
-                ->orWhere('causer_label', 'like', "%{$filters['search']}%")
-                ->orWhere('event', 'like', "%{$filters['search']}%")))
+                ->whereLike('subject_label', "%{$filters['search']}%")
+                ->orWhereLike('causer_label', "%{$filters['search']}%")
+                ->orWhereLike('event', "%{$filters['search']}%")))
             ->when($filters['event'], fn (Builder $query, string $event) => $query->where('event', $event))
             ->when($filters['log'], fn (Builder $query, string $log) => $query->where('log_name', $log))
             ->when($filters['user'], fn (Builder $query, int $id) => $query->where('causer_type', User::class)->where('causer_id', (string) $id))

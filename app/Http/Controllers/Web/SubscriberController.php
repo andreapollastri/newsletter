@@ -281,8 +281,8 @@ class SubscriberController extends Controller
     {
         return Subscriber::query()
             ->when($filters['search'] !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
-                ->where('email', 'like', "%{$filters['search']}%")
-                ->orWhere('name', 'like', "%{$filters['search']}%")))
+                ->whereLike('email', "%{$filters['search']}%")
+                ->orWhereLike('name', "%{$filters['search']}%")))
             ->when($filters['status'], fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['tag'], fn (Builder $query, string $tag) => $query->whereHas('tags', fn (Builder $inner) => $inner->where('tags.id', $tag)))
             ->orderBy($filters['sort'], $filters['direction'])

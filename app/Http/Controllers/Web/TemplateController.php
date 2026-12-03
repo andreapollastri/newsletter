@@ -24,7 +24,7 @@ class TemplateController extends Controller
             'filters' => ['search' => $search],
             'templates' => Template::query()
                 ->withCount('messages')
-                ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+                ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
                 ->orderBy('name')
                 ->paginate(24)
                 ->withQueryString()

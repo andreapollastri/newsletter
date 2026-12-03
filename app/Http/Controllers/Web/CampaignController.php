@@ -25,8 +25,8 @@ class CampaignController extends Controller
                 ->with('user:id,name')
                 ->withCount('messages')
                 ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner
-                    ->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")))
+                    ->whereLike('name', "%{$search}%")
+                    ->orWhereLike('description', "%{$search}%")))
                 ->latest()
                 ->paginate(20)
                 ->withQueryString()

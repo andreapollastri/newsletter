@@ -110,10 +110,14 @@ class SubscriberPagesTest extends TestCase
     public function test_can_search_and_filter_by_tag(): void
     {
         $tag = Tag::factory()->create();
-        Subscriber::factory()->create(['email' => 'ada@example.com'])->tags()->attach($tag->id);
-        Subscriber::factory()->create(['email' => 'grace@example.com']);
+        // Names are given: a random one could contain the text that is searched for.
+        Subscriber::factory()->create(['email' => 'ada@example.com', 'name' => 'Countess of Lovelace'])->tags()->attach($tag->id);
+        Subscriber::factory()->create(['email' => 'grace@example.com', 'name' => 'Grace Hopper']);
 
         $this->get('/subscribers?search=ada')->assertInertia(fn (Assert $page) => $page->has('subscribers.data', 1)->where('subscribers.data.0.email', 'ada@example.com'));
+        // Upper or lower case finds the same people, on every database engine.
+        $this->get('/subscribers?search=LOVELACE')->assertInertia(fn (Assert $page) => $page->has('subscribers.data', 1)->where('subscribers.data.0.email', 'ada@example.com'));
+        $this->get('/subscribers?search=GRACE@')->assertInertia(fn (Assert $page) => $page->has('subscribers.data', 1));
         $this->get("/subscribers?tag={$tag->id}")->assertInertia(fn (Assert $page) => $page->has('subscribers.data', 1));
     }
 

@@ -21,7 +21,7 @@ class TagController extends Controller
         return Inertia::render('tags/index', [
             'filters' => ['search' => $search],
             'tags' => Tag::query()
-                ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+                ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
                 ->withCount('subscribers')
                 ->orderBy('name')
                 ->paginate(25)
