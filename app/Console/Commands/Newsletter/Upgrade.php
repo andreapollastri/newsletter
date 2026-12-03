@@ -54,7 +54,7 @@ class Upgrade extends Command
         if (Schema::hasColumn('users', 'has_email_authentication')) {
             $emailCodes = DB::table('users')->where('has_email_authentication', true)->whereNull('app_authentication_secret')->pluck('email');
             if ($emailCodes->isNotEmpty()) {
-                $this->components->warn('These people use email codes as second factor and will have to set up an authenticator app or a passkey at their next sign-in: '.$emailCodes->implode(', '));
+                $this->components->info('These people use email codes as second factor and keep them: '.$emailCodes->implode(', '));
             }
         }
 

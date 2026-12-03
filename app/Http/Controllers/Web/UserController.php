@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\UserInvitation;
 use App\Support\Permissions;
+use App\Support\Settings;
 use App\Support\Timezones;
 use App\Support\UserLocale;
 use Illuminate\Http\RedirectResponse;
@@ -24,8 +25,10 @@ class UserController extends Controller
         $this->authorize('viewAny', User::class);
 
         $search = trim((string) $request->query('search'));
+        $requireSecondFactor = Settings::bool('security.require_two_factor');
 
         return Inertia::render('users/index', [
+            'requireSecondFactor' => $requireSecondFactor,
             'filters' => ['search' => $search],
             'roles' => Role::query()->orderBy('name')->pluck('name'),
             'users' => User::query()
@@ -45,7 +48,8 @@ class UserController extends Controller
                     'timezone' => $user->timezone,
                     'two_factor' => $user->hasEnabledTwoFactorAuthentication(),
                     'passkeys' => $user->passkeys_count,
-                    'second_factor_required' => (bool) $user->two_factor_setup_required,
+                    'email_codes' => $user->usesEmailCodes(),
+                    'second_factor_required' => (bool) $user->two_factor_setup_required || ($requireSecondFactor && ! $user->hasEnabledTwoFactorAuthentication() && ! $user->usesEmailCodes() && $user->passkeys_count === 0),
                     'invited' => $user->hasPendingInvitation(),
                     'suspended_at' => $user->suspended_at?->toIso8601String(),
                     'last_login_at' => $user->last_login_at?->toIso8601String(),

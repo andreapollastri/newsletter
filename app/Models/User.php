@@ -64,6 +64,7 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
             'role' => UserRole::class,
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_setup_required' => 'boolean',
+            'email_two_factor_at' => 'datetime',
             'last_login_at' => 'datetime',
             'suspended_at' => 'datetime',
             'invited_at' => 'datetime',
@@ -145,7 +146,15 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
      */
     public function hasSecondFactor(): bool
     {
-        return $this->hasEnabledTwoFactorAuthentication() || $this->passkeys()->exists();
+        return $this->hasEnabledTwoFactorAuthentication() || $this->usesEmailCodes() || $this->passkeys()->exists();
+    }
+
+    /**
+     * Codes by email as second factor: asked for after the password when there is no authenticator app.
+     */
+    public function usesEmailCodes(): bool
+    {
+        return $this->email_two_factor_at !== null;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Auth\RedirectToSecondFactor;
 use App\Http\Responses\LogoutResponse;
 use App\Models\SsoProvider;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Fortify;
 
@@ -47,6 +49,9 @@ class FortifyServiceProvider extends ServiceProvider
 
             return $user;
         });
+
+        // The step after the password also knows about codes by email.
+        $this->app->bind(RedirectIfTwoFactorAuthenticatable::class, RedirectToSecondFactor::class);
 
         $this->configureViews();
         $this->configureRateLimiting();
@@ -81,7 +86,10 @@ class FortifyServiceProvider extends ServiceProvider
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
+        // Whoever also switched on codes by email can ask for one when the app is not at hand.
+        Fortify::twoFactorChallengeView(fn (Request $request) => Inertia::render('auth/two-factor-challenge', [
+            'emailCodes' => (bool) User::query()->find($request->session()->get('login.id'))?->usesEmailCodes(),
+        ]));
 
         Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/confirm-password', [
             'provider' => ($session = SsoSession::of($request, $request->user())) === null ? null : [

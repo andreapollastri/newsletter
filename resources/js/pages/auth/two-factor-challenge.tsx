@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { Field } from '@/components/field';
@@ -8,7 +8,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/lib/i18n';
 
-export default function TwoFactorChallenge() {
+export default function TwoFactorChallenge({ emailCodes = false }: { emailCodes?: boolean }) {
     const [recovery, setRecovery] = useState(false);
     const form = useForm({ code: '', recovery_code: '' });
 
@@ -53,6 +53,11 @@ export default function TwoFactorChallenge() {
                 >
                     {recovery ? t('Use an authentication code') : t('Use a recovery code')}
                 </button>
+                {emailCodes && (
+                    <button type="button" className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline" onClick={() => router.post('/email-code/resend')}>
+                        {t('Send me a code by email instead')}
+                    </button>
+                )}
             </form>
         </AuthCard>
     );

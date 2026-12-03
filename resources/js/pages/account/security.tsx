@@ -1,6 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { usePasskeyRegister } from '@laravel/passkeys/react';
-import { KeyRound, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
+import { KeyRound, Mail, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { AccountTabs } from '@/components/account-tabs';
@@ -21,6 +21,7 @@ import { t } from '@/lib/i18n';
 
 interface Props {
     twoFactor: { enabled: boolean; pending: boolean; required: boolean };
+    emailCodes: { enabled: boolean; pending: boolean; email: string };
     passkeys: Array<{ id: number; name: string; last_used_at: string | null; created_at: string | null }>;
     sessions: Array<{ current: boolean; ip: string | null; agent: string | null; last_active_at: string }> | null;
     identities: Array<{ id: number; provider: string; email: string | null; last_login_at: string | null }>;
@@ -197,10 +198,94 @@ function TwoFactorCard({ twoFactor }: { twoFactor: Props['twoFactor'] }) {
                 open={disabling}
                 onOpenChange={setDisabling}
                 title={t('Turn off the authenticator app?')}
-                description={t('Your account will be protected by your password only, unless you have a passkey.')}
+                description={t('Your account will be protected by your password only, unless you have a passkey or codes by email.')}
                 confirmLabel={t('Turn off')}
                 destructive
                 onConfirm={() => void disable()}
+            />
+        </Card>
+    );
+}
+
+/** Codes by email: switched on once a code sent to the mailbox has come back. */
+function EmailCodesCard({ emailCodes, appEnabled }: { emailCodes: Props['emailCodes']; appEnabled: boolean }) {
+    const [asking, setAsking] = useState(false);
+    const [disabling, setDisabling] = useState(false);
+    const [sending, setSending] = useState(false);
+    const form = useForm({ code: '' });
+
+    const send = () => {
+        form.clearErrors();
+        router.post('/account/email-codes', {}, { preserveScroll: true, onStart: () => setSending(true), onFinish: () => setSending(false), onSuccess: (page) => setAsking((page.props as unknown as Props).emailCodes.pending) });
+    };
+
+    const confirm = (event: FormEvent) => {
+        event.preventDefault();
+        form.put('/account/email-codes', { preserveScroll: true, onSuccess: () => setAsking(false), onFinish: () => form.reset() });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    {t('Codes by email')}
+                    <ToneBadge tone={emailCodes.enabled ? 'success' : 'neutral'}>{emailCodes.enabled ? t('on') : t('off')}</ToneBadge>
+                </CardTitle>
+                <CardDescription>
+                    {t('A 6-digit code sent to :email, asked for after your password.', { email: emailCodes.email })}{' '}
+                    {appEnabled && emailCodes.enabled ? t('Your authenticator app is asked first; the email is there when the app is not at hand.') : t('Simpler than an app, and as safe as your mailbox is.')}
+                </CardDescription>
+                <CardAction>
+                    {emailCodes.enabled ? (
+                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDisabling(true)}>
+                            <ShieldOff className="size-4" />
+                            {t('Turn off')}
+                        </Button>
+                    ) : (
+                        <Button size="sm" variant="outline" onClick={send} disabled={sending}>
+                            {sending ? <Spinner /> : <Mail className="size-4" />}
+                            {t('Turn on')}
+                        </Button>
+                    )}
+                </CardAction>
+            </CardHeader>
+
+            <Dialog open={asking} onOpenChange={setAsking}>
+                <DialogContent>
+                    <form onSubmit={confirm} className="grid gap-5">
+                        <DialogHeader>
+                            <DialogTitle>{t('Enter the code we sent you')}</DialogTitle>
+                            <DialogDescription>{t('We sent a 6-digit code to :email: it proves your mailbox receives them.', { email: emailCodes.email })}</DialogDescription>
+                        </DialogHeader>
+                        <Field error={form.errors.code} className="justify-items-center">
+                            <InputOTP maxLength={6} autoFocus value={form.data.code} onChange={(value) => form.setData('code', value)} aria-label={t('Code from the email')}>
+                                <InputOTPGroup>
+                                    {[0, 1, 2, 3, 4, 5].map((index) => (
+                                        <InputOTPSlot key={index} index={index} />
+                                    ))}
+                                </InputOTPGroup>
+                            </InputOTP>
+                        </Field>
+                        <DialogFooter>
+                            <Button type="button" variant="ghost" onClick={send} disabled={sending}>
+                                {t('Send a new code')}
+                            </Button>
+                            <Button type="submit" disabled={form.processing || form.data.code.length !== 6}>
+                                {t('Confirm')}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <Confirm
+                open={disabling}
+                onOpenChange={setDisabling}
+                title={t('Turn off codes by email?')}
+                description={t('You will no longer be asked for a code from your mailbox after your password.')}
+                confirmLabel={t('Turn off')}
+                destructive
+                onConfirm={() => router.delete('/account/email-codes', { preserveScroll: true, onFinish: () => setDisabling(false) })}
             />
         </Card>
     );
@@ -441,17 +526,18 @@ function IdentitiesCard({ identities }: { identities: Props['identities'] }) {
     );
 }
 
-export default function Security({ twoFactor, passkeys, sessions, identities, passwordRules }: Props) {
+export default function Security({ twoFactor, emailCodes, passkeys, sessions, identities, passwordRules }: Props) {
     return (
         <Page width="narrow" title={t('Account')} description={t('How you sign in, and where you are signed in.')}>
             <AccountTabs current="security" />
             {twoFactor.required && (
                 <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
-                    {t('Your organisation requires a second factor. Set up an authenticator app or add a passkey to continue.')}
+                    {t('A second factor is required. Set up an authenticator app, add a passkey or turn on codes by email to continue.')}
                 </div>
             )}
             <TwoFactorCard twoFactor={twoFactor} />
             <PasskeysCard passkeys={passkeys} />
+            <EmailCodesCard emailCodes={emailCodes} appEnabled={twoFactor.enabled} />
             <PasswordCard passwordRules={passwordRules} />
             {identities.length > 0 && <IdentitiesCard identities={identities} />}
             {sessions && <SessionsCard sessions={sessions} />}

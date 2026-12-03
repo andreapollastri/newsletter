@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { KeyRound, MoreHorizontal, ShieldCheck, UserRoundPlus } from 'lucide-react';
+import { KeyRound, Mail, MoreHorizontal, ShieldCheck, UserRoundPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { EmptyRow, SearchInput, TablePagination, Toolbar } from '@/components/data-table';
@@ -32,6 +32,7 @@ interface UserRow {
     timezone?: string | null;
     two_factor: boolean;
     passkeys: number;
+    email_codes: boolean;
     second_factor_required: boolean;
     invited: boolean;
     suspended_at: string | null;
@@ -196,7 +197,17 @@ export default function UsersIndex({ users, roles, filters }: { users: Paginated
                                                 <TooltipContent>{t('Passkeys')}</TooltipContent>
                                             </Tooltip>
                                         )}
-                                        {!user.two_factor && user.passkeys === 0 && <span className="text-xs">{user.second_factor_required ? t('must set up at next sign-in') : t('password only')}</span>}
+                                        {user.email_codes && (
+                                            <Tooltip>
+                                                <TooltipTrigger>
+                                                    <Mail className="size-4 text-success" />
+                                                </TooltipTrigger>
+                                                <TooltipContent>{t('Codes by email')}</TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                        {!user.two_factor && !user.email_codes && user.passkeys === 0 && (
+                                            <span className="text-xs">{user.second_factor_required ? t('must set up at next sign-in') : t('password only')}</span>
+                                        )}
                                     </div>
                                 </TableCell>
                                 <TableCell className="hidden text-muted-foreground lg:table-cell">{user.last_login_at ? <DateTime value={user.last_login_at} relative /> : t('never')}</TableCell>

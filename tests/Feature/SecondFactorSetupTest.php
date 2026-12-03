@@ -11,9 +11,8 @@ use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
- * 2.x let people receive their second factor by email. 3.0 does not: whoever relied on it (and
- * everyone, when the organisation requires a second factor) must set up an authenticator app or a
- * passkey before going on.
+ * Whoever owes a second factor — everyone without one, when the organisation requires it — must set up
+ * an authenticator app, a passkey or codes by email before going on.
  */
 class SecondFactorSetupTest extends TestCase
 {
@@ -65,6 +64,43 @@ class SecondFactorSetupTest extends TestCase
         Settings::set('security.require_two_factor', true);
 
         $this->get('/')->assertRedirect('/account/security')->assertSessionHas('warning');
+    }
+
+    public function test_nobody_is_held_once_the_organisation_stops_requiring_a_second_factor(): void
+    {
+        Settings::set('security.require_two_factor', true);
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->get('/')->assertRedirect('/account/security');
+
+        Settings::set('security.require_two_factor', false);
+
+        $this->get('/')->assertOk();
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->get('/account/security')
+            ->assertInertia(fn (Assert $page) => $page->where('twoFactor.required', false));
+    }
+
+    public function test_the_people_page_tells_who_still_owes_a_second_factor(): void
+    {
+        $admin = User::factory()->create(['name' => 'Ada']);
+        $withCodes = User::factory()->create(['name' => 'Bob']);
+        $withCodes->forceFill(['email_two_factor_at' => now()])->save();
+        $this->actingAs($admin);
+
+        $this->get('/users')->assertInertia(fn (Assert $page) => $page
+            ->where('users.data.0.second_factor_required', false)
+            ->where('users.data.1.email_codes', true)
+            ->where('users.data.1.second_factor_required', false));
+
+        Settings::set('security.require_two_factor', true);
+        $admin->forceFill(['email_two_factor_at' => now()])->save();
+        User::factory()->create(['name' => 'Cleo']);
+
+        $this->get('/users')->assertInertia(fn (Assert $page) => $page
+            ->where('users.data.1.second_factor_required', false)
+            ->where('users.data.2.email_codes', false)
+            ->where('users.data.2.second_factor_required', true));
     }
 
     public function test_managing_the_second_factor_asks_for_the_password_again(): void

@@ -63,7 +63,7 @@ export default function UpgradeNotice({ upgradedAt, timezone, organisationTimezo
                 <p className="text-muted-foreground">{t('Everyone kept exactly what they could do before.')}</p>
             </Section>
 
-            <Section title={t('Second factor')} description={t('Sign-in now uses an authenticator app or a passkey. Codes by email are gone.')}>
+            <Section title={t('Second factor')} description={t('Sign-in uses an authenticator app, a passkey or codes by email.')}>
                 {twoFactor.moved.length > 0 && (
                     <p>
                         {t('These people keep using the same authenticator app. Their recovery codes were replaced: they should save the new ones from Account → Security.')}
@@ -72,7 +72,7 @@ export default function UpgradeNotice({ upgradedAt, timezone, organisationTimezo
                 )}
                 {twoFactor.setup_required.length > 0 && (
                     <p>
-                        {t('These people used codes by email: at their next sign-in they must set up an authenticator app or a passkey.')}
+                        {t('These people used codes by email and keep using them: a code is sent to them after the password.')}
                         <span className="mt-1 block text-muted-foreground">{twoFactor.setup_required.join(', ')}</span>
                     </p>
                 )}

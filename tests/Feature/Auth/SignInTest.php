@@ -43,6 +43,28 @@ class SignInTest extends TestCase
         $this->assertSame('127.0.0.1', $entry->ip_address);
     }
 
+    public function test_last_access_follows_the_use_of_the_application_not_only_the_sign_in(): void
+    {
+        $this->freezeSecond();
+        $user = User::factory()->create();
+        $updatedAt = $user->updated_at;
+        $this->assertNull($user->last_login_at);
+
+        // A session that was already open: no sign-in happens, the person just uses the application.
+        $this->actingAs($user)->get('/')->assertOk();
+        $first = $user->fresh()->last_login_at;
+        $this->assertTrue(now()->equalTo($first));
+
+        $this->travel(10)->minutes();
+        $this->get('/')->assertOk();
+        $this->assertTrue($first->equalTo($user->fresh()->last_login_at));
+
+        $this->travel(10)->minutes();
+        $this->get('/')->assertOk();
+        $this->assertTrue(now()->equalTo($user->fresh()->last_login_at));
+        $this->assertTrue($updatedAt->equalTo($user->fresh()->updated_at));
+    }
+
     public function test_a_wrong_password_is_refused_and_recorded(): void
     {
         User::factory()->create(['email' => 'ada@example.com', 'password' => 'Secret-Passw0rd!']);

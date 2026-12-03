@@ -193,7 +193,7 @@ export default function Settings({ settings, timezones, withoutSecondFactor, upg
                                     {t('Require a second factor')}
                                 </label>
                                 <p className="text-sm text-muted-foreground">
-                                    {t('Everyone must set up an authenticator app or a passkey before using the application.')}
+                                    {t('Everyone must have an authenticator app, a passkey or codes by email before using the application. Off: each person chooses.')}
                                     {withoutSecondFactor > 0 && <> {t(':count people do not have one yet.', { count: withoutSecondFactor })}</>}
                                 </p>
                             </div>

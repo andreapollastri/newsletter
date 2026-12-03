@@ -4,6 +4,7 @@ namespace Tests\Feature\Upgrade;
 
 use App\Enums\MessageStatus;
 use App\Jobs\SendNewsletterEmail;
+use App\Mail\SignInCode;
 use App\Models\Campaign;
 use App\Models\Consent;
 use App\Models\ContentVersion;
@@ -22,6 +23,7 @@ use App\Support\Upgrade\TimezoneConversion;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -117,16 +119,20 @@ class UpgradeFrom23Test extends UpgradeTestCase
         $this->assertAuthenticatedAs($ada);
     }
 
-    public function test_people_who_received_codes_by_email_must_set_up_a_second_factor(): void
+    public function test_people_who_received_codes_by_email_keep_receiving_them(): void
     {
+        Mail::fake();
         $marco = User::query()->where('email', 'marco@example.test')->firstOrFail();
 
-        $this->assertTrue($marco->two_factor_setup_required);
+        $this->assertTrue($marco->usesEmailCodes());
+        $this->assertFalse($marco->two_factor_setup_required);
         $this->assertFalse($marco->hasEnabledTwoFactorAuthentication());
         $this->assertEquals(['moved' => ['ada@example.test'], 'setup_required' => ['marco@example.test']], Settings::get('upgrade.two_factor'));
 
-        $this->post('/login', ['email' => 'marco@example.test', 'password' => $this->fixture['credentials']['password']])->assertRedirect('/');
-        $this->get('/')->assertRedirect('/account/security');
+        $this->post('/login', ['email' => 'marco@example.test', 'password' => $this->fixture['credentials']['password']])->assertRedirect('/email-code');
+        $code = Mail::sent(SignInCode::class)->first()->code;
+        $this->post('/email-code', ['code' => $code])->assertRedirect('/');
+        $this->get('/')->assertOk();
     }
 
     public function test_messages_keep_their_status_schedule_and_audience(): void
