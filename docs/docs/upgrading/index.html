@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Upgrading from 2.3 — Newsletter</title>
+<meta name="description" content="What the upgrade does, what changes for you, and what to check afterwards.">
+<link rel="canonical" href="https://newsletter.web.ap.it/docs/upgrading/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f9f8fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0b12" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Newsletter">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Upgrading from 2.3">
+<meta property="og:description" content="What the upgrade does, what changes for you, and what to check afterwards.">
+<meta property="og:url" content="https://newsletter.web.ap.it/docs/upgrading/">
+<meta property="og:image" content="https://newsletter.web.ap.it/og/upgrading.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Upgrading from 2.3 — Newsletter, a newsletter system you host yourself">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Upgrading from 2.3">
+<meta name="twitter:description" content="What the upgrade does, what changes for you, and what to check afterwards.">
+<meta name="twitter:image" content="https://newsletter.web.ap.it/og/upgrading.png">
+<meta name="twitter:image:alt" content="Upgrading from 2.3 — Newsletter, a newsletter system you host yourself">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=c5d29df23d">
+<script>(function(){try{var t=localStorage.getItem('newsletter-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Upgrading from 2.3","description":"What the upgrade does, what changes for you, and what to check afterwards.","url":"https://newsletter.web.ap.it/docs/upgrading/","image":"https://newsletter.web.ap.it/og/upgrading.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Upgrading from 2.3","item":"https://newsletter.web.ap.it/docs/upgrading/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.0.1</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/newsletter" aria-label="Newsletter on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/quick-start/">Quick start</a></li></ul>
+          <h5>Audience</h5>
+      <ul><li><a href="/docs/audience/">Audience</a></li></ul>
+          <h5>Content</h5>
+      <ul><li><a href="/docs/writing-messages/">Writing messages</a></li><li><a href="/docs/version-history/">Version history</a></li></ul>
+          <h5>Sending</h5>
+      <ul><li><a href="/docs/sending-newsletters/">Sending</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/">Delivery events</a></li><li><a href="/docs/rate-limiting/">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
+          <h5>Reports</h5>
+      <ul><li><a href="/docs/reports/">Reports</a></li></ul>
+          <h5>People and security</h5>
+      <ul><li><a href="/docs/people-roles-permissions/">People and roles</a></li><li><a href="/docs/sign-in-security/">Sign-in and security</a></li><li><a href="/docs/single-sign-on/">Single sign-on</a></li></ul>
+          <h5>Privacy</h5>
+      <ul><li><a href="/docs/privacy-gdpr/">Privacy and GDPR</a></li></ul>
+          <h5>Developers</h5>
+      <ul><li><a href="/docs/rest-api/">REST API</a></li><li><a href="/docs/mcp-server/">MCP server</a></li><li><a href="/docs/public-routes/">Public routes</a></li></ul>
+          <h5>Run</h5>
+      <ul><li><a href="/docs/languages-time-zones/">Languages and time zones</a></li><li><a href="/docs/scheduled-tasks/">Scheduled tasks</a></li><li><a href="/docs/artisan-commands/">Artisan commands</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/troubleshooting/">Troubleshooting</a></li></ul>
+          <h5>Version 3</h5>
+      <ul><li><a href="/docs/upgrading/" aria-current="page">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Version 3</span></nav>
+    <header class="docs-head">
+      <h1>Upgrading from 2.3</h1>
+      <p class="lead">What the upgrade does, what changes for you, and what to check afterwards.</p>    </header>
+    <article class="prose">
+<p>Version 3 replaces the admin panel (Filament) with a new interface and adds a great deal, but <strong>your data stays where it is</strong>: same database, same tables, nothing to export and import. This page says what the upgrade does, what changes for you, and what to check afterwards.</p>
+<h2 id="before">Before<a class="anchor" href="#before" aria-label="Link to this section">#</a></h2>
+<ul><li><strong>PHP 8.4 or newer</strong> (8.5 recommended). Node.js 22+ is needed to build the assets, as before.</li><li>Be on <strong>2.3.1</strong>. Older versions upgrade to 2.3.1 first.</li><li>See what will be touched, without changing anything:<div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">php artisan</span> newsletter:upgrade <span class="f">--check</span></code></pre></div></li></ul>
+<h2 id="how-it-happens">How it happens<a class="anchor" href="#how-it-happens" aria-label="Link to this section">#</a></h2>
+<p>An installation with automatic updates on the <em>Stable</em> channel upgrades <strong>by itself</strong> the night after the release (3.0.1 is the first one that installs: 3.0.0 was tagged with a <code>VERSION</code> file the updater refuses): the updater of 2.3 backs up the database, installs the new build, runs <code>composer install</code>, builds the assets and migrates. If any step fails it restores the backup and the previous build, and tells the Administrators.</p>
+<p>By hand, it is the usual sequence:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">php artisan</span> down
+<span class="k">git</span> fetch <span class="f">--tags</span> &amp;&amp; <span class="k">git</span> checkout 3.0.1
+<span class="k">composer</span> install <span class="f">--no-dev</span> <span class="f">--optimize-autoloader</span>
+<span class="k">npm</span> ci &amp;&amp; <span class="k">npm</span> run build
+<span class="k">php artisan</span> migrate <span class="f">--force</span>
+<span class="k">php artisan</span> storage:link   <span class="c"># once, if it is not there yet</span>
+<span class="k">php artisan</span> optimize
+<span class="k">php artisan</span> up</code></pre></div>
+<p>Everything the upgrade needs is in <code>php artisan migrate</code>: there is no separate command to remember.</p>
+<h2 id="what-the-migration-does">What the migration does<a class="anchor" href="#what-the-migration-does" aria-label="Link to this section">#</a></h2>
+<ul><li><strong>Dates become UTC.</strong> Version 2 wrote every date as Europe/Rome wall-clock time. They are converted to UTC, and the organisation&#039;s time zone is set to Europe/Rome, so every date reads exactly as before. A message scheduled for a future time leaves at the same instant.<ul><li><em>The one ambiguous hour:</em> on the last Sunday of October, 02:00–02:59 happens twice in Rome, and version 2 did not record which one. Those rows are read as the first occurrence (summer time): at most one hour of error, only for rows written in that hour of that night.</li><li>On MySQL and MariaDB the conversion measures the server&#039;s session time zone first, and does the right thing whether the server runs in UTC, in Europe/Rome or elsewhere.</li></ul></li><li><strong>Roles become permissions.</strong> Editor, Manager and Administrator keep exactly what they could do; an <em>Analyst</em> role (read-only, with reports) is added. Custom roles can be made from the permission matrix.</li><li><strong>Two-factor authentication.</strong> Authenticator apps keep working with the same secret and the same recovery codes. Codes by email no longer exist: whoever used them sets up an authenticator app or a passkey at the next sign-in.</li><li><strong>Sending queue.</strong> Version 2 sent on a queue named <code>newsletters</code>; version 3 uses Laravel&#039;s default queue. An upgraded installation keeps sending on <code>newsletters</code> until a worker is seen on the default queue, then moves there and tells the Administrators. <code>start-worker.sh</code> listens on both, so most installations need to do nothing.</li><li><strong>History and consent.</strong> Templates and draft messages get version 1 of their history. People already confirmed get a consent record marked as <em>proof not captured</em> (version 2 did not keep it).</li><li><strong>The old panel is removed entirely</strong>: its import/export history tables and the files it exported, its second-factor columns, its notification format.</li></ul>
+<p>Administrators find a summary under <strong>Settings → What changed in version 3</strong>.</p>
+<h2 id="what-changes-for-you">What changes for you<a class="anchor" href="#what-changes-for-you" aria-label="Link to this section">#</a></h2>
+<ul><li><strong>The interface is new</strong> and lives at the same address. Pages have new addresses: bookmarks to single pages of the old panel may need to be saved again.</li><li><strong>Opens and clicks are counted differently.</strong> <code>opens_count</code> and <code>clicks_count</code> on a send are now totals (every open, every click); the reports show <em>people who opened</em> and <em>people who clicked</em> next to them, and tell machine opens apart. Numbers of old messages stay as they were recorded.</li><li><strong>REST API.</strong> The addresses of version 2 (<code>/api/tags</code>, <code>/api/subscribers</code>…) answer as before, with a <code>Deprecation: true</code> header. New things are under <code>/api/v1</code> only. Errors under <code>/api/v1</code> are problem details (<code>application/problem+json</code>). When writing a message, <code>status</code> is accepted only as <code>draft</code> or <code>ready</code> — what the documentation always said; other values used to be stored as they came.</li><li><strong>Exports ask for the password again</strong>, and are written to the audit log.</li><li><strong>Pictures</strong> uploaded with version 2 are in <strong>Content → Media</strong>.</li><li><strong>Environment.</strong> Nothing must change. New, optional: <code>NEWSLETTER_MAILER</code>, <code>NEWSLETTER_API_RATE_LIMIT</code>, the webhook secrets (<code>NEWSLETTER_RESEND_WEBHOOK_SECRET</code>, <code>NEWSLETTER_POSTMARK_WEBHOOK_TOKEN</code>, <code>NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY</code>, <code>NEWSLETTER_SES_TOPIC_ARN</code>) and <code>SSO_OIDC_*</code> for a single sign-on provider set from the environment.</li></ul>
+<h2 id="afterwards-check">Afterwards, check<a class="anchor" href="#afterwards-check" aria-label="Link to this section">#</a></h2>
+<ol><li>Sign in. If you used codes by email, set up an authenticator app or a passkey.</li><li><strong>Settings</strong> — the organisation&#039;s name, postal address (anti-spam laws ask for it in every message) and time zone.</li><li><strong>Messages</strong> — a scheduled message shows the time you expect.</li><li>Send yourself a test of a draft.</li><li>The queue worker and the scheduler&#039;s cron entry are running (<code>php artisan newsletter:rate-limits</code>, <strong>Updates</strong> page).</li><li>Optional: point your mail provider&#039;s webhook to the application (see <em>Delivery Events</em> in the README).</li></ol>
+<h2 id="going-back">Going back<a class="anchor" href="#going-back" aria-label="Link to this section">#</a></h2>
+<p>The updater keeps the database backup taken before the upgrade in <code>storage/app/updates/backups</code>. To return to 2.3.1: restore that backup, check out <code>2.3.1</code>, <code>composer install</code>, <code>npm ci &amp;&amp; npm run build</code>. Anything written after the upgrade is lost: decide quickly.</p>    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/troubleshooting/"><small>← Previous</small>Troubleshooting</a>      <a class="next" href="/docs/changelog/"><small>Next →</small>What’s new</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#before">Before</a></li><li class=""><a href="#how-it-happens">How it happens</a></li><li class=""><a href="#what-the-migration-does">What the migration does</a></li><li class=""><a href="#what-changes-for-you">What changes for you</a></li><li class=""><a href="#afterwards-check">Afterwards, check</a></li><li class=""><a href="#going-back">Going back</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/newsletter/edit/main/UPGRADING.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span></a>
+        <p>Newsletters from your own server, to a list that stays yours.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/quick-start/">Quick start</a></li><li><a href="/docs/upgrading/">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/audience/">Audience</a></li><li><a href="/docs/writing-messages/">Writing</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/rest-api/">REST API</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/newsletter">GitHub</a></li><li><a href="https://github.com/andreapollastri/newsletter/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/newsletter/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/newsletter/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://studio.web.ap.it/">Studio</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — segments, blocks, automations, API…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=887101fcf1" defer></script>
+</body>
+</html>

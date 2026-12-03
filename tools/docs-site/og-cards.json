@@ -1,0 +1,188 @@
+[
+    {
+        "slug": "404.html",
+        "title": "Page not found",
+        "kicker": "Newsletter",
+        "path": "/404.html"
+    },
+    {
+        "slug": "home",
+        "title": "Send newsletters. {Keep the list.}",
+        "kicker": "A newsletter system you host yourself",
+        "path": "/"
+    },
+    {
+        "slug": "docs",
+        "title": "Overview",
+        "kicker": "Docs · Start",
+        "path": "/docs/"
+    },
+    {
+        "slug": "requirements",
+        "title": "Requirements",
+        "kicker": "Docs · Start",
+        "path": "/docs/requirements/"
+    },
+    {
+        "slug": "installation",
+        "title": "Installation",
+        "kicker": "Docs · Start",
+        "path": "/docs/installation/"
+    },
+    {
+        "slug": "configuration",
+        "title": "Configuration",
+        "kicker": "Docs · Start",
+        "path": "/docs/configuration/"
+    },
+    {
+        "slug": "quick-start",
+        "title": "Quick start",
+        "kicker": "Docs · Start",
+        "path": "/docs/quick-start/"
+    },
+    {
+        "slug": "audience",
+        "title": "Audience",
+        "kicker": "Docs · Audience",
+        "path": "/docs/audience/"
+    },
+    {
+        "slug": "writing-messages",
+        "title": "Writing messages",
+        "kicker": "Docs · Content",
+        "path": "/docs/writing-messages/"
+    },
+    {
+        "slug": "version-history",
+        "title": "Version history",
+        "kicker": "Docs · Content",
+        "path": "/docs/version-history/"
+    },
+    {
+        "slug": "sending-newsletters",
+        "title": "Sending",
+        "kicker": "Docs · Sending",
+        "path": "/docs/sending-newsletters/"
+    },
+    {
+        "slug": "automations",
+        "title": "Automations",
+        "kicker": "Docs · Sending",
+        "path": "/docs/automations/"
+    },
+    {
+        "slug": "delivery-events",
+        "title": "Delivery events",
+        "kicker": "Docs · Sending",
+        "path": "/docs/delivery-events/"
+    },
+    {
+        "slug": "rate-limiting",
+        "title": "Rate limiting",
+        "kicker": "Docs · Sending",
+        "path": "/docs/rate-limiting/"
+    },
+    {
+        "slug": "testing-tags",
+        "title": "Testing tags",
+        "kicker": "Docs · Sending",
+        "path": "/docs/testing-tags/"
+    },
+    {
+        "slug": "reports",
+        "title": "Reports",
+        "kicker": "Docs · Reports",
+        "path": "/docs/reports/"
+    },
+    {
+        "slug": "people-roles-permissions",
+        "title": "People and roles",
+        "kicker": "Docs · People and security",
+        "path": "/docs/people-roles-permissions/"
+    },
+    {
+        "slug": "sign-in-security",
+        "title": "Sign-in and security",
+        "kicker": "Docs · People and security",
+        "path": "/docs/sign-in-security/"
+    },
+    {
+        "slug": "single-sign-on",
+        "title": "Single sign-on",
+        "kicker": "Docs · People and security",
+        "path": "/docs/single-sign-on/"
+    },
+    {
+        "slug": "privacy-gdpr",
+        "title": "Privacy and GDPR",
+        "kicker": "Docs · Privacy",
+        "path": "/docs/privacy-gdpr/"
+    },
+    {
+        "slug": "rest-api",
+        "title": "REST API",
+        "kicker": "Docs · Developers",
+        "path": "/docs/rest-api/"
+    },
+    {
+        "slug": "mcp-server",
+        "title": "MCP server",
+        "kicker": "Docs · Developers",
+        "path": "/docs/mcp-server/"
+    },
+    {
+        "slug": "public-routes",
+        "title": "Public routes",
+        "kicker": "Docs · Developers",
+        "path": "/docs/public-routes/"
+    },
+    {
+        "slug": "languages-time-zones",
+        "title": "Languages and time zones",
+        "kicker": "Docs · Run",
+        "path": "/docs/languages-time-zones/"
+    },
+    {
+        "slug": "scheduled-tasks",
+        "title": "Scheduled tasks",
+        "kicker": "Docs · Run",
+        "path": "/docs/scheduled-tasks/"
+    },
+    {
+        "slug": "artisan-commands",
+        "title": "Artisan commands",
+        "kicker": "Docs · Run",
+        "path": "/docs/artisan-commands/"
+    },
+    {
+        "slug": "updates",
+        "title": "Updates",
+        "kicker": "Docs · Run",
+        "path": "/docs/updates/"
+    },
+    {
+        "slug": "production",
+        "title": "Production",
+        "kicker": "Docs · Run",
+        "path": "/docs/production/"
+    },
+    {
+        "slug": "troubleshooting",
+        "title": "Troubleshooting",
+        "kicker": "Docs · Run",
+        "path": "/docs/troubleshooting/"
+    },
+    {
+        "slug": "upgrading",
+        "title": "Upgrading from 2.3",
+        "kicker": "Docs · Version 3",
+        "path": "/docs/upgrading/"
+    },
+    {
+        "slug": "changelog",
+        "title": "What’s new",
+        "kicker": "Docs · Version 3",
+        "path": "/docs/changelog/"
+    }
+]

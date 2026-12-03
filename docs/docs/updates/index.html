@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Updates — Newsletter</title>
+<meta name="description" content="Newsletter keeps itself up to date, with a backup and a way back.">
+<link rel="canonical" href="https://newsletter.web.ap.it/docs/updates/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f9f8fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0b12" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Newsletter">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Updates">
+<meta property="og:description" content="Newsletter keeps itself up to date, with a backup and a way back.">
+<meta property="og:url" content="https://newsletter.web.ap.it/docs/updates/">
+<meta property="og:image" content="https://newsletter.web.ap.it/og/updates.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Updates — Newsletter, a newsletter system you host yourself">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Updates">
+<meta name="twitter:description" content="Newsletter keeps itself up to date, with a backup and a way back.">
+<meta name="twitter:image" content="https://newsletter.web.ap.it/og/updates.png">
+<meta name="twitter:image:alt" content="Updates — Newsletter, a newsletter system you host yourself">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=c5d29df23d">
+<script>(function(){try{var t=localStorage.getItem('newsletter-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Updates","description":"Newsletter keeps itself up to date, with a backup and a way back.","url":"https://newsletter.web.ap.it/docs/updates/","image":"https://newsletter.web.ap.it/og/updates.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Updates","item":"https://newsletter.web.ap.it/docs/updates/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.0.1</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/newsletter" aria-label="Newsletter on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/quick-start/">Quick start</a></li></ul>
+          <h5>Audience</h5>
+      <ul><li><a href="/docs/audience/">Audience</a></li></ul>
+          <h5>Content</h5>
+      <ul><li><a href="/docs/writing-messages/">Writing messages</a></li><li><a href="/docs/version-history/">Version history</a></li></ul>
+          <h5>Sending</h5>
+      <ul><li><a href="/docs/sending-newsletters/">Sending</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/">Delivery events</a></li><li><a href="/docs/rate-limiting/">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
+          <h5>Reports</h5>
+      <ul><li><a href="/docs/reports/">Reports</a></li></ul>
+          <h5>People and security</h5>
+      <ul><li><a href="/docs/people-roles-permissions/">People and roles</a></li><li><a href="/docs/sign-in-security/">Sign-in and security</a></li><li><a href="/docs/single-sign-on/">Single sign-on</a></li></ul>
+          <h5>Privacy</h5>
+      <ul><li><a href="/docs/privacy-gdpr/">Privacy and GDPR</a></li></ul>
+          <h5>Developers</h5>
+      <ul><li><a href="/docs/rest-api/">REST API</a></li><li><a href="/docs/mcp-server/">MCP server</a></li><li><a href="/docs/public-routes/">Public routes</a></li></ul>
+          <h5>Run</h5>
+      <ul><li><a href="/docs/languages-time-zones/">Languages and time zones</a></li><li><a href="/docs/scheduled-tasks/">Scheduled tasks</a></li><li><a href="/docs/artisan-commands/">Artisan commands</a></li><li><a href="/docs/updates/" aria-current="page">Updates</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/troubleshooting/">Troubleshooting</a></li></ul>
+          <h5>Version 3</h5>
+      <ul><li><a href="/docs/upgrading/">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Run</span></nav>
+    <header class="docs-head">
+      <h1>Updates</h1>
+      <p class="lead">Newsletter keeps itself up to date, with a backup and a way back.</p>    </header>
+    <article class="prose">
+<p>Newsletter keeps itself up to date. Administrators find <strong>Updates</strong> in the user menu: the installed release and build, the newest one, <strong>Check now</strong>, <strong>Update to …</strong> and <strong>Force update</strong>, the channel and the nightly update, and the log of the last run.</p>
+<ul><li><strong>Channels</strong>: <em>Stable</em> installs the release tags (<code>2.3.0</code>; <code>v2.3.0</code> and <code>2.3</code> count too) and nothing in between; <em>Beta</em> follows the head of <code>main</code>, for a server you test on.</li><li><strong>Never backwards</strong>: a build is installed only when it contains the installed one. Back on stable after beta, Newsletter keeps its main build until a release contains it. <strong>Force update</strong> installs the channel&#039;s newest build again (or one whose history differs), never an older one.</li><li><strong>Every night</strong> at <code>APP_UPDATE_TIME</code> (04:00 by default) while automatic updates are on; an update asked for on the page starts within a minute. Both run from the scheduler, so the <a href="/docs/scheduled-tasks/">cron entry</a> is required: the page warns when the scheduler has not run in the last few minutes.</li><li><strong>Safe</strong>: each update backs up the database (<code>storage/app/updates/backups</code>, the newest 5 are kept), installs the build, runs <code>composer install --no-dev</code>, builds the assets (<code>npm ci</code> and <code>npm run build</code>), migrates, rebuilds the caches, restarts the queue workers and checks that Newsletter boots. If a step fails, the previous code and the database come back. The log of the last run is on the page and in <code>storage/app/updates/update.log</code>.</li></ul>
+<p>Two kinds of installation update themselves:</p>
+<div class="table-wrap"><table><thead><tr><th>Installation</th><th>How it is updated</th></tr></thead><tbody><tr><td>A git checkout (<code>git clone</code>, as in <a href="/docs/installation/">Installation</a>)</td><td>in place: maintenance mode, checkout of the new build (detached), build, migrations. Tracked files changed by hand stop the update; <strong>Force update</strong> discards them.</td></tr><tr><td>A release of a deploy: <code>releases/&lt;x&gt;</code>, <code>current</code>, <code>shared/</code> (<a href="https://cipi.sh">Cipi</a>, Deployer)</td><td>the new build is cloned into <code>releases/&lt;build&gt;</code> next to the running one, shares its <code>.env</code> and <code>storage</code>, is built and migrated, then <code>current</code> points at it; Cipi&#039;s workers restart. A later <code>cipi deploy</code> keeps working as before.</td></tr></tbody></table></div>
+<p>The scheduler&#039;s user runs the update, so it needs <code>git</code>, <code>composer</code> and the database client (<code>mysqldump</code>/<code>mysql</code>, <code>pg_dump</code>/<code>psql</code>) on its <code>PATH</code>, and write access to the application. <code>public/build</code> is not committed, so every update builds the assets: <code>npm</code> (Node.js 22+) must be on that <code>PATH</code> too, or set <code>APP_UPDATE_NPM</code> (on Cipi, its own Node build script is used). From the command line:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">php artisan</span> app:update status          <span class="c"># what the last check and the last run said (JSON)</span>
+<span class="k">php artisan</span> app:update check           <span class="c"># what the channel would install</span>
+<span class="k">php artisan</span> app:update apply [--force] <span class="c"># update now</span>
+<span class="k">php artisan</span> app:update channel stable  <span class="c"># or beta</span>
+<span class="k">php artisan</span> app:update auto off        <span class="c"># or on</span></code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>Variable</th><th>Default</th><th></th></tr></thead><tbody><tr><td><code>APP_UPDATES</code></td><td>on in production</td><td><code>false</code> turns updates off</td></tr><tr><td><code>APP_UPDATE_REPOSITORY</code></td><td><code>https://github.com/andreapollastri/newsletter.git</code></td><td>where builds come from</td></tr><tr><td><code>APP_UPDATE_CHANNEL</code></td><td><code>stable</code></td><td>the channel until an Administrator picks one</td></tr><tr><td><code>APP_UPDATE_AUTO</code></td><td><code>true</code></td><td>the nightly update until an Administrator switches it</td></tr><tr><td><code>APP_UPDATE_TIME</code></td><td><code>04:00</code></td><td>when the nightly update runs</td></tr><tr><td><code>APP_UPDATE_BACKUP</code></td><td><code>true</code></td><td>the database backup before each update</td></tr><tr><td><code>APP_UPDATE_ASSETS</code></td><td><code>true</code></td><td>build the assets (<code>npm</code>); leave it on, <code>public/build</code> is not committed</td></tr><tr><td><code>APP_UPDATE_PHP</code>, <code>APP_UPDATE_COMPOSER</code>, <code>APP_UPDATE_NPM</code>, <code>APP_UPDATE_GIT</code></td><td>found on the <code>PATH</code></td><td>the tools, when the scheduler&#039;s <code>PATH</code> does not have them</td></tr></tbody></table></div>
+<p>The installed release is in the <code>VERSION</code> file.</p>
+<h2 id="upgrading-from-2-3-to-3-0">Upgrading from 2.3 to 3.0<a class="anchor" href="#upgrading-from-2-3-to-3-0" aria-label="Link to this section">#</a></h2>
+<p>A 2.3 installation with automatic updates upgrades <strong>by itself</strong>: everything the upgrade needs runs in <code>php artisan migrate</code>. Before it happens you can see what it will touch:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">php artisan</span> newsletter:upgrade <span class="f">--check</span></code></pre></div>
+<p>What the upgrade does, without losing a row:</p>
+<ul><li><strong>Dates</strong> are converted from Europe/Rome wall-clock time to UTC. The organisation&#039;s zone is set to Europe/Rome, so every date reads as before.</li><li><strong>Roles</strong> become permissions: Editor, Manager and Administrator keep exactly what they could do.</li><li><strong>Two-factor authentication</strong>: authenticator apps keep working with the same secret. Codes by email no longer exist: whoever used them sets up an authenticator app or a passkey at the next sign-in.</li><li><strong>Sending</strong> stays on the <code>newsletters</code> queue until a worker is seen on the default queue, then moves there and tells the Administrators. <code>start-worker.sh</code> listens on both.</li><li><strong>Templates and drafts</strong> get version 1 of their history; people already confirmed get a consent record marked as <em>proof not captured</em>.</li><li><strong>The old admin panel is removed entirely</strong>: its import/export history tables, the files it exported, its second-factor columns and its notification format.</li></ul>
+<p>Administrators find a summary under <strong>Settings → What changed in version 3</strong>. Requirements change too: PHP 8.4 or newer.</p>
+<p>The details — the time-zone conversion, what changes for the API, what to check afterwards — are in <a href="/docs/upgrading/">UPGRADING.md</a>.</p>
+<h2 id="upgrading-from-2-2-0-or-earlier">Upgrading from 2.2.0 or earlier<a class="anchor" href="#upgrading-from-2-2-0-or-earlier" aria-label="Link to this section">#</a></h2>
+<p>Those versions have no updater: update to 2.3.1 by hand one last time and make sure the <a href="/docs/scheduled-tasks/">cron entry</a> is there. From then on, Newsletter updates itself. On a git checkout:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">git</span> fetch <span class="f">--tags</span>
+<span class="k">git</span> checkout 2.3.1
+<span class="k">composer</span> install <span class="f">--no-dev</span>
+<span class="k">npm</span> ci &amp;&amp; <span class="k">npm</span> run build
+<span class="k">php artisan</span> migrate <span class="f">--force</span>
+<span class="k">php artisan</span> optimize
+<span class="k">php artisan</span> queue:restart</code></pre></div>
+<p>On Cipi or Deployer, deploy 2.3.0 the way you deployed until now.</p>    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/artisan-commands/"><small>← Previous</small>Artisan commands</a>      <a class="next" href="/docs/production/"><small>Next →</small>Production</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#upgrading-from-2-3-to-3-0">Upgrading from 2.3 to 3.0</a></li><li class=""><a href="#upgrading-from-2-2-0-or-earlier">Upgrading from 2.2.0 or earlier</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/newsletter/edit/main/README.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span></a>
+        <p>Newsletters from your own server, to a list that stays yours.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/quick-start/">Quick start</a></li><li><a href="/docs/upgrading/">Upgrading from 2.3</a></li><li><a href="/docs/changelog/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/audience/">Audience</a></li><li><a href="/docs/writing-messages/">Writing</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/rest-api/">REST API</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/newsletter">GitHub</a></li><li><a href="https://github.com/andreapollastri/newsletter/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/newsletter/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/newsletter/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://studio.web.ap.it/">Studio</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — segments, blocks, automations, API…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=887101fcf1" defer></script>
+</body>
+</html>

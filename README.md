@@ -1,10 +1,10 @@
 # Newsletter System
 
-**Version 3 (in development on the `v3` branch)** — [Changelog](CHANGELOG.md) · [Website & docs](https://newsletter.web.ap.it/)
+**Version 3** — [Changelog](CHANGELOG.md) · [Website & docs](https://newsletter.web.ap.it/)
 
 A complete, self-hosted newsletter system for Laravel. Segments and custom fields, a block editor and a template studio, automations, A/B tests, reports you can download and share, a privacy toolkit made for the GDPR — from a fast interface in six languages, with roles, passkeys and single sign-on. It sends through any Laravel mail driver on the standard queue, and comes with a REST API and an MCP server for AI clients.
 
-![Newsletter dashboard with delivery KPIs and a daily chart of emails sent and opens](docs/images/dashboard.webp)
+![Newsletter dashboard with delivery KPIs and a daily chart of emails sent and opens](docs/img/shots/dashboard-1080.webp)
 
 > Screenshots in this README come from a real local install seeded with `php artisan newsletter:seed-data`, plus a few records made by hand (a message in blocks, a brand kit, pictures, an import, a segment).
 
@@ -71,13 +71,13 @@ A complete, self-hosted newsletter system for Laravel. Segments and custom field
 
 | Reports | Message report |
 | --- | --- |
-| ![Reports page with delivery numbers, a chart of sends, opens and clicks, and the best messages](docs/images/reports.webp) | ![Report of a sent message with delivery, opens, clicks, links and recipients](docs/images/message-report.webp) |
+| ![Reports page with delivery numbers, a chart of sends, opens and clicks, and the best messages](docs/img/shots/reports-1080.webp) | ![Report of a sent message with delivery, opens, clicks, links and recipients](docs/img/shots/message-report-1080.webp) |
 | **Block editor** | **Automations** |
-| ![Composer in blocks with the list of blocks on the left and the live preview on the right](docs/images/composer-blocks.webp) | ![Automation builder showing a welcome series of emails, waits and a tag](docs/images/automation.webp) |
+| ![Composer in blocks with the list of blocks on the left and the live preview on the right](docs/img/shots/composer-blocks-1080.webp) | ![Automation builder showing a welcome series of emails, waits and a tag](docs/img/shots/automation-1080.webp) |
 | **Segments** | **Import** |
-| ![Segment editor with rules and a live count of matching subscribers](docs/images/segment.webp) | ![Import wizard showing the result of the trial run](docs/images/import.webp) |
+| ![Segment editor with rules and a live count of matching subscribers](docs/img/shots/segment-1080.webp) | ![Import wizard showing the result of the trial run](docs/img/shots/import-1080.webp) |
 | **Subscriber timeline** | **Template gallery** |
-| ![Subscriber page with profile, custom fields, consent and a timeline](docs/images/subscriber.webp) | ![Gallery of six starter templates drawn with the brand kit](docs/images/starters.webp) |
+| ![Subscriber page with profile, custom fields, consent and a timeline](docs/img/shots/subscriber-1080.webp) | ![Gallery of six starter templates drawn with the brand kit](docs/img/shots/starters-1080.webp) |
 
 More on the [website](https://newsletter.web.ap.it/).
 
@@ -247,7 +247,7 @@ php artisan queue:work --tries=3 --timeout=90
 
 **Audience → Subscribers** lists everybody with status, tags and filters. A subscriber's page shows the profile, tags, custom fields, language, consent history and a **timeline**: sign-up, confirmation, every message received, opened and clicked, bounces, changes of preferences, unsubscribes.
 
-![Subscriber page with profile, custom fields and timeline](docs/images/subscriber.webp)
+![Subscriber page with profile, custom fields and timeline](docs/img/shots/subscriber-1080.webp)
 
 ### Custom fields
 
@@ -270,7 +270,7 @@ A segment is a group described by **rules**, worked out again every time it is u
 
 The editor shows how many people match as you write the rules, and a sample of them. A message can go to a segment, with tags still including and excluding inside it.
 
-![Segment editor with rules and a live count](docs/images/segment.webp)
+![Segment editor with rules and a live count](docs/img/shots/segment-1080.webp)
 
 ### Import
 
@@ -283,7 +283,7 @@ The editor shows how many people match as you write the rules, and a sample of t
 
 An import can be **undone**: people it added are removed, as long as nothing was sent to them in the meantime. Imported people get a consent record that says the organisation vouches for them; suppressed addresses are never imported.
 
-![Import wizard after the trial run](docs/images/import.webp)
+![Import wizard after the trial run](docs/img/shots/import-1080.webp)
 
 ### Export, and moving the set-up
 
@@ -303,7 +303,7 @@ A message belongs to a campaign, uses a template and has a subject, an optional 
 
 The HTML of a message in blocks is written by the server with tables and inline styles — the common ground of mail programs, Outlook included — so the preview is exactly what is stored and sent. Going back from blocks to the simple editor turns them into one text; it does not work the other way.
 
-![Composer in blocks with the live preview](docs/images/composer-blocks.webp)
+![Composer in blocks with the live preview](docs/img/shots/composer-blocks-1080.webp)
 
 ### Brand kit
 
@@ -333,7 +333,7 @@ Tags are replaced literally: no template language is evaluated.
 
 **Start from a template** offers six starters drawn with your brand kit — Essential, Banner, Announcement, Digest, Letter, Midnight — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. Once added, a starter is an ordinary template of yours.
 
-![Gallery of starter templates](docs/images/starters.webp)
+![Gallery of starter templates](docs/img/shots/starters-1080.webp)
 
 ---
 
@@ -367,7 +367,7 @@ If a due message matches no confirmed subscriber, it is moved back to **Draft** 
 - **Preview** (messages table, message view/edit pages, templates) renders the saved email inside its template in a sandboxed frame, personalised with your name.
 - **Send Test** delivers the message to any address, without tracking, with a `[TEST]` subject prefix.
 
-![The email as a recipient sees it](docs/images/email.webp)
+![The email as a recipient sees it](docs/img/shots/email-1080.webp)
 
 ### Unsubscribe Headers
 
@@ -407,7 +407,7 @@ Turn on **A/B test** in the composer and write up to three more subjects. A test
 
 The builder shows how many people entered, are inside, finished or left, how many are waiting at each step, and what each email did.
 
-![Automation builder with a welcome series](docs/images/automation.webp)
+![Automation builder with a welcome series](docs/img/shots/automation-1080.webp)
 
 `newsletter:run-automations` runs every minute from the scheduler.
 
@@ -419,7 +419,7 @@ The builder shows how many people entered, are inside, finished or left, how man
 - **Overview → Reports** — 7, 30 or 90 days or a period of your choice: delivery, opens, clicks, bounces, unsubscribes compared with the period before; a chart by day; growth of the list and where sign-ups come from; how much of the list is active, at risk or inactive; the hours people open at; messages and campaigns side by side.
 - **Message report** — every sent message: delivery funnel, opens and clicks over time, links, mail programs, bounces, unsubscribes with their reasons, the result of an A/B test, and the list of recipients with filters (opened, clicked, not opened, bounced…).
 
-![Report of a sent message](docs/images/message-report.webp)
+![Report of a sent message](docs/img/shots/message-report-1080.webp)
 
 Every report can be:
 
@@ -530,7 +530,7 @@ Permissions are `area.action` (`messages.send`, `subscribers.erase`, `audit.expo
 
 Administrators **invite** people from **Users**: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be **suspended** (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted.
 
-![Users list with roles and sign-in protection](docs/images/users.webp)
+![Users list with roles and sign-in protection](docs/img/shots/users-1080.webp)
 
 The first account is created from the command line and is always an Administrator:
 
@@ -653,7 +653,7 @@ Interactive Swagger UI is available at `/api/documentation`. Generate or update 
 php artisan l5-swagger:generate
 ```
 
-![Swagger UI for the Newsletter API](docs/images/swagger.webp)
+![Swagger UI for the Newsletter API](docs/img/shots/swagger-1080.webp)
 
 ---
 
@@ -781,7 +781,7 @@ The following routes are available for public use:
 | `/webhooks/mail/{provider}`         | POST   | Delivery events from Resend, Postmark, Mailgun, Amazon SES    |
 | `/r/{token}`                        | GET    | A shared report, and its PDF at `/r/{token}/pdf`              |
 
-<img src="docs/images/subscribe.webp" alt="Public subscription form" width="520">
+![The public subscription form](docs/img/shots/subscribe-1080.webp)
 
 ---
 

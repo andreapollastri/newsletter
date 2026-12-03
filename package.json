@@ -7,8 +7,7 @@
         "dev": "vite",
         "types": "tsc --noEmit",
         "test": "vitest run",
-        "docs:capture": "node scripts/docs-capture.mjs",
-        "docs:build": "node scripts/docs-build.mjs"
+        "docs:build": "php tools/docs-site/build.php"
     },
     "devDependencies": {
         "@codemirror/lang-html": "^6.4.12",
