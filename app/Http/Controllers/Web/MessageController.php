@@ -17,6 +17,7 @@ use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\AbTest;
 use App\Services\MessageCompletionService;
 use App\Services\MessageDispatchService;
 use App\Services\MessageRenderer;
@@ -91,6 +92,7 @@ class MessageController extends Controller
                 'preheader' => '',
                 'sender_identity_id' => null,
                 'text_content' => '',
+                'ab_test' => null,
             ],
             'checklist' => [],
             'can' => ['update' => true, 'delete' => false, 'send' => false],
@@ -118,7 +120,7 @@ class MessageController extends Controller
     /**
      * The report of a message: the numbers, and the list of who received it.
      */
-    public function show(Request $request, Message $message, MessageReport $reports, ReportController $shares): Response
+    public function show(Request $request, Message $message, MessageReport $reports, ReportController $shares, AbTest $tests): Response
     {
         $this->authorize('view', $message);
 
@@ -132,6 +134,8 @@ class MessageController extends Controller
                 'created_at' => $message->created_at?->toIso8601String(),
             ],
             'report' => $reports->build($message),
+            'variants' => $tests->standings($message),
+            'test' => $message->ab_test,
             'filters' => ['search' => $search, 'show' => $show],
             'sends' => MessageSend::query()
                 ->where('message_id', $message->id)
@@ -196,6 +200,7 @@ class MessageController extends Controller
                 'preheader' => (string) $message->preheader,
                 'sender_identity_id' => $message->sender_identity_id,
                 'text_content' => (string) $message->text_content,
+                'ab_test' => $message->ab_test,
             ],
             'checklist' => MessageChecklist::for($message),
             'can' => [
@@ -366,6 +371,12 @@ class MessageController extends Controller
             return back()->with('error', __('Only a message that is being sent can be stopped.'));
         }
 
+        // An A/B test that is still open ends here, with whoever is ahead.
+        if ($message->isTestingVariants()) {
+            $leader = collect(app(AbTest::class)->standings($message))->firstWhere('leading', true)['key'] ?? 'A';
+            $message->forceFill(['ab_test' => ['winner' => $leader, 'decided_at' => now()->toIso8601String(), 'decided_by' => 'stopped'] + $message->ab_test])->save();
+        }
+
         // Paused first, so that no worker picks up a send between the count and the delete.
         $message->forceFill(['status' => MessageStatus::Paused, 'paused_at' => $message->paused_at ?? now()])->save();
 
@@ -388,6 +399,27 @@ class MessageController extends Controller
         return back()->with('success', $sent > 0
             ? __('Sending stopped: :sent received the message, :dropped will not.', ['sent' => $sent, 'dropped' => $dropped])
             : __('Sending stopped before anyone received the message: it is a draft again.'));
+    }
+
+    /**
+     * Closes an A/B test by hand: the chosen subject goes to everybody who has not received the
+     * message yet.
+     */
+    public function pickWinner(Request $request, Message $message, AbTest $tests): RedirectResponse
+    {
+        $this->authorize('control', $message);
+
+        $data = $request->validate(['variant' => ['required', Rule::in(AbTest::KEYS)]]);
+
+        if (! $message->isTestingVariants() || ! in_array($data['variant'], ['A', ...array_column($message->ab_test['variants'], 'key')], true)) {
+            return back()->with('error', __('This message has no A/B test waiting for a winner.'));
+        }
+
+        $queued = $tests->decide($message, $data['variant'], 'person');
+
+        Audit::action('messages.ab-test-decided', $message, ['winner' => $data['variant'], 'by' => 'person', 'queued' => $queued]);
+
+        return back()->with('success', __('Subject :variant is going to the other :count recipients.', ['variant' => $data['variant'], 'count' => $queued]));
     }
 
     /**
@@ -547,6 +579,7 @@ class MessageController extends Controller
                 'preheader' => filled($data['preheader'] ?? null) ? trim($data['preheader']) : null,
                 'sender_identity_id' => $data['sender_identity_id'] ?? null,
                 'text_content' => filled($data['text_content'] ?? null) ? $data['text_content'] : null,
+                'ab_test' => AbTest::normalise($request->input('ab_test')),
                 // 2.x: without the right to send, a message stays a draft with no schedule.
                 'status' => $canSchedule ? ($data['status'] ?? MessageStatus::Draft->value) : MessageStatus::Draft->value,
                 'scheduled_at' => $scheduledAt,

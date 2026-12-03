@@ -132,6 +132,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/messages/{message}/pause', [MessageController::class, 'pause'])->name('messages.pause');
     Route::post('/messages/{message}/resume', [MessageController::class, 'resume'])->name('messages.resume');
     Route::post('/messages/{message}/cancel', [MessageController::class, 'cancel'])->name('messages.cancel');
+    Route::post('/messages/{message}/ab-winner', [MessageController::class, 'pickWinner'])->name('messages.ab-winner');
     Route::resource('messages', MessageController::class);
 
     // Content

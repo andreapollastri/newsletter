@@ -39,7 +39,7 @@ class MessageRenderer
             $html = $this->withTracking($html, $send, (string) ($message->campaign?->slug ?? ''));
         }
 
-        return new RenderedEmail($fill($message->subject, false), $html, $text, $unsubscribeUrl, ...$this->sender($message));
+        return new RenderedEmail($fill($message->variantSubject($send->variant), false), $html, $text, $unsubscribeUrl, ...$this->sender($message));
     }
 
     /**

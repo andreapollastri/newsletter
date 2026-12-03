@@ -44,6 +44,7 @@ class Message extends Model
         'text_content',
         'paused_at',
         'cancelled_at',
+        'ab_test',
     ];
 
     /**
@@ -57,6 +58,7 @@ class Message extends Model
             'sent_at' => 'datetime',
             'paused_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'ab_test' => 'array',
         ];
     }
 
@@ -92,6 +94,22 @@ class Message extends Model
     public function senderIdentity(): BelongsTo
     {
         return $this->belongsTo(SenderIdentity::class);
+    }
+
+    /**
+     * Whether an A/B test is running: its test group is being served or watched, no winner yet.
+     */
+    public function isTestingVariants(): bool
+    {
+        return is_array($this->ab_test) && ($this->ab_test['started_at'] ?? null) !== null && ($this->ab_test['winner'] ?? null) === null;
+    }
+
+    /**
+     * The subject a variant of the A/B test carries; the message's own for A and for no test.
+     */
+    public function variantSubject(?string $variant): string
+    {
+        return (string) (collect($this->ab_test['variants'] ?? [])->firstWhere('key', $variant)['subject'] ?? $this->subject);
     }
 
     /**

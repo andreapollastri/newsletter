@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useViewer } from '@/hooks/use-viewer';
 import { formatDateTime, isoToWallClock, wallClockToIso, zoneLabel } from '@/lib/dates';
@@ -35,6 +36,16 @@ interface MessageForm {
     preheader: string;
     sender_identity_id: number | null;
     text_content: string;
+    ab_test: AbTestSettings | null;
+}
+
+interface AbTestSettings {
+    enabled: boolean;
+    variants: Array<{ key?: string; subject: string }>;
+    sample_percent: number;
+    metric: string;
+    hours: number;
+    automatic: boolean;
 }
 
 interface ChecklistItem {
@@ -156,7 +167,10 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
         preheader: message.preheader,
         sender_identity_id: message.sender_identity_id,
         text_content: message.text_content,
+        ab_test: (message.ab_test ?? { enabled: false, variants: [{ subject: '' }], sample_percent: 20, metric: 'opens', hours: 4, automatic: true }) as AbTestSettings,
     });
+    const test = form.data.ab_test;
+    const setTest = (changes: Partial<AbTestSettings>) => form.setData('ab_test', { ...test, ...changes });
     const [writingText, setWritingText] = useState(message.text_content !== '');
     const [zone, setZone] = useState(viewer.zone);
     const [recipients, setRecipients] = useState<number | null>(null);
@@ -387,6 +401,80 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                 )}
                             </CardContent>
                         </Card>
+
+                        {canSchedule && (
+                            <Card>
+                                <CardHeader>
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div className="grid gap-1.5">
+                                            <CardTitle>{t('A/B test of the subject')}</CardTitle>
+                                            <CardDescription>{t('A part of the audience gets one of the subjects; the best one goes to everybody else.')}</CardDescription>
+                                        </div>
+                                        <Switch checked={test.enabled} onCheckedChange={(checked) => setTest({ enabled: checked })} aria-label={t('A/B test of the subject')} />
+                                    </div>
+                                </CardHeader>
+                                {test.enabled && (
+                                    <CardContent className="grid gap-5">
+                                        <div className="grid gap-2">
+                                            <span className="text-sm font-medium">{t('Subjects')}</span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="w-5 text-sm font-medium text-muted-foreground">A</span>
+                                                <Input readOnly disabled value={form.data.subject} aria-label={t('Subject A')} />
+                                            </div>
+                                            {test.variants.map((variant, index) => (
+                                                <div key={index} className="flex items-center gap-2">
+                                                    <span className="w-5 text-sm font-medium text-muted-foreground">{'BCD'[index]}</span>
+                                                    <Input
+                                                        maxLength={255}
+                                                        value={variant.subject}
+                                                        aria-label={t('Subject :letter', { letter: 'BCD'[index] })}
+                                                        onChange={(event) => setTest({ variants: test.variants.map((item, position) => (position === index ? { ...item, subject: event.target.value } : item)) })}
+                                                    />
+                                                    {test.variants.length > 1 && (
+                                                        <Button type="button" variant="ghost" size="icon" aria-label={t('Remove')} onClick={() => setTest({ variants: test.variants.filter((_, position) => position !== index) })}>
+                                                            <Trash2 className="size-4" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            ))}
+                                            {(form.errors as Record<string, string | undefined>)['ab_test.variants'] && <p className="text-sm text-destructive">{(form.errors as Record<string, string | undefined>)['ab_test.variants']}</p>}
+                                            {test.variants.length < 3 && (
+                                                <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setTest({ variants: [...test.variants, { subject: '' }] })}>
+                                                    {t('Add a subject')}
+                                                </Button>
+                                            )}
+                                        </div>
+                                        <div className="grid gap-5 sm:grid-cols-2">
+                                            <Field label={t('Test group')} htmlFor="ab-sample" error={(form.errors as Record<string, string | undefined>)['ab_test.sample_percent']} hint={t('% of the audience, split evenly.')}>
+                                                <Input id="ab-sample" type="number" min={10} max={50} value={test.sample_percent} onChange={(event) => setTest({ sample_percent: Number(event.target.value) })} />
+                                            </Field>
+                                            <Field label={t('Lasts')} htmlFor="ab-hours" error={(form.errors as Record<string, string | undefined>)['ab_test.hours']} hint={t('Hours before the winner goes out.')}>
+                                                <Input id="ab-hours" type="number" min={1} max={72} value={test.hours} onChange={(event) => setTest({ hours: Number(event.target.value) })} />
+                                            </Field>
+                                        </div>
+                                        <Field label={t('The winner is the subject with more')} htmlFor="ab-metric" hint={t('Clicks say more than opens, which mail programs partly make on their own — but they need links in the message.')}>
+                                            <Select value={test.metric} onValueChange={(value) => setTest({ metric: value })}>
+                                                <SelectTrigger id="ab-metric" className="w-full">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="opens">{t('People who opened')}</SelectItem>
+                                                    <SelectItem value="clicks">{t('People who clicked')}</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </Field>
+                                        <label htmlFor="ab-automatic" className="flex items-start justify-between gap-4 text-sm">
+                                            <span className="grid gap-0.5">
+                                                <span className="font-medium">{t('Send the winner on its own')}</span>
+                                                <span className="text-muted-foreground">{t('Off: the test waits until somebody picks the winner on the page of the message.')}</span>
+                                            </span>
+                                            <Switch id="ab-automatic" checked={test.automatic} onCheckedChange={(checked) => setTest({ automatic: checked })} />
+                                        </label>
+                                        <p className="text-xs text-muted-foreground">{t('With fewer than :count recipients per subject in the test group the test is skipped and subject A goes to everyone.', { count: 10 })}</p>
+                                    </CardContent>
+                                )}
+                            </Card>
+                        )}
 
                         {canSchedule && (
                             <Card>

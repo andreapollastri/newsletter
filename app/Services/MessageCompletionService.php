@@ -17,6 +17,11 @@ class MessageCompletionService
      */
     public function completeIfFinished(Message $message): bool
     {
+        // While an A/B test is undecided the message is not over: most of the audience is still to come.
+        if ($message->isTestingVariants()) {
+            return false;
+        }
+
         $pendingSends = MessageSend::query()
             ->where('message_id', $message->id)
             ->whereNull('sent_at')

@@ -23,6 +23,7 @@ Schedule::command('activitylog:clean --force')->dailyAt('03:30');
 Schedule::command('newsletter:prune-versions')->dailyAt('03:40');
 Schedule::command('newsletter:prune-personal-data')->dailyAt('03:50');
 Schedule::command('newsletter:send-reports')->dailyAt('07:00');
+Schedule::command('newsletter:decide-ab-tests')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('newsletter:upgrade --sweep')->everyFiveMinutes()->withoutOverlapping();
 
 // Installations that come from 2.x: find out when a worker consumes the default queue.

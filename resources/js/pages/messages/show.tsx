@@ -56,6 +56,28 @@ interface Report {
     unsubscribe_reasons: Array<{ reason: string | null; count: number }>;
 }
 
+interface Variant {
+    key: string;
+    subject: string;
+    sent: number;
+    opened: number;
+    clicked: number;
+    rate: number | null;
+    winner: boolean;
+    leading: boolean;
+}
+
+interface Test {
+    metric: string;
+    hours: number;
+    sample_percent: number;
+    automatic: boolean;
+    winner: string | null;
+    started_at: string | null;
+    decided_at: string | null;
+    decided_by?: string;
+}
+
 interface SendRow {
     id: string;
     subscriber_id: string | null;
@@ -110,7 +132,11 @@ export default function MessageShow({
     shares,
     reasons,
     can,
+    variants,
+    test,
 }: {
+    variants: Variant[];
+    test: Test | null;
     message: MessageRow & { template: string | null; created_at: string | null };
     report: Report;
     sends: Paginated<SendRow>;
@@ -289,6 +315,65 @@ export default function MessageShow({
                     </CardContent>
                 </Card>
             </div>
+
+            {test && variants.length > 0 && (
+                <Card className="overflow-hidden">
+                    <CardHeader>
+                        <CardTitle>{t('A/B test of the subject')}</CardTitle>
+                        <CardDescription>
+                            {test.decided_by === 'too_small'
+                                ? t('The audience was too small for a test: subject A went to everyone.')
+                                : test.winner
+                                  ? t('Subject :variant won and went to the rest of the audience.', { variant: test.winner })
+                                  : test.started_at
+                                    ? test.automatic
+                                        ? t(':percent% of the audience is testing; the subject with more :metric goes to the rest :hours hours after the start.', { percent: test.sample_percent, metric: test.metric === 'clicks' ? t('clicks') : t('opens'), hours: test.hours })
+                                        : t(':percent% of the audience is testing; the rest waits until you pick the winner.', { percent: test.sample_percent })
+                                    : t('The test starts when the message is sent.')}
+                        </CardDescription>
+                    </CardHeader>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-10" />
+                                <TableHead>{t('Subject')}</TableHead>
+                                <TableHead className="text-right">{t('Sent')}</TableHead>
+                                <TableHead className="text-right">{t('Opened')}</TableHead>
+                                <TableHead className="text-right">{t('Clicked')}</TableHead>
+                                <TableHead className="w-44" />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {variants.map((variant) => (
+                                <TableRow key={variant.key}>
+                                    <TableCell className="font-semibold">{variant.key}</TableCell>
+                                    <TableCell className="max-w-md">
+                                        <span className="break-words">{variant.subject}</span>
+                                    </TableCell>
+                                    <TableCell className="text-right tabular-nums">{number(variant.sent)}</TableCell>
+                                    <TableCell className="text-right tabular-nums">
+                                        {number(variant.opened)} <span className="text-muted-foreground">· {share(variant.opened, variant.sent)}</span>
+                                    </TableCell>
+                                    <TableCell className="text-right tabular-nums">
+                                        {number(variant.clicked)} <span className="text-muted-foreground">· {share(variant.clicked, variant.sent)}</span>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        {variant.winner ? (
+                                            <ToneBadge tone="success">{t('winner')}</ToneBadge>
+                                        ) : !test.winner && test.started_at && message.can.control ? (
+                                            <Button variant="outline" size="sm" onClick={() => router.post(`/messages/${message.id}/ab-winner`, { variant: variant.key }, { preserveScroll: true })}>
+                                                {t('Send this one to the rest')}
+                                            </Button>
+                                        ) : !test.winner && variant.leading && variant.rate !== null ? (
+                                            <ToneBadge tone="info">{t('ahead')}</ToneBadge>
+                                        ) : null}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </Card>
+            )}
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <Card>

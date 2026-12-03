@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Notifications\SystemNotification;
+use Illuminate\Database\Eloquent\Builder;
 
 class MessageDispatchService
 {
@@ -40,15 +41,27 @@ class MessageDispatchService
 
         $message->update(['status' => MessageStatus::Sending]);
 
+        $test = $message->ab_test;
+
+        if (is_array($test) && ($test['winner'] ?? null) === null && $alreadyQueued->isEmpty()) {
+            $started = $this->startTest($message, $test, $recipients);
+
+            if ($started !== null) {
+                return $started;
+            }
+        }
+
+        $variant = $message->refresh()->ab_test['winner'] ?? null;
         $queued = 0;
 
         $recipients
             ->lazyById(self::CHUNK_SIZE, 'subscribers.id', 'id')
             ->reject(fn (Subscriber $subscriber): bool => $alreadyQueued->has($subscriber->id))
-            ->each(function (Subscriber $subscriber) use ($message, &$queued): void {
+            ->each(function (Subscriber $subscriber) use ($message, $variant, &$queued): void {
                 $messageSend = MessageSend::create([
                     'message_id' => $message->id,
                     'subscriber_id' => $subscriber->id,
+                    'variant' => $variant,
                 ]);
 
                 SendNewsletterEmail::dispatch($messageSend->id);
@@ -66,6 +79,46 @@ class MessageDispatchService
         }
 
         return $queued;
+    }
+
+    /**
+     * Sends the test group of an A/B test: a share of the audience, picked at random and split evenly
+     * between the variants. The rest waits for the winner. Too small an audience skips the test:
+     * null is returned and the message goes out as it is.
+     *
+     * @param  array<string, mixed>  $test
+     * @param  Builder<Subscriber>  $recipients
+     */
+    private function startTest(Message $message, array $test, $recipients): ?int
+    {
+        $keys = ['A', ...array_column($test['variants'], 'key')];
+        $perVariant = (int) floor($recipients->clone()->count() * $test['sample_percent'] / 100 / count($keys));
+
+        if ($perVariant < AbTest::MIN_PER_VARIANT) {
+            $message->update(['ab_test' => ['winner' => 'A', 'decided_at' => now()->toIso8601String(), 'decided_by' => 'too_small'] + $test]);
+
+            return null;
+        }
+
+        $message->update(['ab_test' => ['started_at' => now()->toIso8601String()] + $test]);
+
+        $group = $recipients->clone()->reorder()->inRandomOrder()->limit($perVariant * count($keys))->pluck('subscribers.id');
+
+        foreach ($group->chunk($perVariant)->values() as $index => $ids) {
+            foreach ($ids as $subscriberId) {
+                SendNewsletterEmail::dispatch(MessageSend::create(['message_id' => $message->id, 'subscriber_id' => $subscriberId, 'variant' => $keys[$index]])->id);
+            }
+        }
+
+        SystemNotification::toEveryone(
+            'A/B test started',
+            'Message ":subject": :count recipients are testing :variants subjects.',
+            ['subject' => $message->subject, 'count' => $group->count(), 'variants' => count($keys)],
+            'success',
+            route('messages.show', $message, false),
+        );
+
+        return $group->count();
     }
 
     /**

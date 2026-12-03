@@ -29,6 +29,7 @@ class MessageSend extends Model
         'provider_message_id',
         'delivered_at',
         'complained_at',
+        'variant',
     ];
 
     /**
