@@ -6,7 +6,9 @@
         "build": "vite build",
         "dev": "vite",
         "types": "tsc --noEmit",
-        "test": "vitest run"
+        "test": "vitest run",
+        "docs:capture": "node scripts/docs-capture.mjs",
+        "docs:build": "node scripts/docs-build.mjs"
     },
     "devDependencies": {
         "@codemirror/lang-html": "^6.4.12",

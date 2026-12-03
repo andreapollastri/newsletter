@@ -247,7 +247,7 @@ function LivePreview({ blocks, templateId }: { blocks: Block[]; templateId: stri
     const scale = Math.min(1, width / frame);
 
     return (
-        <div className="grid min-w-0 grid-cols-1 gap-2 xl:sticky xl:top-4">
+        <div className="grid min-w-0 grid-cols-1 gap-2 xl:sticky xl:top-[4.5rem]">
             <div className="flex h-9 items-center justify-between">
                 <span className="text-sm font-medium">{t('Preview')}</span>
                 <Tabs value={device} onValueChange={setDevice}>
@@ -351,7 +351,8 @@ export function BlockEditor({
                                 {t('Add block')}
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-60">
+                        {/* Focus goes to the first field of the new block, not back to this button. */}
+                        <DropdownMenuContent align="end" className="w-60" onCloseAutoFocus={(event) => event.preventDefault()}>
                             {kinds.map((kind) => (
                                 <DropdownMenuItem key={kind.type} onClick={() => add(kind.make())}>
                                     {kind.icon}
@@ -431,7 +432,7 @@ export function BlockEditor({
                                     </span>
                                     <button type="button" onClick={() => setSelected(open ? null : block.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                                         <span className="text-muted-foreground">{kind.icon}</span>
-                                        <span className="font-medium">{t(kind.label)}</span>
+                                        <span className="shrink-0 font-medium">{t(kind.label)}</span>
                                         <span className="truncate text-muted-foreground">{summary(block)}</span>
                                     </button>
                                     <Button type="button" variant="ghost" size="icon" className="size-7" disabled={index === 0} aria-label={t('Move up')} onClick={() => move(index, index - 1)}>

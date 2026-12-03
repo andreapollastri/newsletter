@@ -2,1828 +2,376 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Newsletter — Open-source Laravel newsletter platform</title>
-  <meta name="description"
-    content="Production-grade newsletter system for Laravel: a fast React interface, REST API, MCP for AI agents, tracking, roles, single sign-on and scheduled sending." />
-  <meta name="theme-color" content="#1d6fd8" />
-  <link rel="canonical" href="https://newsletter.web.ap.it/" />
-  <meta property="og:title" content="Newsletter — Open-source Laravel newsletter platform" />
-  <meta property="og:description"
-    content="AI-ready · API-first · self-hosted. Manage subscribers, campaigns, templates, and delivery analytics." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://newsletter.web.ap.it/" />
-  <meta property="og:image" content="https://newsletter.web.ap.it/images/og-dashboard.jpg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Newsletter admin dashboard with delivery KPIs and a daily sends and opens chart" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@600;700&display=swap"
-    rel="stylesheet" />
-  <style>
-    :root {
-      --ink: #121a24;
-      --ink-soft: #2a3648;
-      --muted: #5a6778;
-      --line: #c5d0de;
-      --paper: #e8eef5;
-      --surface: #f3f6fa;
-      --white: #ffffff;
-      --signal: #1d6fd8;
-      --signal-deep: #1557ad;
-      --phosphor: #5ba3f5;
-      --terminal: #121a24;
-      --pass: #1a7f4b;
-      --warn: #b45309;
-      --mono: "IBM Plex Mono", ui-monospace, monospace;
-      --sans: "Source Sans 3", Georgia, sans-serif;
-      --display: "Space Grotesk", var(--sans);
-      --max: 1120px;
-      --docs-sidebar: 220px;
-    }
-
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      scroll-padding-top: 5rem;
-    }
-
-    body {
-      font-family: var(--sans);
-      color: var(--ink);
-      background: var(--paper);
-      line-height: 1.55;
-      font-size: 1.0625rem;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    a {
-      color: inherit;
-    }
-
-    code,
-    pre {
-      font-family: var(--mono);
-    }
-
-    .scan-field {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background:
-        radial-gradient(ellipse 80% 50% at 10% -10%, rgba(29, 111, 216, 0.11), transparent 55%),
-        radial-gradient(ellipse 60% 40% at 90% 18%, rgba(18, 26, 36, 0.06), transparent 50%),
-        linear-gradient(180deg, var(--surface) 0%, var(--paper) 40%, var(--paper) 100%);
-    }
-
-    .scan-field::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(18, 26, 36, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(18, 26, 36, 0.035) 1px, transparent 1px);
-      background-size: 56px 56px;
-      mask-image: linear-gradient(180deg, #000 0%, transparent 70%);
-    }
-
-    .nav {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.9rem 1.5rem;
-      background: rgba(243, 246, 250, 0.85);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .nav-brand {
-      display: block;
-      width: 11.5rem;
-      line-height: 0;
-      text-decoration: none;
-      flex-shrink: 0;
-    }
-
-    .nav-brand svg {
-      display: block;
-      width: 100%;
-      height: auto;
-      overflow: visible;
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 1.5rem;
-      font-size: 0.95rem;
-      font-weight: 500;
-    }
-
-    .nav-links a {
-      text-decoration: none;
-      color: var(--ink-soft);
-      transition: color 0.2s;
-    }
-
-    .nav-links a:hover {
-      color: var(--signal);
-    }
-
-    .nav-cta {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.45rem 0.85rem;
-      border: 1px solid var(--ink);
-      background: var(--ink);
-      color: var(--white) !important;
-      text-decoration: none;
-      font-size: 0.875rem;
-      font-weight: 600;
-      transition: background 0.2s, border-color 0.2s;
-    }
-
-    .nav-cta:hover {
-      background: var(--signal);
-      border-color: var(--signal);
-    }
-
-    .hero {
-      position: relative;
-      padding: 3.5rem 0 0;
-    }
-
-    .hero-copy {
-      max-width: var(--max);
-      margin: 0 auto;
-      padding: 0 1.5rem 2.5rem;
-    }
-
-    .hero-brand {
-      width: min(100%, 38rem);
-      line-height: 0;
-      animation: rise 0.7s ease both;
-    }
-
-    .hero-brand svg {
-      display: block;
-      width: 100%;
-      height: auto;
-      overflow: visible;
-    }
-
-    .hero-copy h1 {
-      font-family: var(--display);
-      font-weight: 700;
-      font-size: clamp(1.45rem, 3.2vw, 2rem);
-      letter-spacing: -0.03em;
-      line-height: 1.2;
-      margin: 1.1rem 0 0.7rem;
-      animation: rise 0.7s 0.08s ease both;
-    }
-
-    .hero-copy p {
-      color: var(--muted);
-      font-size: 1.1rem;
-      line-height: 1.5;
-      max-width: none;
-      animation: rise 0.7s 0.14s ease both;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-top: 1.5rem;
-      animation: rise 0.7s 0.2s ease both;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.45rem;
-      padding: 0.8rem 1.25rem;
-      font-family: var(--sans);
-      font-size: 0.95rem;
-      font-weight: 600;
-      text-decoration: none;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: transform 0.15s, background 0.2s, color 0.2s, border-color 0.2s;
-    }
-
-    .btn:hover {
-      transform: translateY(-1px);
-    }
-
-    .btn-primary {
-      background: var(--signal);
-      color: var(--white);
-      border-color: var(--signal);
-    }
-
-    .btn-primary:hover {
-      background: var(--signal-deep);
-      border-color: var(--signal-deep);
-    }
-
-    .btn-secondary {
-      background: transparent;
-      color: var(--ink);
-      border-color: var(--ink);
-    }
-
-    .btn-secondary:hover {
-      background: var(--ink);
-      color: var(--white);
-    }
-
-    .hero-visual {
-      position: relative;
-      width: 100%;
-      border-top: 1px solid var(--ink);
-      border-bottom: 1px solid var(--ink);
-      background: var(--terminal);
-      color: #d7dde6;
-      animation: rise 0.8s 0.22s ease both;
-    }
-
-    .hero-visual::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(0deg,
-          transparent,
-          transparent 3px,
-          rgba(29, 111, 216, 0.04) 3px,
-          rgba(29, 111, 216, 0.04) 6px);
-      animation: scan 10s linear infinite;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .hero-visual-inner {
-      position: relative;
-      z-index: 1;
-      max-width: var(--max);
-      margin: 0 auto;
-      padding: 0 1.5rem;
-    }
-
-    .hero-visual-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.85rem 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      font-family: var(--mono);
-      font-size: 0.75rem;
-      color: #8b95a5;
-    }
-
-    .hero-visual-bar i {
-      flex: 0 0 8px;
-      width: 8px;
-      height: 8px;
-      display: block;
-      background: var(--phosphor);
-      animation: pulse 2.4s ease-in-out infinite;
-    }
-
-    .hero-visual pre {
-      margin: 0;
-      padding: 1.25rem 0 1.75rem;
-      font-size: clamp(0.72rem, 1.6vw, 0.85rem);
-      line-height: 1.75;
-      white-space: pre;
-      overflow-x: auto;
-      tab-size: 2;
-    }
-
-    .hero-shot {
-      margin: 1.25rem 0 0;
-      line-height: 0;
-    }
-
-    .hero-shot img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-bottom: 0;
-      box-shadow: 0 -12px 60px rgba(29, 111, 216, 0.22);
-    }
-
-    .hero-caption {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.5rem 1.5rem;
-      padding: 0.85rem 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: #8b95a5;
-    }
-
-    .hero-caption code {
-      color: #d7dde6;
-    }
-
-    .t-ok {
-      color: #3dbe7a;
-    }
-
-    .t-accent {
-      color: var(--phosphor);
-    }
-
-    .t-dim {
-      color: #7a8494;
-    }
-
-    .t-warn {
-      color: #f0b429;
-    }
-
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: translateY(16px);
-      }
-
-      to {
-        opacity: 1;
-        transform: none;
-      }
-    }
-
-    @keyframes scan {
-      from {
-        transform: translateY(0);
-      }
-
-      to {
-        transform: translateY(40px);
-      }
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: 0.35;
-      }
-    }
-
-    section {
-      padding: 5rem 1.5rem;
-    }
-
-    .section-inner {
-      max-width: var(--max);
-      margin: 0 auto;
-    }
-
-    .section-kicker {
-      font-family: var(--mono);
-      font-size: 0.75rem;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--signal);
-      margin-bottom: 0.75rem;
-    }
-
-    .section-title {
-      font-family: var(--display);
-      font-weight: 700;
-      font-size: clamp(1.85rem, 4vw, 2.6rem);
-      letter-spacing: -0.035em;
-      line-height: 1.1;
-      margin-bottom: 0.85rem;
-    }
-
-    .section-lead {
-      color: var(--muted);
-      max-width: 36rem;
-      font-size: 1.1rem;
-      margin-bottom: 2rem;
-    }
-
-    .section-lead code {
-      font-size: 0.88em;
-      white-space: nowrap;
-    }
-
-    .band {
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      background: var(--white);
-    }
-
-    .coverage-list {
-      display: grid;
-      gap: 0;
-      border-top: 1px solid var(--line);
-    }
-
-    .coverage-row {
-      display: grid;
-      gap: 0.35rem;
-      padding: 1.15rem 0;
-      border-bottom: 1px solid var(--line);
-      align-items: baseline;
-    }
-
-    @media (min-width: 760px) {
-      .coverage-row {
-        grid-template-columns: 4.5rem 11rem 1fr auto;
-        gap: 1.25rem;
-      }
-    }
-
-    .coverage-row .n {
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .coverage-row .name {
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .coverage-row .desc {
-      color: var(--muted);
-      font-size: 0.98rem;
-    }
-
-    .coverage-row .tag {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--signal);
-      white-space: nowrap;
-    }
-
-    .feature-list {
-      display: grid;
-      gap: 0;
-      border-top: 1px solid var(--line);
-    }
-
-    .feature-row {
-      display: grid;
-      gap: 0.35rem;
-      padding: 1rem 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    @media (min-width: 700px) {
-      .feature-row {
-        grid-template-columns: 13rem 1fr;
-        gap: 1.25rem;
-        align-items: baseline;
-      }
-    }
-
-    .feature-row .name {
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .feature-row .desc {
-      color: var(--muted);
-      font-size: 0.97rem;
-    }
-
-    .tour-tabs {
-      display: flex;
-      gap: 0;
-      overflow-x: auto;
-      border: 1px solid var(--ink);
-      border-bottom: 0;
-      background: var(--white);
-      scrollbar-width: thin;
-    }
-
-    .tour-tabs button {
-      flex: 1 0 auto;
-      padding: 0.75rem 1rem;
-      border: 0;
-      border-right: 1px solid var(--line);
-      background: transparent;
-      color: var(--ink-soft);
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      font-weight: 500;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .tour-tabs button:last-child {
-      border-right: 0;
-    }
-
-    .tour-tabs button:hover {
-      color: var(--signal);
-    }
-
-    .tour-tabs button[aria-selected="true"] {
-      background: var(--ink);
-      color: var(--white);
-    }
-
-    .tour-tabs button:focus-visible {
-      outline: 2px solid var(--signal);
-      outline-offset: -2px;
-    }
-
-    .tour-panel {
-      margin: 0;
-      border: 1px solid var(--ink);
-      background: var(--white);
-    }
-
-    .tour-panel[hidden] {
-      display: none;
-    }
-
-    .tour-panel img,
-    .doc-figure img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    .tour-panel figcaption {
-      display: grid;
-      gap: 0.35rem;
-      padding: 1rem 1.15rem 1.15rem;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 0.98rem;
-    }
-
-    @media (min-width: 760px) {
-      .tour-panel figcaption {
-        grid-template-columns: 13rem 1fr;
-        gap: 1.25rem;
-      }
-    }
-
-    .tour-panel figcaption strong {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    .doc-figure {
-      margin: 1.25rem 0 0.5rem;
-      max-width: 100%;
-    }
-
-    .doc-figure a {
-      display: block;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      line-height: 0;
-      transition: border-color 0.15s;
-    }
-
-    .doc-figure a:hover {
-      border-color: var(--signal);
-    }
-
-    .doc-figure figcaption {
-      margin-top: 0.5rem;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    .doc-figure.narrow {
-      max-width: 26rem;
-    }
-
-    .install-grid {
-      display: grid;
-      gap: 1rem;
-    }
-
-    @media (min-width: 800px) {
-      .install-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    .code-block {
-      background: var(--terminal);
-      color: #d7dde6;
-      border: 1px solid #243041;
-      overflow: hidden;
-    }
-
-    .code-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.55rem 0.85rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: #8b95a5;
-    }
-
-    .copy-btn {
-      background: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #c5ccd6;
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      padding: 0.2rem 0.5rem;
-      cursor: pointer;
-    }
-
-    .copy-btn:hover {
-      border-color: var(--phosphor);
-      color: #fff;
-    }
-
-    .code-block pre {
-      padding: 1rem 0.95rem;
-      font-size: 0.82rem;
-      line-height: 1.65;
-      overflow-x: auto;
-      white-space: pre-wrap;
-    }
-
-    .tok-cmd {
-      color: #7ec8ff;
-    }
-
-    .tok-arg {
-      color: #ffb4c0;
-    }
-
-    .tok-flag {
-      color: #f0b429;
-    }
-
-    .tok-cmt {
-      color: #6b7482;
-    }
-
-    .link-inline {
-      color: var(--signal);
-      text-decoration: underline;
-      text-underline-offset: 0.15em;
-    }
-
-    .link-inline:hover {
-      color: var(--signal-deep);
-    }
-
-    #docs {
-      background: var(--white);
-      border-top: 1px solid var(--line);
-      padding-top: 4rem;
-      padding-bottom: 5rem;
-    }
-
-    .docs-layout {
-      max-width: var(--max);
-      margin: 0 auto;
-      display: grid;
-      gap: 2.5rem;
-      padding: 0 1.5rem;
-    }
-
-    @media (min-width: 900px) {
-      .docs-layout {
-        grid-template-columns: var(--docs-sidebar) minmax(0, 1fr);
-        gap: 3rem;
-        align-items: start;
-      }
-    }
-
-    .docs-toc {
-      font-size: 0.9rem;
-    }
-
-    @media (min-width: 900px) {
-      .docs-toc {
-        position: sticky;
-        top: 5rem;
-      }
-    }
-
-    .docs-toc strong {
-      display: block;
-      font-family: var(--display);
-      font-size: 0.95rem;
-      letter-spacing: -0.02em;
-      margin-bottom: 0.85rem;
-    }
-
-    .docs-toc ol {
-      list-style: none;
-      display: grid;
-      gap: 0.35rem;
-      border-left: 2px solid var(--line);
-      padding-left: 0.85rem;
-    }
-
-    .docs-toc a {
-      text-decoration: none;
-      color: var(--muted);
-      display: block;
-      padding: 0.2rem 0;
-      transition: color 0.15s;
-    }
-
-    .docs-toc a:hover,
-    .docs-toc a.active {
-      color: var(--signal);
-    }
-
-    .docs-content {
-      min-width: 0;
-    }
-
-    .docs-content>header {
-      margin-bottom: 2.5rem;
-      padding-bottom: 1.5rem;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .doc-block {
-      margin-bottom: 3rem;
-      scroll-margin-top: 5.5rem;
-    }
-
-    .doc-block h3 {
-      font-family: var(--display);
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      margin-bottom: 0.75rem;
-    }
-
-    .doc-block h4 {
-      font-family: var(--sans);
-      font-size: 1.05rem;
-      font-weight: 600;
-      margin: 1.5rem 0 0.5rem;
-    }
-
-    .doc-block p,
-    .doc-block li {
-      color: var(--ink-soft);
-      max-width: 42rem;
-    }
-
-    .doc-block p+p {
-      margin-top: 0.85rem;
-    }
-
-    .doc-block ul,
-    .doc-block ol {
-      margin: 0.85rem 0 0 1.2rem;
-    }
-
-    .doc-block li+li {
-      margin-top: 0.35rem;
-    }
-
-    .doc-block code {
-      font-size: 0.88em;
-      background: rgba(18, 26, 36, 0.06);
-      padding: 0.12em 0.35em;
-    }
-
-    .doc-block .code-block {
-      margin-top: 1rem;
-    }
-
-    .callout {
-      margin: 1.1rem 0;
-      padding: 0.9rem 1rem;
-      border-left: 3px solid var(--signal);
-      background: rgba(29, 111, 216, 0.08);
-      color: var(--ink-soft);
-      font-size: 0.97rem;
-      max-width: 42rem;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      margin: 1rem 0;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      max-width: 100%;
-    }
-
-    table.docs-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.92rem;
-    }
-
-    table.docs-table th,
-    table.docs-table td {
-      text-align: left;
-      padding: 0.7rem 0.85rem;
-      border-bottom: 1px solid var(--line);
-      vertical-align: top;
-    }
-
-    table.docs-table th {
-      font-family: var(--display);
-      font-weight: 600;
-      font-size: 0.78rem;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      color: var(--muted);
-      background: rgba(18, 26, 36, 0.03);
-    }
-
-    table.docs-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    table.docs-table td:first-child code {
-      white-space: nowrap;
-    }
-
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 2rem 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      justify-content: space-between;
-      align-items: center;
-      max-width: var(--max);
-      margin: 0 auto;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    footer a {
-      color: var(--ink-soft);
-      text-decoration: none;
-      margin-left: 1rem;
-    }
-
-    footer a:hover {
-      color: var(--signal);
-    }
-
-    @media (max-width: 600px) {
-      .nav-links a:not(.nav-cta) {
-        display: none;
-      }
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newsletter — a newsletter system you host yourself, for Laravel</title>
+  <meta name="description" content="Open-source newsletter system for Laravel: segments, a block editor, automations, A/B tests, reports to download and share, a privacy toolkit for the GDPR, a REST API and an MCP server.">
+  <meta name="theme-color" content="#1d6fd8">
+  <link rel="canonical" href="https://newsletter.web.ap.it/">
+  <meta property="og:title" content="Newsletter — a newsletter system you host yourself">
+  <meta property="og:description" content="Segments, a block editor, automations, A/B tests and reports, in a Laravel application on your own server. Open source.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://newsletter.web.ap.it/">
+  <meta property="og:image" content="https://newsletter.web.ap.it/images/og-dashboard.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The dashboard of Newsletter with delivery numbers and a daily chart of sends and opens">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 
 <body>
-  <div class="scan-field" aria-hidden="true"></div>
-
-  <nav class="nav" aria-label="Primary">
-    <a class="nav-brand" href="/" aria-label="Newsletter">
-      <svg viewBox="0 0 620 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <text x="0" y="62" textLength="620" lengthAdjust="spacingAndGlyphs" font-family="Space Grotesk, sans-serif"
-          font-size="72" font-weight="700">
-          <tspan fill="#121a24">NEWS</tspan>
-          <tspan fill="#1d6fd8">LETTER</tspan>
-        </text>
-      </svg>
-    </a>
-    <div class="nav-links">
-      <a href="#pillars">Pillars</a>
-      <a href="#tour">Tour</a>
-      <a href="#features">Features</a>
-      <a href="#install">Install</a>
-      <a href="#docs">Docs</a>
-      <a class="nav-cta" href="https://github.com/andreapollastri/newsletter" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </nav>
-
-  <header class="hero">
-    <div class="hero-copy">
-      <div class="hero-brand" role="img" aria-label="Newsletter">
+  <header class="bar">
+    <div class="wrap bar-in">
+      <a class="brand" href="/" aria-label="Newsletter, home">
         <svg viewBox="0 0 620 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <text x="0" y="62" textLength="620" lengthAdjust="spacingAndGlyphs" font-family="Space Grotesk, sans-serif"
-            font-size="72" font-weight="700">
-            <tspan fill="#121a24">NEWS</tspan>
-            <tspan fill="#1d6fd8">LETTER</tspan>
+          <text x="0" y="62" textLength="620" lengthAdjust="spacingAndGlyphs" font-family="Space Grotesk, sans-serif" font-size="72" font-weight="700">
+            <tspan fill="#121a24">NEWS</tspan><tspan fill="#1d6fd8">LETTER</tspan>
           </text>
         </svg>
-      </div>
-      <h1>AI-ready newsletters<br>for Laravel.</h1>
-      <p>
-        MCP for agents, REST for CRM, a fast interface for operators — subscribers to delivery analytics in one open-source app.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#install">Get started</a>
-        <a class="btn btn-secondary" href="#docs">Read the docs</a>
-      </div>
-    </div>
-
-    <div class="hero-visual">
-      <div class="hero-visual-inner">
-        <div class="hero-visual-bar"><i></i><span>newsletter.test · dashboard · dark mode</span></div>
-        <figure class="hero-shot">
-          <img src="/images/dashboard-dark.webp" width="2000" height="1250" fetchpriority="high"
-            alt="Newsletter dashboard in dark mode: new subscribers, unsubscribes, emails sent, open rate, click rate and bounces above a daily chart of emails sent and opens" />
-        </figure>
-        <div class="hero-caption">
-          <span>Real screenshot — demo data from <code>php artisan newsletter:seed-data</code></span>
-          <span><span class="t-ok">MCP</span> /mcp/newsletter · <span class="t-accent">REST</span> /api · <span class="t-warn">OpenAPI</span> /api/documentation</span>
-        </div>
-      </div>
+      </a>
+      <nav aria-label="Site">
+        <a href="#tour">Tour</a>
+        <a href="#inside">What is inside</a>
+        <a href="#developers">API and MCP</a>
+        <a href="#start">Install</a>
+        <a class="keep" href="docs/">Docs</a>
+        <a class="gh keep" href="https://github.com/andreapollastri/newsletter">GitHub</a>
+      </nav>
     </div>
   </header>
 
-  <section id="pillars" class="band">
-    <div class="section-inner">
-      <div class="section-kicker">Pillars</div>
-      <h2 class="section-title">Built for operators<br>and integrations.</h2>
-      <p class="section-lead">
-        Three surfaces, one source of truth — the admin panel, the REST API, and an MCP server for AI clients.
-        PHP 8.4+ · Laravel 13 · React 19 · MIT · v3
-      </p>
-
-      <div class="coverage-list">
-        <div class="coverage-row">
-          <span class="n">01</span>
-          <span class="name">AI · MCP</span>
-          <span class="desc">Native MCP so Cursor and Claude can list campaigns, draft templates, create messages, and
-            read delivery metrics.</span>
-          <span class="tag"><a class="link-inline" href="#doc-mcp">Docs</a></span>
-        </div>
-        <div class="coverage-row">
-          <span class="n">02</span>
-          <span class="name">REST API</span>
-          <span class="desc">Sanctum-authenticated CRUD for subscribers, tags, templates, campaigns, and messages — plus
-            OpenAPI at <code>/api/documentation</code>.</span>
-          <span class="tag"><a class="link-inline" href="#doc-api">Docs</a></span>
-        </div>
-        <div class="coverage-row">
-          <span class="n">03</span>
-          <span class="name">Roles</span>
-          <span class="desc">Editor, Manager, and Administrator with clear boundaries over campaigns, subscribers,
-            tokens, and users.</span>
-          <span class="tag"><a class="link-inline" href="#doc-roles">Docs</a></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tour">
-    <div class="section-inner">
-      <div class="section-kicker">Tour</div>
-      <h2 class="section-title">Real screens,<br>real demo data.</h2>
-      <p class="section-lead">
-        No mockups: every image comes from a local install seeded with
-        <code>php artisan newsletter:seed-data</code> — 400 subscribers, three campaigns, opens, clicks, bounces and
-        unsubscribes.
-      </p>
-
-      <div class="tour" data-tour>
-        <div class="tour-tabs" role="tablist" aria-label="Product tour">
-          <button type="button" role="tab" id="tab-messages" aria-controls="tour-messages" aria-selected="true">Messages</button>
-          <button type="button" role="tab" id="tab-targeting" aria-controls="tour-targeting" aria-selected="false" tabindex="-1">Targeting</button>
-          <button type="button" role="tab" id="tab-preview" aria-controls="tour-preview" aria-selected="false" tabindex="-1">Preview</button>
-          <button type="button" role="tab" id="tab-stats" aria-controls="tour-stats" aria-selected="false" tabindex="-1">Message stats</button>
-          <button type="button" role="tab" id="tab-subscribers" aria-controls="tour-subscribers" aria-selected="false" tabindex="-1">Subscribers</button>
-          <button type="button" role="tab" id="tab-dashboard" aria-controls="tour-dashboard" aria-selected="false" tabindex="-1">Dashboard</button>
-          <button type="button" role="tab" id="tab-campaigns" aria-controls="tour-campaigns" aria-selected="false" tabindex="-1">Campaigns</button>
-        </div>
-
-        <figure class="tour-panel" role="tabpanel" id="tour-messages" aria-labelledby="tab-messages">
-          <img src="/images/messages.webp" width="1600" height="1165" loading="lazy"
-            alt="Messages list with campaign, audience badges such as Customers and not Partners, emails sent, opens, status and schedule" />
-          <figcaption><strong>Messages</strong><span>Every message with its campaign, audience (include tags in blue,
-              <em>not</em> tags in red), sends, opens, status and schedule. Send now, send a test, preview or duplicate
-              from the row menu.</span></figcaption>
-        </figure>
-        <figure class="tour-panel" role="tabpanel" id="tour-targeting" aria-labelledby="tab-targeting" hidden>
-          <img src="/images/message-recipients.webp" width="1600" height="473" loading="lazy"
-            alt="Recipients section of the message form with include tags, exclude tags and a live estimated recipients badge" />
-          <figcaption><strong>Targeting</strong><span>Include tags match any selected tag; exclude tags remove anyone who
-              has one of them. The estimated recipients badge updates live while you pick tags.</span></figcaption>
-        </figure>
-        <figure class="tour-panel" role="tabpanel" id="tour-preview" aria-labelledby="tab-preview" hidden>
-          <img src="/images/email-preview.webp" width="1600" height="1000" loading="lazy"
-            alt="Email preview modal rendering the message inside its HTML template" />
-          <figcaption><strong>Preview</strong><span>See the exact email — template plus body, personalised with your
-              name — in a sandboxed frame before anyone receives it. Templates have the same preview.</span></figcaption>
-        </figure>
-        <figure class="tour-panel" role="tabpanel" id="tour-stats" aria-labelledby="tab-stats" hidden>
-          <img src="/images/message-view.webp" width="1600" height="1260" loading="lazy"
-            alt="Sent message page with total sends, opens, clicks, failed sends, bounces and unsubscribes" />
-          <figcaption><strong>Message stats</strong><span>Sends, unique opens and clicks, failures, bounces and
-              unsubscribes for each message, plus the per-recipient send history below.</span></figcaption>
-        </figure>
-        <figure class="tour-panel" role="tabpanel" id="tour-subscribers" aria-labelledby="tab-subscribers" hidden>
-          <img src="/images/subscribers.webp" width="1600" height="1000" loading="lazy"
-            alt="Subscribers list with status badges, tags, import and export buttons" />
-          <figcaption><strong>Subscribers</strong><span>Statuses (pending, confirmed, unsubscribed, bounced), tags,
-              CSV/XLSX import and export, and bulk actions to retag or change status.</span></figcaption>
-        </figure>
-        <figure class="tour-panel" role="tabpanel" id="tour-dashboard" aria-labelledby="tab-dashboard" hidden>
-          <img src="/images/dashboard.webp" width="1600" height="1127" loading="lazy"
-            alt="Dashboard in light mode with KPIs and a bar chart of emails sent and opens per day" />
-          <figcaption><strong>Dashboard</strong><span>KPIs and a daily sends-and-opens chart, filtered by campaign and
-              period. Testing-tag sends never pollute these numbers.</span></figcaption>
-        </figure>
-        <figure class="tour-panel" role="tabpanel" id="tour-campaigns" aria-labelledby="tab-campaigns" hidden>
-          <img src="/images/campaign.webp" width="1600" height="1042" loading="lazy"
-            alt="Campaign page with details and the list of its messages" />
-          <figcaption><strong>Campaigns</strong><span>Group messages into campaigns; the slug feeds the
-              <code>utm_campaign</code> parameter added to every tracked link.</span></figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <section id="features" class="band">
-    <div class="section-inner">
-      <div class="section-kicker">Features</div>
-      <h2 class="section-title">Everything for real sends.</h2>
-      <p class="section-lead">
-        From subscriber hygiene to delivery analytics — the essentials, without the bloat.
-      </p>
-
-      <div class="feature-list">
-        <div class="feature-row">
-          <div class="name">Subscribers &amp; tags</div>
-          <div class="desc">CSV import/export, status workflows, tagging, and precise audience segmentation — including
-            testing tags that keep dry-runs out of production metrics.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">Campaigns &amp; messages</div>
-          <div class="desc">Structured campaigns with draft, ready, sending, and sent states you can trust. Sending is
-            idempotent: nobody gets the same message twice.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">Audience targeting</div>
-          <div class="desc">Include tags, exclude tags (&ldquo;customers, but not partners&rdquo;), and a live estimate of
-            how many confirmed subscribers will receive the message.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">HTML templates</div>
-          <div class="desc">Reusable templates with placeholders, in-panel previews of templates and messages — plus
-            optional AI-assisted generation via MCP.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">Scheduled sending</div>
-          <div class="desc">Cron-driven delivery with rate limits and estimated completion aligned to your SMTP caps.
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <a class="postmark" href="docs/changelog.html">Version 3: see what is new</a>
+        <h1>A newsletter system you host yourself.</h1>
+        <p class="lead">Segments, a block editor, automations, A/B tests and reports you can hand to a client. It is a Laravel application: it runs on your server, sends through your mail provider, and keeps your list in your database. Open source.</p>
+        <div class="hero-actions">
+          <a class="btn btn-main" href="#start">Install it</a>
+          <a class="btn btn-line" href="docs/">Read the docs</a>
+          <div class="cmd">
+            <code>git clone https://github.com/andreapollastri/newsletter.git</code>
+            <button class="copy" type="button">Copy</button>
           </div>
         </div>
-        <div class="feature-row">
-          <div class="name">Full tracking</div>
-          <div class="desc">Opens, clicks, unsubscribes, and automatic UTM parameters on outbound links. Click links are
-            signed, so the redirect can't be abused for phishing.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">Dashboard &amp; analytics</div>
-          <div class="desc">KPIs, send statistics, per-message tracking, and widgets built for operators.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">Bounce detection</div>
-          <div class="desc">Optional IMAP processing that reads delivery reports (RFC 3464): hard vs soft from the status
-            code, delay notices ignored, and false opens from bounced mail discarded.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">Deliverability</div>
-          <div class="desc">One-click unsubscribe headers (<code>List-Unsubscribe</code> + RFC 8058) for Gmail, Yahoo
-            and Outlook, double opt-in, and rate limits that match your SMTP quotas.</div>
-        </div>
-        <div class="feature-row">
-          <div class="name">Multilingual admin</div>
-          <div class="desc">Italian, English, German, French, Spanish, and Portuguese.</div>
+
+        <div class="window">
+          <div class="window-tabs" role="tablist" aria-label="Screens of the application">
+            <button role="tab" type="button" aria-selected="true" aria-controls="window" data-screen="dashboard" data-alt="Dashboard with new subscribers, emails sent, open and click rates, and a daily chart of sends and opens">Dashboard</button>
+            <button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="window" data-screen="composer-blocks" data-alt="Composer: the list of blocks of a message on the left, the live preview of the email on the right">Composer</button>
+            <button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="window" data-screen="automation" data-alt="Automation builder: a welcome series of three emails with waits between them and a tag at the end">Automations</button>
+            <button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="window" data-screen="reports" data-alt="Reports: delivery numbers compared with the previous period and a chart of sends, opens and clicks">Reports</button>
+            <button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="window" data-screen="message-report" data-alt="Report of one message: sent, open rate, click rate, bounce rate and the steps from sent to clicked">One message</button>
+            <button class="theme" type="button" data-theme aria-pressed="false">Show dark</button>
+          </div>
+          <div class="window-frame" id="window" role="tabpanel" data-window>
+            <img src="images/dashboard.webp" data-screen="dashboard" width="1440" height="900" alt="Dashboard with new subscribers, emails sent, open and click rates, and a daily chart of sends and opens">
+          </div>
+          <p class="window-note">These are screenshots of the application with demo data, not drawings. <code>php artisan newsletter:seed-data</code> fills an installation with most of what you see.</p>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="install">
-    <div class="section-inner">
-      <div class="section-kicker">Install</div>
-      <h2 class="section-title">Up in minutes.</h2>
-      <p class="section-lead">
-        Clone, configure, migrate — then create your first user (it becomes the Administrator).
-      </p>
+    <section class="section" id="tour">
+      <div class="wrap">
+        <h2>From a draft to its report</h2>
+        <p class="intro">One message, followed from the first block to the numbers. Choose a stop.</p>
 
-      <div class="install-grid">
-        <div class="code-block">
-          <div class="code-header">
-            <span>bash — clone &amp; install</span>
-            <button class="copy-btn" type="button"
-              data-copy="git clone https://github.com/andreapollastri/newsletter.git&#10;cd newsletter&#10;composer install">Copy</button>
-          </div>
-          <pre><span class="tok-cmd">git clone</span> https://github.com/andreapollastri/newsletter.git
-<span class="tok-cmd">cd</span> newsletter
-<span class="tok-cmd">composer</span> install</pre>
-        </div>
-        <div class="code-block">
-          <div class="code-header">
-            <span>bash — configure &amp; run</span>
-            <button class="copy-btn" type="button"
-              data-copy="cp .env.example .env&#10;php artisan key:generate&#10;php artisan migrate&#10;npm install &amp;&amp; npm run build&#10;php artisan newsletter:make-user">Copy</button>
-          </div>
-          <pre><span class="tok-cmd">cp</span> .env.example .env
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">key:generate</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">migrate</span>
-<span class="tok-cmd">npm install</span> &amp;&amp; <span class="tok-cmd">npm run</span> <span class="tok-arg">build</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">newsletter:make-user</span></pre>
-        </div>
-      </div>
-
-      <p style="margin-top:1.5rem;color:var(--muted);max-width:40rem">
-        Prefer the one-shot setup script?
-        <code>composer run setup</code> installs dependencies, creates <code>.env</code>, generates the key, migrates,
-        and builds assets.
-        Full details in
-        <a class="link-inline" href="#doc-installation">Docs → Installation</a>.
-      </p>
-    </div>
-  </section>
-
-  <section id="docs">
-    <div class="docs-layout">
-      <aside class="docs-toc" aria-label="Documentation contents">
-        <strong>Documentation</strong>
-        <ol>
-          <li><a href="#doc-overview">Overview</a></li>
-          <li><a href="#doc-requirements">Requirements</a></li>
-          <li><a href="#doc-installation">Installation</a></li>
-          <li><a href="#doc-configuration">Configuration</a></li>
-          <li><a href="#doc-roles">Roles</a></li>
-          <li><a href="#doc-sending">Sending</a></li>
-          <li><a href="#doc-api">REST API</a></li>
-          <li><a href="#doc-mcp">MCP</a></li>
-          <li><a href="#doc-scheduler">Scheduler</a></li>
-          <li><a href="#doc-updates">Updates</a></li>
-          <li><a href="#doc-deploy">Deploy</a></li>
+        <ol class="route" role="tablist" aria-label="The path of a message">
+          <li><button role="tab" type="button" aria-selected="true" aria-controls="stop-write">Write</button></li>
+          <li><button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="stop-check">Check</button></li>
+          <li><button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="stop-send">Send</button></li>
+          <li><button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="stop-follow">Follow up</button></li>
+          <li><button role="tab" type="button" aria-selected="false" tabindex="-1" aria-controls="stop-read">Read</button></li>
         </ol>
-      </aside>
 
-      <div class="docs-content">
-        <header>
-          <div class="section-kicker">Docs</div>
-          <h2 class="section-title">From zero to first campaign.</h2>
-          <p class="section-lead" style="margin-bottom:0">
-            The essentials to install, configure, send, and integrate. Deep reference lives in the
-            <a class="link-inline" href="https://github.com/andreapollastri/newsletter/blob/main/README.md"
-              target="_blank" rel="noopener">GitHub README</a>.
-          </p>
-        </header>
+        <div class="stop" id="stop-write" role="tabpanel">
+          <div>
+            <h3>Write it in blocks, or as plain rich text</h3>
+            <p>Headings, texts, pictures, buttons, two columns. The preview next to the blocks is drawn by the server, so it is exactly what will be stored and sent.</p>
+            <ul>
+              <li>A brand kit sets colours, font and corners once</li>
+              <li>Blocks you reuse are saved with a name</li>
+              <li>Every save is a version you can compare and restore</li>
+            </ul>
+          </div>
+          <div class="shot">
+            <video controls muted playsinline preload="none" poster="media/block-editor.jpg" width="1280" height="800" aria-label="Recording of the block editor: a heading is rewritten, a button is added and the preview follows, then switches to phone width">
+              <source src="media/block-editor.webm" type="video/webm">
+              <source src="media/block-editor.mp4" type="video/mp4">
+            </video>
+          </div>
+        </div>
 
-        <article class="doc-block" id="doc-overview">
-          <h3>Overview</h3>
-          <p>
-            Newsletter is a complete, self-hosted newsletter management system for Laravel, with an interface built on Inertia, React and shadcn/ui.
-            Manage subscribers, campaigns, HTML templates, scheduled sending, and full tracking from a modern admin
-            panel.
-          </p>
-          <p>
-            It ships with a Sanctum REST API (OpenAPI docs included) and an MCP server so AI agents can operate on the
-            same data as your team.
-          </p>
-        </article>
+        <div class="stop" id="stop-check" role="tabpanel" hidden>
+          <div>
+            <h3>The checklist reads it before your readers do</h3>
+            <p>Subject, sender, audience, unsubscribe link, postal address, links that cannot work, pictures without a description, merge tags that do not exist, size.</p>
+            <ul>
+              <li>Problems stop the sending; warnings are advice</li>
+              <li>Send yourself a test, or preview it with your own name</li>
+              <li>The count of recipients follows tags and segment as you choose them</li>
+            </ul>
+          </div>
+          <div class="shot"><img src="images/composer.webp" width="1440" height="900" loading="lazy" alt="Composer with the content of a message, the checklist before sending and the audience with the estimated recipients"></div>
+        </div>
 
-        <article class="doc-block" id="doc-requirements">
-          <h3>Requirements</h3>
-          <ul>
-            <li><strong>PHP</strong> <code>8.3+</code></li>
-            <li><strong>Laravel</strong> <code>13</code></li>
-            
-            <li><strong>Database</strong> SQLite, MySQL, or PostgreSQL</li>
-            <li><strong>Queue</strong> database, Redis, or similar</li>
-            <li><strong>Node.js</strong> <code>22+</code> for Vite asset builds — on the server too, every update
-              builds them</li>
-            <li><strong>Git</strong> on the server, for <a class="link-inline" href="#doc-updates">updates</a></li>
-          </ul>
-        </article>
+        <div class="stop" id="stop-send" role="tabpanel" hidden>
+          <div>
+            <h3>It leaves on Laravel's queue, through your mail provider</h3>
+            <p>Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun. Now or at a time you set, in your time zone.</p>
+            <ul>
+              <li>Test up to four subjects on part of the audience; the best goes to the rest</li>
+              <li>Pause, resume or stop a message that is going out</li>
+              <li>Limits per minute, hour and day; nobody receives a message twice</li>
+            </ul>
+          </div>
+          <div class="shot narrow"><img src="images/email.webp" width="720" height="1213" loading="lazy" alt="The email as it arrives: logo, a picture, a heading with the reader's name, a button, two columns and a footer with address, unsubscribe and preferences"></div>
+        </div>
 
-        <article class="doc-block" id="doc-installation">
-          <h3>Installation</h3>
-          <div class="code-block">
-            <div class="code-header">
-              <span>bash</span>
-              <button class="copy-btn" type="button"
-                data-copy="git clone https://github.com/andreapollastri/newsletter.git&#10;cd newsletter&#10;composer run setup">Copy</button>
-            </div>
-            <pre><span class="tok-cmd">git clone</span> https://github.com/andreapollastri/newsletter.git
-<span class="tok-cmd">cd</span> newsletter
-<span class="tok-cmd">composer run</span> <span class="tok-arg">setup</span></pre>
+        <div class="stop" id="stop-follow" role="tabpanel" hidden>
+          <div>
+            <h3>Automations take it from there</h3>
+            <p>A welcome series when somebody confirms, a follow-up when they receive a tag. Emails, waits, tags: each person goes through the steps on their own clock.</p>
+            <ul>
+              <li>Each email is an ordinary message, with its own report</li>
+              <li>You see how many people are waiting at every step</li>
+              <li>Whoever unsubscribes leaves the sequence</li>
+            </ul>
           </div>
-          <p style="margin-top:1rem">
-            Then create an admin user and start the queue worker:
-          </p>
-          <div class="code-block">
-            <div class="code-header">
-              <span>bash</span>
-              <button class="copy-btn" type="button"
-                data-copy="php artisan newsletter:make-user&#10;./start-worker.sh">Copy</button>
-            </div>
-            <pre><span class="tok-cmd">php artisan</span> <span class="tok-arg">newsletter:make-user</span>
-<span class="tok-cmd">./start-worker.sh</span></pre>
-          </div>
-          <p style="margin-top:1rem">
-            The first account you create is an <strong>Administrator</strong>; later accounts default to Editor.
-          </p>
-          <p>
-            Want to look around first? <code>php artisan newsletter:seed-data</code> loads the demo dataset used for the
-            screenshots on this page (log in with <code>admin@newsletter.test</code> / <code>password</code>). It only
-            uses <code>example.com</code> addresses and refuses to run in production without <code>--force</code>.
-          </p>
-          <p>
-            Generate OpenAPI docs with <code>php artisan l5-swagger:generate</code>.
-          </p>
-          <p>
-            From then on, Newsletter updates itself from the scheduler: see
-            <a class="link-inline" href="#doc-updates">Updates</a>.
-          </p>
-        </article>
+          <div class="shot"><img src="images/automation.webp" width="1440" height="900" loading="lazy" alt="Automation builder with the trigger, three emails, two waits, and counts of people who entered, are inside and finished"></div>
+        </div>
 
-        <article class="doc-block" id="doc-configuration">
-          <h3>Configuration</h3>
-          <h4>Mail</h4>
-          <p>Configure SMTP in <code>.env</code>:</p>
-          <div class="code-block">
-            <div class="code-header"><span>env</span></div>
-            <pre><span class="tok-flag">MAIL_MAILER</span>=smtp
-<span class="tok-flag">MAIL_HOST</span>=your-smtp-host.com
-<span class="tok-flag">MAIL_PORT</span>=587
-<span class="tok-flag">MAIL_USERNAME</span>=your-username
-<span class="tok-flag">MAIL_PASSWORD</span>=your-password
-<span class="tok-flag">MAIL_FROM_ADDRESS</span>="newsletter@yourdomain.com"
-<span class="tok-flag">MAIL_FROM_NAME</span>="${APP_NAME}"</pre>
+        <div class="stop" id="stop-read" role="tabpanel" hidden>
+          <div>
+            <h3>Reports you can download, share and schedule</h3>
+            <p>Delivery, opens, clicks, links, bounces, unsubscribes and their reasons, compared with the period before.</p>
+            <ul>
+              <li>PDF, Excel, CSV and JSON</li>
+              <li>A link for people without an account, which expires</li>
+              <li>By email every week or month</li>
+              <li>Opens made by machines are counted apart</li>
+            </ul>
           </div>
-
-          <h4>Rate limiting</h4>
-          <p>Rolling windows in cache. Set a value to <code>0</code> to disable that cap.</p>
-          <div class="table-wrap">
-            <table class="docs-table">
-              <thead>
-                <tr>
-                  <th>Variable</th>
-                  <th>Window</th>
-                  <th>Default</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>NEWSLETTER_RATE_LIMIT_PER_MINUTE</code></td>
-                  <td>~1 min</td>
-                  <td><code>0</code></td>
-                </tr>
-                <tr>
-                  <td><code>NEWSLETTER_RATE_LIMIT_PER_HOUR</code></td>
-                  <td>~1 h</td>
-                  <td><code>0</code></td>
-                </tr>
-                <tr>
-                  <td><code>NEWSLETTER_RATE_LIMIT_PER_DAY</code></td>
-                  <td>~24 h</td>
-                  <td><code>0</code></td>
-                </tr>
-                <tr>
-                  <td><code>NEWSLETTER_TRACKING_ENABLED</code></td>
-                  <td>—</td>
-                  <td><code>true</code></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="callout">
-            Inspect live counters with <code>php artisan newsletter:rate-limits</code>.
-            Keep the worker <code>--timeout</code> a few seconds below your queue <code>retry_after</code>.
-          </div>
-
-          <h4>IMAP bounce detection (optional)</h4>
-          <div class="code-block">
-            <div class="code-header">
-              <span>bash</span>
-              <button class="copy-btn" type="button" data-copy="composer require webklex/laravel-imap">Copy</button>
-            </div>
-            <pre><span class="tok-cmd">composer require</span> <span class="tok-arg">webklex/laravel-imap</span></pre>
-          </div>
-          <div class="code-block">
-            <div class="code-header"><span>env</span></div>
-            <pre><span class="tok-flag">NEWSLETTER_IMAP_ENABLED</span>=true
-<span class="tok-flag">NEWSLETTER_IMAP_HOST</span>=imap.yourdomain.com
-<span class="tok-flag">NEWSLETTER_IMAP_PORT</span>=993
-<span class="tok-flag">NEWSLETTER_IMAP_USERNAME</span>=your-username
-<span class="tok-flag">NEWSLETTER_IMAP_PASSWORD</span>=your-password
-<span class="tok-flag">NEWSLETTER_IMAP_ENCRYPTION</span>=ssl
-<span class="tok-flag">NEWSLETTER_IMAP_FOLDER</span>=INBOX</pre>
-          </div>
-          <p style="margin-top:1rem">
-            Reports are parsed as RFC 3464 delivery-status notifications when possible: only
-            <code>Action: failed</code> recipients bounce, <code>5.x.x</code> codes are hard bounces and
-            <code>4.x.x</code> soft ones, delay warnings are ignored, and your own sender address is never marked as
-            bounced.
-          </p>
-        </article>
-
-        <article class="doc-block" id="doc-roles">
-          <h3>Roles</h3>
-          <p>Every user has exactly one role.</p>
-          <div class="table-wrap">
-            <table class="docs-table">
-              <thead>
-                <tr>
-                  <th>Role</th>
-                  <th>Access</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Editor</strong></td>
-                  <td>Create and manage <em>draft</em> messages inside existing campaigns.</td>
-                </tr>
-                <tr>
-                  <td><strong>Manager</strong></td>
-                  <td>Campaigns, subscribers, tags, templates, all message states, and reports.</td>
-                </tr>
-                <tr>
-                  <td><strong>Administrator</strong></td>
-                  <td>Everything a Manager can do, plus users, API tokens and updates.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <figure class="doc-figure">
-            <a href="/images/users.webp" target="_blank" rel="noopener"><img src="/images/users.webp" width="1600"
-                height="620" loading="lazy" alt="Users list with Administrator, Manager and Editor roles" /></a>
-            <figcaption>Users → one role per account</figcaption>
-          </figure>
-        </article>
-
-        <article class="doc-block" id="doc-sending">
-          <h3>Sending</h3>
-          <h4>Immediate</h4>
-          <ol>
-            <li>Open <strong>Newsletter → Messages</strong></li>
-            <li>Create or select a message</li>
-            <li>Set status to <strong>Ready</strong></li>
-            <li>Click <strong>Send Now</strong> — the queue worker delivers</li>
-          </ol>
-          <h4>Scheduled</h4>
-          <p>
-            Set <strong>Scheduled Date</strong> on a message. The scheduler picks it up when due
-            (<code>newsletter:send-scheduled</code> every minute). If no confirmed subscriber matches the audience, the
-            message goes back to <strong>Draft</strong> and everyone gets a notification instead of a silent no-op.
-          </p>
-          <h4>Audience</h4>
-          <p>
-            <strong>Tags</strong> include subscribers that have <em>any</em> of the selected tags (none selected = all
-            confirmed subscribers). <strong>Exclude tags</strong> remove anyone with at least one of them. The
-            <strong>Estimated recipients</strong> badge shows the result while you edit.
-          </p>
-          <figure class="doc-figure">
-            <a href="/images/message-recipients.webp" target="_blank" rel="noopener"><img
-                src="/images/message-recipients.webp" width="1600" height="473" loading="lazy"
-                alt="Message form with include tags Prospects and Webinar 2026, exclude tag Customers and 154 estimated recipients" /></a>
-            <figcaption>Messages → Edit → Recipients and Sending</figcaption>
-          </figure>
-          <h4>Preview &amp; test</h4>
-          <p>
-            <strong>Preview</strong> renders the saved message inside its template in a sandboxed frame;
-            <strong>Send Test</strong> delivers it to any address without tracking.
-          </p>
-          <h4>Testing tags</h4>
-          <p>
-            Mark tags as testing on the Tags page. Messages that target <em>only</em> testing tags are excluded from
-            production statistics
-            and cleaned up after the send — so you can dry-run the pipeline safely.
-          </p>
-        </article>
-
-        <article class="doc-block" id="doc-api">
-          <h3>REST API</h3>
-          <p>
-            Authenticate with a Sanctum personal access token that has the <code>api</code> ability.
-            Create tokens from the admin user menu → <strong>API tokens</strong>.
-          </p>
-          <div class="code-block">
-            <div class="code-header"><span>http</span></div>
-            <pre>Authorization: Bearer &lt;your-token&gt;</pre>
-          </div>
-          <p style="margin-top:1rem">
-            Resources under <code>/api</code>: user, newsletter report, tags, subscribers, templates, campaigns, and
-            messages.
-            Interactive OpenAPI UI: <code>/api/documentation</code>.
-          </p>
-          <figure class="doc-figure">
-            <a href="/images/swagger.webp" target="_blank" rel="noopener"><img src="/images/swagger.webp" width="1600"
-                height="1000" loading="lazy" alt="Swagger UI for the Newsletter API with the subscribers endpoints expanded" /></a>
-            <figcaption>/api/documentation</figcaption>
-          </figure>
-        </article>
-
-        <article class="doc-block" id="doc-mcp">
-          <h3>MCP server</h3>
-          <p>
-            Endpoint: <code>/mcp/newsletter</code>.
-            Authenticate with a Sanctum token that has the <code>mcp</code> ability.
-          </p>
-          <h4>Tools</h4>
-          <ul>
-            <li><code>list-campaigns</code></li>
-            <li><code>newsletter-report</code></li>
-            <li><code>send-history-analysis</code></li>
-            <li><code>subscriber-insights</code></li>
-            <li><code>generate-email-template-html</code></li>
-            <li><code>create-newsletter-message</code></li>
-          </ul>
-          <h4>Cursor / VS Code <code>mcp.json</code></h4>
-          <div class="code-block">
-            <div class="code-header">
-              <span>json</span>
-              <button class="copy-btn" type="button"
-                data-copy='{\n  "mcpServers": {\n    "newsletter": {\n      "url": "https://your-domain.example/mcp/newsletter",\n      "headers": {\n        "Authorization": "Bearer YOUR_SANCTUM_TOKEN"\n      }\n    }\n  }\n}'>Copy</button>
-            </div>
-            <pre>{
-  "mcpServers": {
-    "newsletter": {
-      "url": "https://your-domain.example/mcp/newsletter",
-      "headers": {
-        "Authorization": "Bearer YOUR_SANCTUM_TOKEN"
-      }
-    }
-  }
-}</pre>
-          </div>
-          <p style="margin-top:1rem">
-            Debug locally with <code>php artisan mcp:inspector mcp/newsletter</code>.
-          </p>
-          <figure class="doc-figure">
-            <a href="/images/api-tokens.webp" target="_blank" rel="noopener"><img src="/images/api-tokens.webp"
-                width="1600" height="1000" loading="lazy"
-                alt="API tokens page listing tokens with API and MCP permissions and the MCP endpoint URL" /></a>
-            <figcaption>User menu → API tokens: pick API, MCP, or both per token</figcaption>
-          </figure>
-        </article>
-
-        <article class="doc-block" id="doc-scheduler">
-          <h3>Scheduler &amp; commands</h3>
-          <p>Add the Laravel scheduler to crontab:</p>
-          <div class="code-block">
-            <div class="code-header">
-              <span>cron</span>
-              <button class="copy-btn" type="button"
-                data-copy="* * * * * cd /path-to-your-project &amp;&amp; php artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1">Copy</button>
-            </div>
-            <pre>* * * * * cd /path-to-your-project &amp;&amp; php artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1</pre>
-          </div>
-          <div class="table-wrap">
-            <table class="docs-table">
-              <thead>
-                <tr>
-                  <th>Task</th>
-                  <th>Schedule</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>newsletter:send-scheduled</code></td>
-                  <td>Every minute</td>
-                </tr>
-                <tr>
-                  <td><code>newsletter:process-pending</code></td>
-                  <td>Every 5 minutes</td>
-                </tr>
-                <tr>
-                  <td><code>newsletter:process-bounces</code></td>
-                  <td>Every 15 minutes</td>
-                </tr>
-                <tr>
-                  <td><code>backup:run</code> / <code>backup:clean</code></td>
-                  <td>Daily</td>
-                </tr>
-                <tr>
-                  <td><code>app:update</code></td>
-                  <td>Every minute (updates asked for in the panel) and nightly</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <h4>Public pages</h4>
-          <div class="table-wrap">
-            <table class="docs-table">
-              <thead>
-                <tr>
-                  <th>Route</th>
-                  <th>Purpose</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>GET|POST /subscribe</code></td>
-                  <td>Subscription form (rate limited) with double opt-in email</td>
-                </tr>
-                <tr>
-                  <td><code>GET /subscribe/confirm/{token}</code></td>
-                  <td>Confirm the subscription</td>
-                </tr>
-                <tr>
-                  <td><code>GET /unsubscribe/{subscriber}</code></td>
-                  <td>Unsubscribe confirmation page</td>
-                </tr>
-                <tr>
-                  <td><code>POST /unsubscribe/{subscriber}</code></td>
-                  <td>RFC 8058 one-click unsubscribe used by mailbox providers</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <figure class="doc-figure narrow">
-            <a href="/images/subscribe.webp" target="_blank" rel="noopener"><img src="/images/subscribe.webp" width="900"
-                height="660" loading="lazy" alt="Public subscription form with name and email fields" /></a>
-            <figcaption>/subscribe</figcaption>
-          </figure>
-        </article>
-
-        <article class="doc-block" id="doc-updates">
-          <h3>Updates</h3>
-          <p>
-            Newsletter keeps itself up to date. Administrators find <strong>Updates</strong> in the user menu: the
-            installed release and build, the newest one, <strong>Check now</strong>, <strong>Update to …</strong> and
-            <strong>Force update</strong>, the channel, the nightly update, and the log of the last run.
-          </p>
-          <h4>Channels</h4>
-          <div class="table-wrap">
-            <table class="docs-table">
-              <thead>
-                <tr>
-                  <th>Channel</th>
-                  <th>Installs</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Stable</strong></td>
-                  <td>The release tags (<code>2.3.0</code>; <code>v2.3.0</code> and <code>2.3</code> count too) and
-                    nothing in between. The default.</td>
-                </tr>
-                <tr>
-                  <td><strong>Beta</strong></td>
-                  <td>The head of <code>main</code>: every commit, before it becomes a release. For a server you test
-                    on.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p>
-            An update never goes backwards: a build is installed only when it contains the installed one. Back on
-            stable after beta, Newsletter keeps its main build until a release contains it. <strong>Force
-            update</strong> installs the channel's newest build again, or one whose history differs — never an older
-            one.
-          </p>
-          <h4>When it runs</h4>
-          <p>
-            Every night at <code>APP_UPDATE_TIME</code> (<code>04:00</code> by default) while automatic updates are on.
-            An update asked for on the Updates page starts within a minute.
-          </p>
-          <div class="callout">
-            Both run from the scheduler, so the <a class="link-inline" href="#doc-scheduler">cron entry</a> is
-            required. The Updates page warns when the scheduler has not run in the last few minutes.
-          </div>
-          <h4>What an update does</h4>
-          <ol>
-            <li>Backs up the database to <code>storage/app/updates/backups</code> (the newest 5 are kept)</li>
-            <li>Installs the new build and runs <code>composer install --no-dev</code></li>
-            <li>Builds the assets: <code>npm ci</code> and <code>npm run build</code></li>
-            <li>Migrates, rebuilds the caches and restarts the queue workers</li>
-            <li>Checks that Newsletter boots</li>
-          </ol>
-          <p style="margin-top:1rem">
-            If a step fails, the previous code and the database come back. The log of the last run is on the page and
-            in <code>storage/app/updates/update.log</code>.
-          </p>
-          <h4>Installations</h4>
-          <div class="table-wrap">
-            <table class="docs-table">
-              <thead>
-                <tr>
-                  <th>Installation</th>
-                  <th>How it is updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Git checkout</strong></td>
-                  <td>In place, as in <a class="link-inline" href="#doc-installation">Installation</a>: maintenance mode,
-                    the new build checked out, built and migrated. Tracked files changed by hand stop the update;
-                    <strong>Force update</strong> discards them.</td>
-                </tr>
-                <tr>
-                  <td><strong>Releases</strong></td>
-                  <td><code>releases/</code>, <code>current</code>, <code>shared/</code>, as Cipi and Deployer make
-                    them: the new build is cloned into <code>releases/&lt;build&gt;</code> next to the running one,
-                    shares its <code>.env</code> and <code>storage</code>, is built and migrated, then
-                    <code>current</code> points at it.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p>
-            The scheduler's user runs the update: it needs <code>git</code>, <code>composer</code> and the database
-            client (<code>mysqldump</code>/<code>mysql</code>, <code>pg_dump</code>/<code>psql</code>) on its
-            <code>PATH</code>, and write access to the application. <code>public/build</code> is not committed, so
-            every update builds the assets: <code>npm</code> (Node.js 22+) must be on that <code>PATH</code> too, or set
-            <code>APP_UPDATE_NPM</code>. On Cipi releases, Cipi's own <code>node-build.sh</code> builds them.
-          </p>
-          <h4>Environment</h4>
-          <ul>
-            <li><code>APP_UPDATES</code> — on in production; <code>false</code> turns updates off</li>
-            <li><code>APP_UPDATE_REPOSITORY</code> — where builds come from (this repository on GitHub)</li>
-            <li><code>APP_UPDATE_CHANNEL</code> (<code>stable</code>) and <code>APP_UPDATE_AUTO</code>
-              (<code>true</code>) — the defaults until an Administrator chooses on the Updates page</li>
-            <li><code>APP_UPDATE_TIME</code> (<code>04:00</code>) — the nightly update, in the app timezone</li>
-            <li><code>APP_UPDATE_BACKUP</code> (<code>true</code>) — the database backup before each update</li>
-            <li><code>APP_UPDATE_ASSETS</code> (<code>true</code>) — build the assets with npm; leave it on</li>
-            <li><code>APP_UPDATE_PHP</code>, <code>APP_UPDATE_COMPOSER</code>, <code>APP_UPDATE_NPM</code>,
-              <code>APP_UPDATE_GIT</code> — the tools, when the scheduler's <code>PATH</code> lacks them</li>
-          </ul>
-          <h4>Command line</h4>
-          <div class="code-block">
-            <div class="code-header"><span>bash</span></div>
-            <pre><span class="tok-cmt"># the last check and run (JSON)</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">app:update status</span>
-<span class="tok-cmt"># what the channel would install</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">app:update check</span>
-<span class="tok-cmt"># update now, or reinstall</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">app:update apply</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">app:update apply</span> <span class="tok-flag" style="white-space:nowrap">--force</span>
-<span class="tok-cmt"># channel: stable or beta</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">app:update channel beta</span>
-<span class="tok-cmt"># nightly update: on or off</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">app:update auto off</span></pre>
-          </div>
-          <h4>Upgrading from 2.2.0 or earlier</h4>
-          <p>
-            Those versions have no updater: update to 2.3.1 by hand one last time and make sure the cron entry is
-            there. From then on, Newsletter updates itself. On a git checkout:
-          </p>
-          <div class="code-block">
-            <div class="code-header">
-              <span>bash — one last manual update</span>
-              <button class="copy-btn" type="button"
-                data-copy="git fetch --tags&#10;git checkout 2.3.1&#10;composer install --no-dev&#10;npm ci &amp;&amp; npm run build&#10;php artisan migrate --force&#10;php artisan optimize&#10;php artisan queue:restart">Copy</button>
-            </div>
-            <pre><span class="tok-cmd">git fetch</span> <span class="tok-flag">--tags</span>
-<span class="tok-cmd">git checkout</span> <span class="tok-arg">2.3.1</span>
-<span class="tok-cmd">composer</span> install <span class="tok-flag">--no-dev</span>
-<span class="tok-cmd">npm ci</span> &amp;&amp; <span class="tok-cmd">npm run</span> <span class="tok-arg">build</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">migrate</span> <span class="tok-flag">--force</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">optimize</span>
-<span class="tok-cmd">php artisan</span> <span class="tok-arg">queue:restart</span></pre>
-          </div>
-          <p style="margin-top:1rem">
-            On Cipi or Deployer, deploy 2.3.1 the way you deployed until now.
-          </p>
-        </article>
-
-        <article class="doc-block" id="doc-deploy">
-          <h3>Deploy</h3>
-          <p>
-            Deploy on any Ubuntu VPS with
-            <a class="link-inline" href="https://cipi.sh" target="_blank" rel="noopener">cipi.sh</a>
-            — dedicated Linux user, PHP-FPM pool, zero-downtime deploys, SSL, and queue workers.
-          </p>
-          <div class="code-block">
-            <div class="code-header">
-              <span>bash</span>
-              <button class="copy-btn" type="button" data-copy="wget -O - https://cipi.sh/setup.sh | bash">Copy</button>
-            </div>
-            <pre><span class="tok-cmd">wget -O -</span> https://cipi.sh/setup.sh | bash</pre>
-          </div>
-          <p style="margin-top:1rem">
-            Source and issues:
-            <a class="link-inline" href="https://github.com/andreapollastri/newsletter" target="_blank"
-              rel="noopener">github.com/andreapollastri/newsletter</a>
-            · MIT License · v2.3
-          </p>
-        </article>
+          <div class="shot"><img src="images/reports.webp" width="1440" height="900" loading="lazy" alt="Reports page with the numbers of the period and a chart by day"></div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <footer>
-    <div>
-      &copy; 2026 <a href="https://andreapollastri.net" target="_blank" rel="noopener" style="margin-left:0">Andrea
-        Pollastri</a> — MIT License · v2.3
-    </div>
-    <div>
-      <a href="https://github.com/andreapollastri/newsletter" target="_blank" rel="noopener">GitHub</a>
-      <a href="#docs">Docs</a>
+    <section class="section tint" id="inside">
+      <div class="wrap">
+        <h2>What is inside</h2>
+        <p class="intro">The whole of it is in the repository: there is no paid edition.</p>
+
+        <div class="ledger">
+          <section>
+            <h3>Audience</h3>
+            <ul>
+              <li>Tags, custom fields and a timeline for every person</li>
+              <li>Segments described by rules, counted as you write them</li>
+              <li>Import of CSV and Excel with a trial run and an undo</li>
+              <li><a href="docs/audience.html">About the audience</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>Content</h3>
+            <ul>
+              <li>Block editor, brand kit, saved blocks, media library</li>
+              <li>A code editor for templates, with live preview and checks</li>
+              <li>Six starter templates, version history for everything</li>
+              <li><a href="docs/writing-messages.html">About writing</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>Sending</h3>
+            <ul>
+              <li>Scheduled or immediate, on the standard queue</li>
+              <li>A/B tests, automations, verified sender addresses</li>
+              <li>Bounces and complaints from your provider's webhooks or a mailbox</li>
+              <li><a href="docs/sending-newsletters.html">About sending</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>Reports</h3>
+            <ul>
+              <li>An overview and a report for each message</li>
+              <li>Downloads, share links, reports by email</li>
+              <li>Growth of the list, active and inactive readers, best hours</li>
+              <li><a href="docs/reports.html">About reports</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>People and sign-in</h3>
+            <ul>
+              <li>Four roles and your own, from a permission matrix</li>
+              <li>Passkeys, two-factor authentication, single sign-on (OpenID Connect)</li>
+              <li>An audit log of who did what</li>
+              <li><a href="docs/people-roles-permissions.html">About people and roles</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>Privacy</h3>
+            <ul>
+              <li>Double opt-in with proof of consent, a preference centre</li>
+              <li>Download and erasure of a person's data, a suppression list</li>
+              <li>Tracking you can reduce or switch off, retention rules</li>
+              <li><a href="docs/privacy-gdpr.html">About privacy and the GDPR</a></li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="gallery">
+          <figure><div class="shot"><img src="images/segment.webp" width="1440" height="900" loading="lazy" alt="Segment editor with rules on tags, custom fields and activity"></div><figcaption>A segment: customers on the Pro plan in Milan.</figcaption></figure>
+          <figure><div class="shot"><img src="images/import.webp" width="1440" height="900" loading="lazy" alt="Import wizard after the trial run, with rows added, updated and left out"></div><figcaption>An import, checked before it changes anything.</figcaption></figure>
+          <figure><div class="shot"><img src="images/starters.webp" width="1440" height="900" loading="lazy" alt="Gallery of six starter templates in the colours of the brand kit"></div><figcaption>Starter templates, in your colours.</figcaption></figure>
+          <figure><div class="shot"><img src="images/subscriber.webp" width="1440" height="900" loading="lazy" alt="A subscriber's page with profile, custom fields, consent and timeline"></div><figcaption>Everything that happened to one person.</figcaption></figure>
+          <figure><div class="shot"><img src="images/roles.webp" width="1440" height="900" loading="lazy" alt="Roles page with the permission matrix"></div><figcaption>Roles, from a permission matrix.</figcaption></figure>
+          <figure><div class="shot"><img src="images/message-report.webp" width="1440" height="900" loading="lazy" alt="Report of a sent message"></div><figcaption>The report of one message.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section dark" id="developers">
+      <div class="wrap">
+        <h2>An API for your code, an MCP server for your assistant</h2>
+        <p class="intro">Both use the same tokens, made under Developers, each with only the abilities you give it. The API is described with OpenAPI; errors are problem details.</p>
+
+        <div class="pair">
+          <div class="panel">
+            <div class="panel-head">REST API <button class="copy" type="button" data-copy='curl https://newsletter.example.com/api/v1/segments/preview -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d &apos;{"rules":{"match":"all","rules":[{"field":"tag","operator":"has","value":"TAG_ID"},{"field":"opened","operator":"in_last_days","value":90}]}}&apos;'>Copy</button></div>
+            <pre><code><span class="dim"># Who has the tag and opened something in the last 90 days?</span>
+curl https://newsletter.example.com/api/v1/segments/preview \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"rules": {"match": "all", "rules": [
+        {"field": "tag", "operator": "has", "value": "TAG_ID"},
+        {"field": "opened", "operator": "in_last_days", "value": 90}
+      ]}}'
+
+<span class="dim"># The answer: everybody who matches, and who of them can receive</span>
+{"matching": 128, "confirmed": 121}</code></pre>
+          </div>
+          <div class="panel">
+            <div class="panel-head">MCP, from an AI client <button class="copy" type="button" data-replay="session">Replay</button></div>
+            <pre><code id="session"><span class="dim"># An example of a session, with the demo data</span>
+<span class="you">you</span>  How did the August digest do?
+
+<span class="dim">tool</span> list-campaigns
+<span class="dim">tool</span> message-report  { "message_id": "01a2…" }
+
+<span class="you">assistant</span>
+It was sent to 213 people. 41.9% opened it and
+11.9% clicked; 3 addresses bounced and 4 people
+unsubscribed.
+
+<span class="you">you</span>  Make a segment of who clicked in the last
+     30 days and draft a follow-up for them.
+
+<span class="dim">tool</span> segments  { "action": "create", "name": "Clicked lately" }
+<span class="dim">tool</span> create-newsletter-message  { "status": "draft" }</code></pre>
+          </div>
+        </div>
+        <p class="intro">The assistant writes drafts; sending stays with a person who has the right to send. <a href="docs/rest-api.html">The API</a> and <a href="docs/mcp-server-ai-integrations.html">the MCP server</a> in the docs.</p>
+      </div>
+    </section>
+
+    <section class="section" id="hosting">
+      <div class="wrap">
+        <h2>What hosting it yourself means</h2>
+        <div class="columns">
+          <div>
+            <h3>You get</h3>
+            <ul>
+              <li>Your list in your own database, with nobody else's terms on it</li>
+              <li>No price per subscriber or per email: you pay your server and your mail provider</li>
+              <li>Six languages for the interface and the public pages: Italian, English, French, German, Spanish, Portuguese</li>
+              <li>The code, under the MIT licence</li>
+            </ul>
+          </div>
+          <div>
+            <h3>You take on</h3>
+            <ul>
+              <li>A server with PHP 8.4, a database, a queue worker and one cron entry</li>
+              <li>A mail provider, and the DNS records it asks for (SPF, DKIM, DMARC)</li>
+              <li>Your reputation as a sender: no shared pool hides a careless list</li>
+              <li>Updates, which the application installs by itself every night, with a backup and a way back</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tint" id="start">
+      <div class="wrap">
+        <h2>Install it</h2>
+        <p class="intro">PHP 8.4 or newer, Node.js 22, and SQLite, MySQL, MariaDB or PostgreSQL.</p>
+        <ol class="steps">
+          <li><div><p>Get the code and its dependencies</p>
+            <div class="cmd"><code>git clone https://github.com/andreapollastri/newsletter.git &amp;&amp; cd newsletter &amp;&amp; composer install</code><button class="copy" type="button">Copy</button></div></div></li>
+          <li><div><p>Set it up</p>
+            <div class="cmd"><code>cp .env.example .env &amp;&amp; php artisan key:generate &amp;&amp; php artisan migrate &amp;&amp; php artisan storage:link</code><button class="copy" type="button">Copy</button></div></div></li>
+          <li><div><p>Build the interface</p>
+            <div class="cmd"><code>npm install &amp;&amp; npm run build</code><button class="copy" type="button">Copy</button></div></div></li>
+          <li><div><p>Look around with demo data, or create the first person</p>
+            <div class="cmd"><code>php artisan newsletter:seed-data</code><button class="copy" type="button">Copy</button></div></div></li>
+          <li><div><p>Start the worker</p>
+            <div class="cmd"><code>php artisan queue:work --tries=3 --timeout=90</code><button class="copy" type="button">Copy</button></div></div></li>
+        </ol>
+        <p class="intro">With the demo data you sign in as <code>admin@newsletter.test</code> with the password <code>password</code>. For a real installation: <a href="docs/installation.html">Installation</a>, <a href="docs/configuration.html">Configuration</a>, and <a href="docs/take-it-to-production-cipish.html">taking it to production</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="questions">
+      <div class="wrap">
+        <h2>Questions</h2>
+        <div class="faq">
+          <details>
+            <summary>I run version 2. What happens to my data?</summary>
+            <p>It stays where it is. An installation of 2.3 upgrades in place, by itself if automatic updates are on: dates are converted to UTC, roles become permissions, and the old panel is removed. The <a href="docs/upgrading.html">upgrade guide</a> says what changes and what to check.</p>
+          </details>
+          <details>
+            <summary>Which mail providers work?</summary>
+            <p>Any that Laravel can send through: SMTP, Amazon SES, Postmark, Resend, Mailgun and others. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun and Amazon SES, or from a mailbox read over IMAP. The four webhooks are tested against the providers' documentation; they have not been tried with the live services yet.</p>
+          </details>
+          <details>
+            <summary>How many subscribers can it handle?</summary>
+            <p>Sending is done by queue workers, one job per recipient, with limits you set; imports go in batches of 500 rows. The tests run on SQLite, MySQL, MariaDB and PostgreSQL. There is no published benchmark on a very large list yet: try it with the size of yours before you commit.</p>
+          </details>
+          <details>
+            <summary>Is it compliant with the GDPR?</summary>
+            <p>It gives you the tools: double opt-in with proof of consent, a preference centre, export and erasure of a person's data, a suppression list, tracking you can reduce or turn off, retention rules, an audit log. Compliance also depends on how you collect addresses and what you tell people: that part is yours.</p>
+          </details>
+          <details>
+            <summary>Can my team sign in with our company accounts?</summary>
+            <p>Yes, through OpenID Connect, with presets for Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Checkin. You decide who gets an account and with which role, and whether passwords stay available.</p>
+          </details>
+          <details>
+            <summary>What does it not do?</summary>
+            <p>No SMS or push notifications, no landing pages or pop-up forms beyond the sign-up form, no branches inside automations yet, no A/B tests of the content. The <a href="docs/changelog.html">changelog</a> lists what is not in this release.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span>Newsletter is open source under the MIT licence, made by <a href="https://web.ap.it">Andrea Pollastri</a>.</span>
+      <nav aria-label="Elsewhere">
+        <a href="docs/">Docs</a>
+        <a href="docs/changelog.html">Changelog</a>
+        <a href="https://github.com/andreapollastri/newsletter">GitHub</a>
+        <a href="llms.txt">llms.txt</a>
+      </nav>
     </div>
   </footer>
 
-  <script>
-    document.querySelectorAll(".copy-btn[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const raw = btn.getAttribute("data-copy") || "";
-        const text = raw
-          .replace(/&#10;/g, "\n")
-          .replace(/&amp;/g, "&")
-          .replace(/&gt;/g, ">")
-          .replace(/&lt;/g, "<")
-          .replace(/\\n/g, "\n");
-        try {
-          await navigator.clipboard.writeText(text);
-          const prev = btn.textContent;
-          btn.textContent = "Copied";
-          setTimeout(() => { btn.textContent = prev; }, 1400);
-        } catch (_) {
-          btn.textContent = "Failed";
-          setTimeout(() => { btn.textContent = "Copy"; }, 1400);
-        }
-      });
-    });
-
-    document.querySelectorAll("[data-tour]").forEach((tour) => {
-      const tabs = [...tour.querySelectorAll('[role="tab"]')];
-      const select = (tab, focus) => {
-        tabs.forEach((other) => {
-          const selected = other === tab;
-          other.setAttribute("aria-selected", String(selected));
-          other.tabIndex = selected ? 0 : -1;
-          document.getElementById(other.getAttribute("aria-controls")).hidden = !selected;
-        });
-        if (focus) tab.focus();
-      };
-      tabs.forEach((tab, index) => {
-        tab.addEventListener("click", () => select(tab, false));
-        tab.addEventListener("keydown", (event) => {
-          const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-          if (!step) return;
-          event.preventDefault();
-          select(tabs[(index + step + tabs.length) % tabs.length], true);
-        });
-      });
-    });
-
-    const tocLinks = [...document.querySelectorAll(".docs-toc a")];
-    const sections = tocLinks
-      .map((a) => document.querySelector(a.getAttribute("href")))
-      .filter(Boolean);
-
-    const tocObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const id = "#" + entry.target.id;
-          tocLinks.forEach((link) => {
-            link.classList.toggle("active", link.getAttribute("href") === id);
-          });
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px", threshold: 0 }
-    );
-
-    sections.forEach((section) => tocObserver.observe(section));
-  </script>
-
-  <script async src="https://stats.misterdev.it/i/ddf034e6-03ec-4662-a182-637a5792a149.js"></script>
-  <noscript><img src="https://stats.misterdev.it/collect/pixel.gif?k=ddf034e6-03ec-4662-a182-637a5792a149&p=/" width="1"
-      height="1" /></noscript>
+  <script src="assets/site.js" defer></script>
 </body>
 
 </html>

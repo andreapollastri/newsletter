@@ -2,11 +2,11 @@
 
 **Version 3 (in development on the `v3` branch)** — [Changelog](CHANGELOG.md) · [Website & docs](https://newsletter.web.ap.it/)
 
-A complete, self-hosted newsletter system for Laravel. Manage subscribers, campaigns, HTML templates, scheduled sending and tracking from a fast, modern interface; give every person the right role; sign in with a passkey or with your organisation's identity provider. Includes a REST API, OpenAPI documentation, and an MCP server for AI integrations.
+A complete, self-hosted newsletter system for Laravel. Segments and custom fields, a block editor and a template studio, automations, A/B tests, reports you can download and share, a privacy toolkit made for the GDPR — from a fast interface in six languages, with roles, passkeys and single sign-on. It sends through any Laravel mail driver on the standard queue, and comes with a REST API and an MCP server for AI clients.
 
 ![Newsletter dashboard with delivery KPIs and a daily chart of emails sent and opens](docs/images/dashboard.webp)
 
-> Screenshots in this README come from a real local install seeded with `php artisan newsletter:seed-data`.
+> Screenshots in this README come from a real local install seeded with `php artisan newsletter:seed-data`, plus a few records made by hand (a message in blocks, a brand kit, pictures, an import, a segment).
 
 ---
 
@@ -14,17 +14,21 @@ A complete, self-hosted newsletter system for Laravel. Manage subscribers, campa
 
 - [Features](#features)
 - [Screenshots](#screenshots)
-- [People, Roles & Permissions](#people-roles--permissions)
-- [Sign-in & Security](#sign-in--security)
-- [Single Sign-On](#single-sign-on)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Quick Start](#quick-start)
+- [Audience](#audience)
+- [Writing Messages](#writing-messages)
 - [Sending Newsletters](#sending-newsletters)
+- [Automations](#automations)
+- [Reports](#reports)
+- [Delivery Events](#delivery-events)
 - [Version History](#version-history)
-- [Monitoring & Analytics](#monitoring--analytics)
 - [Privacy & GDPR](#privacy--gdpr)
+- [People, Roles & Permissions](#people-roles--permissions)
+- [Sign-in & Security](#sign-in--security)
+- [Single Sign-On](#single-sign-on)
 - [Rate Limiting](#rate-limiting)
 - [REST API](#rest-api)
 - [MCP Server (AI Integrations)](#mcp-server-ai-integrations)
@@ -34,124 +38,48 @@ A complete, self-hosted newsletter system for Laravel. Manage subscribers, campa
 - [Scheduled Tasks](#scheduled-tasks)
 - [Artisan Commands](#artisan-commands)
 - [Updates](#updates)
+- [Take it to production — cipi.sh](#take-it-to-production--cipish)
 - [Troubleshooting](#troubleshooting)
 
 ---
 
 ## Features
 
-| Feature                   | Description                                                                        |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| **Subscriber Management** | Import/export CSV, tagging, status management, consent history                     |
-| **Campaigns & Messages**  | Campaigns group messages; a composer with rich text, preview and test send         |
-| **HTML Templates**        | A code editor with live preview and lint, and placeholders                         |
-| **Version History**       | Every saved state of a draft or a template: compare, name, restore                 |
-| **Scheduled Sending**     | Automatic delivery from Laravel's scheduler and default queue                      |
-| **Full Tracking**         | Unique opens/clicks per send, bounces and unsubscribes                             |
-| **Targeting**             | Include and exclude tags, with a live estimated recipients count                   |
-| **Dashboard**             | Delivery KPIs and charts, by day in your time zone                                 |
-| **Rate Limiting**         | Configurable per-minute, per-hour, and per-day limits                              |
-| **Bounce Detection**      | Optional IMAP processing of RFC 3464 delivery reports                              |
-| **One-click Unsubscribe** | `List-Unsubscribe` + `List-Unsubscribe-Post` headers (RFC 8058)                    |
-| **Roles & Permissions**   | Administrator, Manager, Editor, Analyst, and custom roles from a permission matrix |
-| **Sign-in Security**      | Two-factor authentication (TOTP), passkeys, invitations, account suspension        |
-| **Single Sign-On**        | OpenID Connect: Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…   |
-| **Audit Log**             | Who signed in and who did what, with filters and CSV export                        |
-| **Privacy & GDPR**        | Proof of consent, suppression list, data export and erasure per subscriber         |
-| **REST API**              | Full CRUD API with Sanctum authentication and OpenAPI docs                         |
-| **MCP Server**            | AI integration endpoint for Cursor, Claude Code, and other clients                 |
-| **Testing Tags**          | Mark tags as testing to exclude sends from production statistics                   |
-| **Languages**             | Italian, English, German, French, Spanish, Portuguese                              |
-| **Time Zones**            | Dates stored in UTC, shown in the organisation's or each person's zone             |
-| **UTM Tracking**          | Automatic UTM parameters on signed, tracked outbound links                         |
-| **Self-updating**         | Nightly updates with a database backup and automatic roll-back                     |
-| **Demo Data**             | `newsletter:seed-data` builds a realistic dataset to explore the app               |
+| Area | What you get |
+| --- | --- |
+| **Audience** | Subscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; a suppression list |
+| **Import & export** | A checked, step-by-step CSV import with a trial run and an undo; CSV exports; the whole set-up moved between installations as one file |
+| **Writing** | A simple rich-text editor or a block editor with a live preview; a brand kit; saved blocks; a media library; preheader and plain-text part |
+| **Templates** | A code editor with live preview and checks, six starter templates drawn with your brand kit, version history |
+| **Version history** | Every saved state of a draft or a template: compare, name, restore |
+| **Sending** | Laravel's scheduler and default queue, any Laravel mail driver, rate limits, a pre-send checklist, verified sender identities, pause, resume and stop |
+| **A/B tests** | Up to four subjects on a test group; the best one goes to everybody else, by itself or when you say so |
+| **Automations** | Sequences each person goes through on their own clock: emails, waits, tags — a welcome series, a follow-up |
+| **Tracking** | Opens and clicks per send, machine opens told apart, bounces, complaints and deliveries from your provider's webhooks, unsubscribes with their reason |
+| **Reports** | An overview and a report per message, on screen and as PDF, Excel, CSV or JSON; share links; reports by email on a schedule |
+| **Privacy & GDPR** | Double opt-in with proof of consent, a preference centre, tracking modes, retention rules, data export and erasure per person |
+| **People** | Administrator, Manager, Editor, Analyst and custom roles from a permission matrix; invitations; an audit log |
+| **Sign-in** | Passwords, two-factor authentication (TOTP), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…) |
+| **REST API** | Versioned (`/api/v1`), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit |
+| **MCP server** | An endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages |
+| **Languages & time zones** | Italian, English, German, French, Spanish, Portuguese; dates stored in UTC and shown in each person's zone |
+| **Operations** | Nightly self-update with backup and roll-back, demo data, optional IMAP bounce processing |
 
 ---
 
 ## Screenshots
 
-| Messages and audiences | Composer |
+| Reports | Message report |
 | --- | --- |
-| ![Messages list with audience badges, sends, opens, status and schedule](docs/images/messages.webp) | ![Message composer with rich text, audience and schedule](docs/images/message-recipients.webp) |
-| **Email preview** | **Per-message statistics** |
-| ![Email preview rendering a message inside its template](docs/images/email-preview.webp) | ![Sent message with sends, opens, clicks, failures, bounces and unsubscribes](docs/images/message-view.webp) |
-| **Subscribers** | **API tokens & MCP** |
-| ![Subscribers list with statuses, tags, import and export](docs/images/subscribers.webp) | ![API tokens with API and MCP abilities and the MCP endpoint](docs/images/api-tokens.webp) |
+| ![Reports page with delivery numbers, a chart of sends, opens and clicks, and the best messages](docs/images/reports.webp) | ![Report of a sent message with delivery, opens, clicks, links and recipients](docs/images/message-report.webp) |
+| **Block editor** | **Automations** |
+| ![Composer in blocks with the list of blocks on the left and the live preview on the right](docs/images/composer-blocks.webp) | ![Automation builder showing a welcome series of emails, waits and a tag](docs/images/automation.webp) |
+| **Segments** | **Import** |
+| ![Segment editor with rules and a live count of matching subscribers](docs/images/segment.webp) | ![Import wizard showing the result of the trial run](docs/images/import.webp) |
+| **Subscriber timeline** | **Template gallery** |
+| ![Subscriber page with profile, custom fields, consent and a timeline](docs/images/subscriber.webp) | ![Gallery of six starter templates drawn with the brand kit](docs/images/starters.webp) |
 
----
-
-## People, Roles & Permissions
-
-Every person has one role; a role is a set of permissions. Four roles come with the application and cannot be changed; **Roles** lets Administrators build others from the permission matrix.
-
-| Role              | Description                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------- |
-| **Administrator** | Everything, including users, roles, single sign-on, settings, the audit log and updates.           |
-| **Manager**       | Full operational access: subscribers, tags, campaigns, templates, every message, sending, reports. |
-| **Editor**        | Writes **draft** messages in existing campaigns. Cannot send.                                      |
-| **Analyst**       | Reads everything and exports reports. Changes nothing.                                             |
-
-### Permission Matrix
-
-| Area                                         | Editor | Analyst | Manager | Administrator |
-| -------------------------------------------- | :----: | :-----: | :-----: | :-----------: |
-| **Dashboard and reports**                    |   —    |    ✓    |    ✓    |       ✓       |
-| **Campaigns** (view)                         |   ✓    |    ✓    |    ✓    |       ✓       |
-| **Campaigns** (create/edit/delete)           |   —    |    —    |    ✓    |       ✓       |
-| **Messages** (write and delete drafts)       |   ✓    |    —    |    ✓    |       ✓       |
-| **Messages** (view sent, schedule and send)  |   —    |  view   |    ✓    |       ✓       |
-| **Subscribers, tags, templates**             |   —    |  view   |    ✓    |       ✓       |
-| **Suppression list**                         |   —    |    —    |    ✓    |       ✓       |
-| **Erase a subscriber's personal data**       |   —    |    —    |    —    |       ✓       |
-| **Users, roles, single sign-on, settings**   |   —    |    —    |    —    |       ✓       |
-| **API tokens, audit log, updates**           |   —    |    —    |    —    |       ✓       |
-
-Permissions are `area.action` (`messages.send`, `subscribers.erase`, `audit.export`…). The interface hides what a person may not do, and the server refuses it.
-
-### Managing people
-
-Administrators **invite** people from **Users**: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be **suspended** (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted.
-
-![Users list with roles and sign-in protection](docs/images/users.webp)
-
-The first account is created from the command line and is always an Administrator:
-
-```bash
-php artisan newsletter:make-user
-```
-
----
-
-## Sign-in & Security
-
-- **Password** with throttling, and reset by email.
-- **Two-factor authentication** with an authenticator app (TOTP) and recovery codes.
-- **Passkeys** (WebAuthn): sign in with a fingerprint, a face or a security key.
-- **Require a second factor** for everyone from **Settings → Security**: people without one are held on their security page until they set it up.
-- **Sessions**: see where you are signed in and sign out everywhere else.
-- **Audit log**: sign-ins, failed attempts, lock-outs, changes to second factors and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Kept for a configurable number of days (365 by default).
-
----
-
-## Single Sign-On
-
-**Single sign-on** (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for **Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and [Checkin](https://github.com/andreapollastri/checkin)**; any other provider works from its issuer address.
-
-1. Add a provider and copy its **callback address** (`https://your-app/auth/sso/{name}/callback`) into the provider.
-2. Paste the client ID and secret. **Test the connection** reads the provider's configuration without signing anybody in.
-3. Decide who gets in: only people who already have an account, or everyone the provider vouches for (optionally limited to email domains), with a role chosen by a groups claim.
-
-Sign-in uses the Authorization Code flow with PKCE; ID tokens are verified against the provider's published keys. An account is matched by email only when the provider says the address is verified, and by the provider's subject from then on. **Single sign-on only** hides passwords and passkeys for everyone but Administrators, who keep them at `/login?local=1` as the way back in.
-
-One provider can also be described in the environment instead of the interface:
-
-```env
-SSO_OIDC_NAME="Company login"
-SSO_OIDC_ISSUER=https://idp.example.com
-SSO_OIDC_CLIENT_ID=
-SSO_OIDC_CLIENT_SECRET=
-```
+More on the [website](https://newsletter.web.ap.it/).
 
 ---
 
@@ -236,8 +164,12 @@ MAIL_FROM_NAME="${APP_NAME}"
 | `NEWSLETTER_RATE_LIMIT_PER_MINUTE` | Max sends per rolling minute (`0` = no cap) | `0`     |
 | `NEWSLETTER_RATE_LIMIT_PER_HOUR`   | Max sends per rolling hour (`0` = no cap)   | `0`     |
 | `NEWSLETTER_RATE_LIMIT_PER_DAY`    | Max sends per rolling day (`0` = no cap)    | `0`     |
+| `NEWSLETTER_MAILER`                | The Laravel mailer newsletters go out with, when it is not the default one (`MAIL_MAILER` keeps serving sign-in and system emails) | default mailer |
+| `NEWSLETTER_API_RATE_LIMIT`        | API requests per minute for each token      | `120`   |
 
 See [Rate limiting](#rate-limiting) for behaviour and tuning.
+
+Newsletters go out through **any Laravel mail driver** — SMTP, Amazon SES, Postmark, Resend, Mailgun, a failover or round-robin mailer — on Laravel's default queue. The secrets of the providers' webhooks are in [Delivery Events](#delivery-events).
 
 ### IMAP (Bounce Detection)
 
@@ -309,6 +241,102 @@ php artisan queue:work --tries=3 --timeout=90
 
 ---
 
+## Audience
+
+### Subscribers
+
+**Audience → Subscribers** lists everybody with status, tags and filters. A subscriber's page shows the profile, tags, custom fields, language, consent history and a **timeline**: sign-up, confirmation, every message received, opened and clicked, bounces, changes of preferences, unsubscribes.
+
+![Subscriber page with profile, custom fields and timeline](docs/images/subscriber.webp)
+
+### Custom fields
+
+**Audience → Custom fields** adds your own data to subscribers: text, number, date, yes/no, one choice or several choices. A field has a key (`city`), which is how it is used:
+
+- in messages and templates as `{{field.city}}`
+- in segments, as a condition
+- in imports, as a column
+- in the API, inside `fields`
+
+Fields can be marked as visible on the preference centre, so people keep them up to date themselves.
+
+### Segments
+
+A segment is a group described by **rules**, worked out again every time it is used: who matches when the message leaves is who receives it. Conditions can be combined with *all* / *any* and nested in groups, on:
+
+- the person: email, name, status, tags, when they were added and confirmed, how consent was given
+- custom fields, with operators that fit their type
+- activity: received, opened or clicked something in the last *n* days (or not), received, opened or clicked one particular message (or not), has bounced
+
+The editor shows how many people match as you write the rules, and a sample of them. A message can go to a segment, with tags still including and excluding inside it.
+
+![Segment editor with rules and a live count](docs/images/segment.webp)
+
+### Import
+
+**Audience → Subscribers → Import** takes a CSV or Excel file through four checked steps:
+
+1. **Upload** — the file is read; for CSV the separator and the encoding are detected, for Excel the first sheet is used.
+2. **Match columns** — to email, name, tags and custom fields. Columns are guessed from their titles.
+3. **Trial run** — the whole import is carried out inside a transaction that is rolled back. You see exactly how many people would be added, updated and left out, and why (invalid address, duplicate in the file, on the suppression list, erased before).
+4. **Import** — in the background, 500 rows at a time. Rows left out can be downloaded as a CSV.
+
+An import can be **undone**: people it added are removed, as long as nothing was sent to them in the meantime. Imported people get a consent record that says the organisation vouches for them; suppressed addresses are never imported.
+
+![Import wizard after the trial run](docs/images/import.webp)
+
+### Export, and moving the set-up
+
+- **Subscribers → Export** downloads a CSV (asks for your password again; written to the audit log).
+- **Settings → Move the set-up** exports tags, custom fields, segments, templates and campaigns as one ZIP file with a manifest and checksums, and imports it into another installation — after showing what it would add and what already exists. Subscribers are not in it: use the CSV export for them.
+
+---
+
+## Writing Messages
+
+A message belongs to a campaign, uses a template and has a subject, an optional **preheader** (the line mail programs show after the subject) and its content. The content takes the place of `{{body}}` in the template.
+
+### Simple editor or blocks
+
+- **Simple** — one rich text: headings, lists, links, pictures, or the HTML itself.
+- **Blocks** — the message is a list of blocks: heading, text, picture, button, two columns, line, space. Drag them to reorder, duplicate them, save one with a name to reuse it in other messages. A preview next to the blocks shows the email inside its template, at desktop and phone width.
+
+The HTML of a message in blocks is written by the server with tables and inline styles — the common ground of mail programs, Outlook included — so the preview is exactly what is stored and sent. Going back from blocks to the simple editor turns them into one text; it does not work the other way.
+
+![Composer in blocks with the live preview](docs/images/composer-blocks.webp)
+
+### Brand kit
+
+**Content → Brand kit** sets the look once: accent, text, background and surface colours, a font (only those every mail program has), rounded corners, logo. Blocks and starter templates use it. The text on buttons turns black or white by itself, whichever reads better on your accent colour.
+
+### Media
+
+**Content → Media** is the library of the pictures uploaded for messages and templates (JPEG, PNG, GIF, WebP, up to 5 MB). They live in `storage/app/public/newsletter-images` — run `php artisan storage:link` once so they can be reached. A picture in an email is public by nature: anyone with its address can open it.
+
+### Merge tags
+
+| Tag | Becomes |
+| --- | --- |
+| `{{name}}`, `{{email}}` | The subscriber's name and address |
+| `{{field.KEY}}` | A custom field |
+| `{{unsubscribe_url}}` | The unsubscribe page of that person |
+| `{{preferences_url}}` | Their preference centre |
+| `{{view_in_browser_url}}` | The web copy of the message |
+| `{{organisation_name}}`, `{{organisation_address}}` | From **Settings** |
+| `{{body}}` | In templates: where the message content goes |
+
+Tags are replaced literally: no template language is evaluated.
+
+### Templates
+
+**Content → Templates** holds the HTML frames of your emails. The editor has the code on one side and a live preview on the other (desktop and phone), and warns about a missing `{{body}}` or `{{unsubscribe_url}}`, pictures without alt text, relative addresses and the 102 KB above which Gmail clips a message.
+
+**Start from a template** offers six starters drawn with your brand kit — Essential, Banner, Announcement, Digest, Letter, Midnight — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. Once added, a starter is an ordinary template of yours.
+
+![Gallery of starter templates](docs/images/starters.webp)
+
+---
+
 ## Sending Newsletters
 
 ### Immediate Sending
@@ -329,6 +357,7 @@ If a due message matches no confirmed subscriber, it is moved back to **Draft** 
 
 ### Audience
 
+- **Segment** — only the people matching a [segment](#segments) when the message leaves. Tags then include and exclude inside it.
 - **Tags** — subscribers with **any** of the selected tags receive the message. No tags = all confirmed subscribers.
 - **Exclude tags** — subscribers with **at least one** of these tags are removed, even if they match an include tag (e.g. *Customers*, but not *Partners*). A tag cannot be both included and excluded.
 - **Estimated recipients** — live count of confirmed subscribers matching the current selection (Managers and Administrators).
@@ -338,7 +367,7 @@ If a due message matches no confirmed subscriber, it is moved back to **Draft** 
 - **Preview** (messages table, message view/edit pages, templates) renders the saved email inside its template in a sandboxed frame, personalised with your name.
 - **Send Test** delivers the message to any address, without tracking, with a `[TEST]` subject prefix.
 
-![Email preview modal](docs/images/email-preview.webp)
+![The email as a recipient sees it](docs/images/email.webp)
 
 ### Unsubscribe Headers
 
@@ -347,6 +376,83 @@ Every newsletter carries `List-Unsubscribe` and `List-Unsubscribe-Post: List-Uns
 ### Link Tracking
 
 When tracking is enabled, links are rewritten to `/track/click/{send}` with UTM parameters and a **signature** that binds the destination to the send, so the endpoint cannot be used as an open redirect. Links sent by earlier versions (unsigned) keep working as long as their send row exists. `mailto:`, `tel:` and `#anchor` links are left untouched.
+
+### Before it goes: the checklist
+
+The composer checks the message every time it is saved: subject and preheader, sender, audience, unsubscribe link, postal address, links that cannot work, pictures without alt text, merge tags that do not exist, size. **Problems** stop the sending; **warnings** are advice.
+
+### Sender identities
+
+**Administration → Senders** adds other "From" names and addresses. An address can be used once somebody who reads that mailbox opens the link sent to it. Your mail provider must still allow the domain (SPF, DKIM).
+
+### Pause, resume, stop
+
+A message that is going out can be **paused** (nothing leaves until it is resumed) or **stopped** (what was not sent yet never is). Each recipient is sent the message at most once, also across retries and resumes.
+
+### A/B test of the subject
+
+Turn on **A/B test** in the composer and write up to three more subjects. A test group — 10 to 50% of the audience — is split evenly between the subjects; after the time you set (1 to 72 hours) the subject with the most opens (or clicks) goes to everybody else. You can also choose the winner yourself from the message's report, at any moment. When the test group would have fewer than ten people per subject the test is skipped, and the first subject goes to everybody.
+
+---
+
+## Automations
+
+**Campaigns → Automations** are sequences each person goes through on their own clock.
+
+- **It starts** when somebody confirms their subscription, or when they receive a tag. Only people who arrive after the automation is switched on enter it, and each person goes through it once — however they arrived: the public form, an import, the API.
+- **Steps**: send an email, wait (hours or days), give or take away a tag.
+- **Emails are ordinary draft messages**: write them under *Messages*, then choose them in the automation. From then on such a message stays a draft that cannot be sent to a whole audience or deleted by mistake. Tracking, unsubscribing, rate limits and the message report work as for any other message.
+- **Switching it on** checks that every email has a subject and content. Steps can be changed only while the automation is paused; people stay where they are in the meantime.
+- Whoever unsubscribes, bounces or is erased leaves the automation. Whoever is taking a break (see the preference centre) continues when the break is over.
+
+The builder shows how many people entered, are inside, finished or left, how many are waiting at each step, and what each email did.
+
+![Automation builder with a welcome series](docs/images/automation.webp)
+
+`newsletter:run-automations` runs every minute from the scheduler.
+
+---
+
+## Reports
+
+- **Dashboard** — the main numbers and a daily chart, by campaign and period.
+- **Overview → Reports** — 7, 30 or 90 days or a period of your choice: delivery, opens, clicks, bounces, unsubscribes compared with the period before; a chart by day; growth of the list and where sign-ups come from; how much of the list is active, at risk or inactive; the hours people open at; messages and campaigns side by side.
+- **Message report** — every sent message: delivery funnel, opens and clicks over time, links, mail programs, bounces, unsubscribes with their reasons, the result of an A/B test, and the list of recipients with filters (opened, clicked, not opened, bounced…).
+
+![Report of a sent message](docs/images/message-report.webp)
+
+Every report can be:
+
+- **downloaded** as PDF, Excel (XLSX), CSV or JSON (`reports.export`)
+- **shared** with a link that needs no account: it expires after 1, 7, 30 or 90 days, can be revoked earlier, and only a hash of its token is stored
+- **sent by email** on a schedule (weekly or monthly) to the addresses you choose
+
+Opens are an estimate by nature: Apple Mail Privacy Protection and corporate scanners open messages on their own. Those *machine opens* are recognised where possible and counted apart.
+
+---
+
+## Delivery Events
+
+What happens after a message leaves — delivered, bounced, marked as spam — reaches the application in two ways.
+
+### Provider webhooks
+
+Point your mail provider's webhook to the application and set its secret in `.env`:
+
+| Provider | Address | Variable | How a call is verified |
+| --- | --- | --- | --- |
+| Resend | `/webhooks/mail/resend` | `NEWSLETTER_RESEND_WEBHOOK_SECRET` | Svix signature |
+| Postmark | `/webhooks/mail/postmark` | `NEWSLETTER_POSTMARK_WEBHOOK_TOKEN` | Token in the address or header |
+| Mailgun | `/webhooks/mail/mailgun` | `NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY` | HMAC signature, single-use token |
+| Amazon SES (SNS) | `/webhooks/mail/ses` | `NEWSLETTER_SES_TOPIC_ARN` | SNS signature and certificate |
+
+A webhook whose secret is not set answers `404`. A permanent bounce marks the subscriber as bounced; a complaint unsubscribes the person and puts the address on the suppression list.
+
+> The four webhooks are covered by tests built from each provider's documentation. They have not been tried against the live services yet: check the first events in **Audit log** and in the message report.
+
+### IMAP
+
+Without webhooks, bounces can be read from a mailbox: see [IMAP (Bounce Detection)](#imap-bounce-detection).
 
 ---
 
@@ -362,14 +468,6 @@ Saves by the same person within ten minutes fold into one version. When a messag
 
 ---
 
-## Monitoring & Analytics
-
-- **Dashboard:** Main KPIs plus a daily chart of emails sent and opens, filterable by campaign and period
-- **Messages:** Status, audience and send counts per message
-- **Message Details:** Sends, opens, clicks, failures, bounces and unsubscribes, plus per-recipient tracking
-
----
-
 ## Privacy & GDPR
 
 - **Proof of consent.** The public form uses a double opt-in and keeps both steps: when and from where the person asked, when and from where they confirmed. People added by hand, by an import or through the API get a consent the organisation vouches for, marked as such. Every withdrawal is recorded with its source (unsubscribe link, a person, the API, a bounce).
@@ -379,6 +477,98 @@ Saves by the same person within ten minutes fold into one version. When a messag
 - **One-click unsubscribe** (RFC 8058) in every message.
 
 Exporting and erasing need their own permissions (`subscribers.export`, `subscribers.erase`) and are written to the audit log without the address.
+
+### Preference centre
+
+Every message can link to `{{preferences_url}}`: a page, in the person's language, where they change their name and language, choose the public tags they want (mark tags as *public* in **Audience → Tags**), fill in the custom fields you made visible, **take a break** for a while instead of leaving, or unsubscribe. Who has lost the link asks for a new one at `/preferences`. On unsubscribing, people can say why; the reasons are in the reports.
+
+### Tracking modes
+
+**Settings → Privacy** chooses how much is recorded when people open and click:
+
+- **Full** — who, when, with which mail program.
+- **Without request details** — who and when, but no IP address and no user agent.
+- **Off** — nothing is recorded and messages carry no tracking pixel or rewritten links.
+
+A subscriber can also be marked **do not track** individually.
+
+### Retention
+
+The same page sets after how many days the IP addresses and user agents of opens and clicks are erased, bounce reports are deleted, and sign-ups that were never confirmed are removed (0 keeps them for ever). `newsletter:prune-personal-data` applies the rules every night.
+
+---
+
+## People, Roles & Permissions
+
+Every person has one role; a role is a set of permissions. Four roles come with the application and cannot be changed; **Roles** lets Administrators build others from the permission matrix.
+
+| Role              | Description                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| **Administrator** | Everything, including users, roles, single sign-on, settings, the audit log and updates.           |
+| **Manager**       | Full operational access: subscribers, tags, campaigns, templates, every message, sending, reports. |
+| **Editor**        | Writes **draft** messages in existing campaigns. Cannot send.                                      |
+| **Analyst**       | Reads everything and exports reports. Changes nothing.                                             |
+
+### Permission Matrix
+
+| Area                                         | Editor | Analyst | Manager | Administrator |
+| -------------------------------------------- | :----: | :-----: | :-----: | :-----------: |
+| **Dashboard and reports**                    |   —    |    ✓    |    ✓    |       ✓       |
+| **Campaigns** (view)                         |   ✓    |    ✓    |    ✓    |       ✓       |
+| **Campaigns** (create/edit/delete)           |   —    |    —    |    ✓    |       ✓       |
+| **Messages** (write and delete drafts)       |   ✓    |    —    |    ✓    |       ✓       |
+| **Messages** (view sent, schedule and send)  |   —    |  view   |    ✓    |       ✓       |
+| **Subscribers, tags, templates**             |   —    |  view   |    ✓    |       ✓       |
+| **Suppression list**                         |   —    |    —    |    ✓    |       ✓       |
+| **Erase a subscriber's personal data**       |   —    |    —    |    —    |       ✓       |
+| **Users, roles, single sign-on, settings**   |   —    |    —    |    —    |       ✓       |
+| **API tokens, audit log, updates**           |   —    |    —    |    —    |       ✓       |
+
+Permissions are `area.action` (`messages.send`, `subscribers.erase`, `audit.export`…). The interface hides what a person may not do, and the server refuses it.
+
+### Managing people
+
+Administrators **invite** people from **Users**: name, email, role, language. The person receives a link, valid for 7 days, to choose their own password — nobody types a password for somebody else. Accounts can be **suspended** (signed out at once, API tokens revoked) and reactivated. The last Administrator cannot be demoted, suspended or deleted.
+
+![Users list with roles and sign-in protection](docs/images/users.webp)
+
+The first account is created from the command line and is always an Administrator:
+
+```bash
+php artisan newsletter:make-user
+```
+
+---
+
+## Sign-in & Security
+
+- **Password** with throttling, and reset by email.
+- **Two-factor authentication** with an authenticator app (TOTP) and recovery codes.
+- **Passkeys** (WebAuthn): sign in with a fingerprint, a face or a security key.
+- **Require a second factor** for everyone from **Settings → Security**: people without one are held on their security page until they set it up.
+- **Sessions**: see where you are signed in and sign out everywhere else.
+- **Audit log**: sign-ins, failed attempts, lock-outs, changes to second factors and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Kept for a configurable number of days (365 by default).
+
+---
+
+## Single Sign-On
+
+**Single sign-on** (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for **Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and [Checkin](https://github.com/andreapollastri/checkin)**; any other provider works from its issuer address.
+
+1. Add a provider and copy its **callback address** (`https://your-app/auth/sso/{name}/callback`) into the provider.
+2. Paste the client ID and secret. **Test the connection** reads the provider's configuration without signing anybody in.
+3. Decide who gets in: only people who already have an account, or everyone the provider vouches for (optionally limited to email domains), with a role chosen by a groups claim.
+
+Sign-in uses the Authorization Code flow with PKCE; ID tokens are verified against the provider's published keys. An account is matched by email only when the provider says the address is verified, and by the provider's subject from then on. **Single sign-on only** hides passwords and passkeys for everyone but Administrators, who keep them at `/login?local=1` as the way back in.
+
+One provider can also be described in the environment instead of the interface:
+
+```env
+SSO_OIDC_NAME="Company login"
+SSO_OIDC_ISSUER=https://idp.example.com
+SSO_OIDC_CLIENT_ID=
+SSO_OIDC_CLIENT_SECRET=
+```
 
 ---
 
@@ -434,37 +624,25 @@ Authorization: Bearer <your-token>
 
 ### Endpoints
 
-All endpoints are prefixed with `/api` and require a valid Bearer token with the `api` ability.
+Endpoints live under **`/api/v1`** and need a Bearer token with the `api` ability. Errors are [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`); each token may make `NEWSLETTER_API_RATE_LIMIT` requests a minute (120 by default) and receives the usual `X-RateLimit-*` headers.
 
-| Method   | Endpoint                                       | Description                    |
-| -------- | ---------------------------------------------- | ------------------------------ |
-| `GET`    | `/api/user`                                    | Authenticated user info        |
-| `GET`    | `/api/reports/newsletter`                      | Newsletter report (filterable) |
-| `GET`    | `/api/tags`                                    | List all tags                  |
-| `POST`   | `/api/tags`                                    | Create a tag                   |
-| `GET`    | `/api/tags/{tag}`                              | Show a tag                     |
-| `PUT`    | `/api/tags/{tag}`                              | Update a tag                   |
-| `DELETE` | `/api/tags/{tag}`                              | Delete a tag                   |
-| `GET`    | `/api/subscribers`                             | List subscribers               |
-| `POST`   | `/api/subscribers`                             | Create a subscriber            |
-| `GET`    | `/api/subscribers/{subscriber}`                | Show a subscriber              |
-| `PUT`    | `/api/subscribers/{subscriber}`                | Update a subscriber            |
-| `DELETE` | `/api/subscribers/{subscriber}`                | Delete a subscriber            |
-| `GET`    | `/api/templates`                               | List templates                 |
-| `POST`   | `/api/templates`                               | Create a template              |
-| `GET`    | `/api/templates/{template}`                    | Show a template                |
-| `PUT`    | `/api/templates/{template}`                    | Update a template              |
-| `DELETE` | `/api/templates/{template}`                    | Delete a template              |
-| `GET`    | `/api/campaigns`                               | List campaigns                 |
-| `POST`   | `/api/campaigns`                               | Create a campaign              |
-| `GET`    | `/api/campaigns/{campaign}`                    | Show a campaign                |
-| `PUT`    | `/api/campaigns/{campaign}`                    | Update a campaign              |
-| `DELETE` | `/api/campaigns/{campaign}`                    | Delete a campaign              |
-| `GET`    | `/api/campaigns/{campaign}/messages`           | List messages in a campaign    |
-| `POST`   | `/api/campaigns/{campaign}/messages`           | Create a message               |
-| `GET`    | `/api/campaigns/{campaign}/messages/{message}` | Show a message                 |
-| `PUT`    | `/api/campaigns/{campaign}/messages/{message}` | Update a message               |
-| `DELETE` | `/api/campaigns/{campaign}/messages/{message}` | Delete a message               |
+| Resource | Endpoints |
+| --- | --- |
+| Account | `GET /user` |
+| Tags | `GET, POST /tags` · `GET, PUT, DELETE /tags/{tag}` |
+| Custom fields | `GET, POST /fields` · `GET, PUT, DELETE /fields/{field}` |
+| Subscribers | `GET, POST /subscribers` · `GET, PUT, DELETE /subscribers/{subscriber}` (with `locale`, `do_not_track` and `fields`) |
+| Privacy | `GET /subscribers/{subscriber}/personal-data` · `POST /subscribers/{subscriber}/erase` · `GET, POST /suppression` |
+| Segments | `GET, POST /segments` · `GET, PUT, DELETE /segments/{segment}` · `GET /segments/fields` (what rules can be about) · `POST /segments/preview` (count for rules not saved yet) |
+| Templates | `GET, POST /templates` · `GET, PUT, DELETE /templates/{template}` |
+| Campaigns | `GET, POST /campaigns` · `GET, PUT, DELETE /campaigns/{campaign}` |
+| Messages | `GET, POST /campaigns/{campaign}/messages` · `GET, PUT, DELETE …/messages/{message}` |
+| Message actions | `GET …/messages/{message}/checklist` · `GET …/report` · `GET …/versions` · `POST …/versions/{number}/restore` · `POST …/pause` · `POST …/resume` |
+| Reports | `GET /reports/overview` · `GET /reports/newsletter` |
+
+The addresses of version 2 without `/v1` (`/api/tags`, `/api/subscribers`…) keep answering exactly as before, with a `Deprecation: true` header: move to `/api/v1` when you can.
+
+Not in the API yet: automations, A/B tests, blocks, imports, sending a message (a message set to `ready` with a schedule is sent by the scheduler).
 
 ### OpenAPI Documentation
 
@@ -500,6 +678,9 @@ Authenticated with a Sanctum Bearer token that has the **`mcp`** ability.
 | `subscriber-insights`          | Audience breakdown by tags and statuses                                            |
 | `generate-email-template-html` | Generates responsive HTML email template from a description                        |
 | `create-newsletter-message`    | Creates a draft or ready message inside a campaign                                 |
+| `overview-report`              | The numbers of a period compared with the one before, list growth, best messages   |
+| `message-report`               | The full report of one message: delivery, opens, clicks, links, A/B result         |
+| `segments`                     | Lists segments, counts who matches a set of rules, creates a segment               |
 
 ### Prompt
 
@@ -590,8 +771,16 @@ The following routes are available for public use:
 | `/unsubscribe/test`                 | POST   | One-click target for test sends (no-op, returns `204`)        |
 | `/track/open/{send}`                | GET    | Open-tracking pixel                                           |
 | `/track/click/{send}`               | GET    | Signed click tracking and redirect                            |
+| `/subscribe/embedded`               | POST   | Target of the sign-up form embedded in another site (snippet in **Settings**) |
+| `/unsubscribe/{subscriber}/reason`  | POST   | Why the person left (optional)                                |
+| `/preferences/{subscriber}`         | GET, POST | Preference centre (signed link)                            |
+| `/preferences`                      | GET, POST | Ask for a new link to the preference centre                |
+| `/view/{send}`                      | GET    | Web copy of a message (signed link)                           |
+| `/senders/{sender}/verify/{token}`  | GET    | Confirms a sender address                                     |
+| `/webhooks/mail/{provider}`         | POST   | Delivery events from Resend, Postmark, Mailgun, Amazon SES    |
+| `/r/{token}`                        | GET    | A shared report, and its PDF at `/r/{token}/pdf`              |
 
-<img src="docs/images/subscribe.webp" alt="Public subscription form" width="420">
+<img src="docs/images/subscribe.webp" alt="Public subscription form" width="520">
 
 ---
 
@@ -608,6 +797,12 @@ Add the Laravel scheduler to your crontab:
 | `newsletter:send-scheduled`  | Every minute     | Sends messages with scheduled date in the past                   |
 | `newsletter:process-pending` | Every 5 minutes  | Re-queues stuck pending sends and completes finished messages    |
 | `newsletter:process-bounces` | Every 15 minutes | Processes bounced emails via IMAP (when enabled + package installed) |
+| `newsletter:run-automations` | Every minute     | Lets new people into the active automations and moves on whoever's wait is over |
+| `newsletter:decide-ab-tests` | Every 5 minutes  | Sends the winning subject of finished A/B tests to the rest of the audience |
+| `newsletter:send-reports`    | Daily at 07:00   | Emails the scheduled reports that are due                        |
+| `newsletter:prune-versions`  | Daily at 03:40   | Removes unnamed versions of messages sent long ago               |
+| `newsletter:prune-personal-data` | Daily at 03:50 | Applies the retention rules of **Settings → Privacy**          |
+| `activitylog:clean`          | Daily at 03:30   | Removes audit-log entries older than the retention you set       |
 | `backup:run`                 | Daily at 03:00   | Runs application backup                                          |
 | `backup:clean`               | Daily at 04:00   | Cleans old backups                                               |
 | `app:update pending`         | Every minute     | Starts the update an Administrator asked for (see [Updates](#updates)) |
@@ -624,6 +819,12 @@ Add the Laravel scheduler to your crontab:
 | `newsletter:process-pending`   | Process pending emails in the queue                                |
 | `newsletter:process-bounces`   | Process bounced emails from IMAP                                   |
 | `newsletter:rate-limits`       | Display current rate limit status                                  |
+| `newsletter:make-user`         | Create a person from the command line (the first Administrator)    |
+| `newsletter:run-automations`   | Move the automations now                                           |
+| `newsletter:decide-ab-tests`   | Close the A/B tests whose time is up                               |
+| `newsletter:send-reports`      | Send the scheduled reports that are due                            |
+| `newsletter:prune-personal-data` | Apply the retention rules now                                    |
+| `newsletter:upgrade --check`   | What the upgrade from 2.3 will touch, before it happens            |
 | `l5-swagger:generate`          | Generate or update the OpenAPI specification                       |
 | `mcp:inspector mcp/newsletter` | Debug the MCP server locally                                       |
 | `app:update`                   | Release, channel and updates (see [Updates](#updates))             |
@@ -687,6 +888,8 @@ What the upgrade does, without losing a row:
 - **The old admin panel is removed entirely**: its import/export history tables, the files it exported, its second-factor columns and its notification format.
 
 Administrators find a summary under **Settings → What changed in version 3**. Requirements change too: PHP 8.4 or newer.
+
+The details — the time-zone conversion, what changes for the API, what to check afterwards — are in [UPGRADING.md](UPGRADING.md).
 
 ### Upgrading from 2.2.0 or earlier
 

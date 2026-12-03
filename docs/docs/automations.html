@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automations — Newsletter documentation</title>
+<meta name="description" content="Campaigns → Automations are sequences each person goes through on their own clock. It starts when somebody confirms their subscription, or when they receiv">
+<link rel="canonical" href="https://newsletter.web.ap.it/docs/automations.html">
+<meta property="og:title" content="Automations — Newsletter documentation">
+<meta property="og:image" content="https://newsletter.web.ap.it/images/og-dashboard.jpg">
+<meta name="theme-color" content="#1d6fd8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="bar"><div class="wrap bar-in">
+<a class="brand" href="../" aria-label="Newsletter, home"><svg viewBox="0 0 620 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><text x="0" y="62" textLength="620" lengthAdjust="spacingAndGlyphs" font-family="Space Grotesk, sans-serif" font-size="72" font-weight="700"><tspan fill="#121a24">NEWS</tspan><tspan fill="#1d6fd8">LETTER</tspan></text></svg></a>
+<nav aria-label="Site"><a href="../#tour">Tour</a><a href="../#inside">What is inside</a><a class="keep" href="index.html" aria-current="page">Docs</a><a class="gh keep" href="https://github.com/andreapollastri/newsletter">GitHub</a></nav>
+</div></header>
+<div class="wrap docs">
+<aside class="side">
+<button class="search" type="button"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
+<button class="side-toggle" type="button" aria-expanded="false">Menu: Automations</button>
+<nav aria-label="Documentation"><h2>Start</h2><ul><li><a href="index.html">Features</a></li><li><a href="requirements.html">Requirements</a></li><li><a href="installation.html">Installation</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="quick-start.html">Quick Start</a></li></ul><h2>Audience</h2><ul><li><a href="audience.html">Audience</a></li></ul><h2>Content</h2><ul><li><a href="writing-messages.html">Writing Messages</a></li><li><a href="version-history.html">Version History</a></li></ul><h2>Sending</h2><ul><li><a href="sending-newsletters.html">Sending Newsletters</a></li><li><a href="automations.html" aria-current="page">Automations</a></li><li><a href="delivery-events.html">Delivery Events</a></li><li><a href="rate-limiting.html">Rate Limiting</a></li><li><a href="testing-tags.html">Testing Tags</a></li></ul><h2>Reports</h2><ul><li><a href="reports.html">Reports</a></li></ul><h2>People and security</h2><ul><li><a href="people-roles-permissions.html">People, Roles &amp; Permissions</a></li><li><a href="sign-in-security.html">Sign-in &amp; Security</a></li><li><a href="single-sign-on.html">Single Sign-On</a></li></ul><h2>Privacy</h2><ul><li><a href="privacy-gdpr.html">Privacy &amp; GDPR</a></li></ul><h2>Developers</h2><ul><li><a href="rest-api.html">REST API</a></li><li><a href="mcp-server-ai-integrations.html">MCP Server</a></li><li><a href="public-routes.html">Public Routes</a></li></ul><h2>Operations</h2><ul><li><a href="languages-time-zones.html">Languages &amp; Time Zones</a></li><li><a href="scheduled-tasks.html">Scheduled Tasks</a></li><li><a href="artisan-commands.html">Artisan Commands</a></li><li><a href="updates.html">Updates</a></li><li><a href="take-it-to-production-cipish.html">Take it to production</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul><h2>Version 3</h2><ul><li><a href="upgrading.html">Upgrading from 2.3 to 3.0</a></li><li><a href="changelog.html">Changelog</a></li></ul></nav>
+</aside>
+<main class="prose">
+<h1>Automations</h1>
+<p><strong>Campaigns → Automations</strong> are sequences each person goes through on their own clock.</p>
+<ul><li><strong>It starts</strong> when somebody confirms their subscription, or when they receive a tag. Only people who arrive after the automation is switched on enter it, and each person goes through it once — however they arrived: the public form, an import, the API.</li><li><strong>Steps</strong>: send an email, wait (hours or days), give or take away a tag.</li><li><strong>Emails are ordinary draft messages</strong>: write them under <em>Messages</em>, then choose them in the automation. From then on such a message stays a draft that cannot be sent to a whole audience or deleted by mistake. Tracking, unsubscribing, rate limits and the message report work as for any other message.</li><li><strong>Switching it on</strong> checks that every email has a subject and content. Steps can be changed only while the automation is paused; people stay where they are in the meantime.</li><li>Whoever unsubscribes, bounces or is erased leaves the automation. Whoever is taking a break (see the preference centre) continues when the break is over.</li></ul>
+<p>The builder shows how many people entered, are inside, finished or left, how many are waiting at each step, and what each email did.</p>
+<p><img src="../images/automation.webp" alt="Automation builder with a welcome series" loading="lazy"></p>
+<p><code>newsletter:run-automations</code> runs every minute from the scheduler.</p>
+<nav class="pager" aria-label="Pages"><a href="sending-newsletters.html">Before: Sending Newsletters</a><a href="delivery-events.html">Next: Delivery Events</a></nav>
+</main>
+</div>
+<footer class="foot"><div class="wrap foot-in"><span>Newsletter is open source, MIT licence. This page is written from <a href="https://github.com/andreapollastri/newsletter/blob/main/README.md">README.md</a>.</span><nav aria-label="Elsewhere"><a href="https://github.com/andreapollastri/newsletter">GitHub</a><a href="changelog.html">Changelog</a><a href="../llms.txt">llms.txt</a></nav></div></footer>
+<dialog class="finder" data-index="search.json" aria-label="Search the documentation"><input type="search" placeholder="Search the documentation" aria-label="Search"><ol></ol><p></p></dialog>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>
