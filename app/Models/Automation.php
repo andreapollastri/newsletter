@@ -8,17 +8,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
- * A sequence each person goes through on their own: emails, waits, tags.
+ * A sequence each person goes through on their own: emails, waits, tags, calls to other systems.
  *
  * @property int $id
  * @property string $name
  * @property string $status
  * @property string $trigger
  * @property ?string $trigger_tag_id
+ * @property ?string $trigger_event
+ * @property ?string $webhook_token
+ * @property ?string $webhook_email_path
+ * @property ?string $signing_secret
  * @property list<array<string, mixed>> $steps
  * @property ?Carbon $activated_at
  */
@@ -32,10 +37,21 @@ class Automation extends Model
 
     public const string PAUSED = 'paused';
 
-    /** What starts a run: a confirmed subscription, or a tag given to somebody. */
-    public const array TRIGGERS = ['subscribed', 'tag_added'];
+    /** What starts a run: a confirmed subscription, a tag given to somebody, or an event arriving from another system. */
+    public const array TRIGGERS = ['subscribed', 'tag_added', 'event'];
 
-    protected $fillable = ['name', 'status', 'trigger', 'trigger_tag_id', 'steps', 'activated_at', 'created_by'];
+    protected $fillable = ['name', 'status', 'trigger', 'trigger_tag_id', 'trigger_event', 'webhook_email_path', 'steps', 'activated_at', 'created_by'];
+
+    /** Secrets: never part of what is serialised or written to the audit log. */
+    protected $hidden = ['webhook_token', 'signing_secret'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Automation $automation): void {
+            $automation->webhook_token ??= Str::random(40);
+            $automation->signing_secret ??= Str::random(40);
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -59,6 +75,39 @@ class Automation extends Model
     public function triggerTag(): BelongsTo
     {
         return $this->belongsTo(Tag::class, 'trigger_tag_id');
+    }
+
+    /**
+     * The address other systems post to, to say its event happened to somebody.
+     */
+    public function webhookUrl(): string
+    {
+        return route('automations.webhook', ['token' => $this->webhook_token]);
+    }
+
+    /**
+     * Where the email is in what arrives at that address: "email" unless told otherwise
+     * ("customer.email", "data.object.customer_email").
+     */
+    public function emailPath(): string
+    {
+        return $this->webhook_email_path ?: 'email';
+    }
+
+    /**
+     * A new address, or a new signing secret: the old one stops working at once.
+     */
+    public function rotate(string $secret): void
+    {
+        $this->forceFill([$secret => Str::random(40)])->save();
+    }
+
+    /**
+     * @return HasMany<WebhookDelivery, $this>
+     */
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(WebhookDelivery::class);
     }
 
     /**
@@ -123,6 +172,6 @@ class Automation extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->useLogName('automations')->logOnly(['name', 'status', 'trigger', 'trigger_tag_id', 'steps'])->logOnlyDirty()->dontLogEmptyChanges();
+        return LogOptions::defaults()->useLogName('automations')->logOnly(['name', 'status', 'trigger', 'trigger_tag_id', 'trigger_event', 'steps'])->logOnlyDirty()->dontLogEmptyChanges();
     }
 }

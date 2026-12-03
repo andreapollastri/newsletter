@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Automation;
+use App\Models\WebhookDelivery;
 use App\Services\AutomationRunner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,8 @@ use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 /**
- * Automations: sequences of emails, waits and tags that people go through on their own.
+ * Automations: sequences of emails, waits, tags and calls to other systems that people go through on
+ * their own, starting when they subscribe, receive a tag, or an event arrives for them.
  */
 class AutomationController extends Controller
 {
@@ -27,9 +29,11 @@ class AutomationController extends Controller
         path: '/api/v1/automations', operationId: 'automationsStore', summary: 'Create an automation (as a draft)', tags: ['Automations'],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['name', 'trigger', 'steps'], properties: [
             new OA\Property(property: 'name', type: 'string'),
-            new OA\Property(property: 'trigger', type: 'string', enum: ['subscribed', 'tag_added']),
+            new OA\Property(property: 'trigger', type: 'string', enum: ['subscribed', 'tag_added', 'event']),
             new OA\Property(property: 'trigger_tag_id', type: 'string', format: 'uuid', nullable: true, description: 'Required when trigger is tag_added.'),
-            new OA\Property(property: 'steps', type: 'array', description: '{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id}', items: new OA\Items(type: 'object')),
+            new OA\Property(property: 'trigger_event', type: 'string', nullable: true, example: 'purchase', description: 'Required when trigger is event: the name of the event that lets people in (see POST /api/v1/events).'),
+            new OA\Property(property: 'webhook_email_path', type: 'string', nullable: true, example: 'customer.email', description: 'Where the email is in what is posted to the incoming webhook of the automation; "email" when left out.'),
+            new OA\Property(property: 'steps', type: 'array', description: '{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id} · {type: webhook, url}. At least one send or webhook step.', items: new OA\Items(type: 'object')),
         ])),
         responses: [new OA\Response(response: 201, description: 'Created'), new OA\Response(response: 422, description: 'Validation error')],
     )]
@@ -101,6 +105,34 @@ class AutomationController extends Controller
         return response()->json(['data' => $this->describe($automation)]);
     }
 
+    #[OA\Get(
+        path: '/api/v1/automations/{automation}/deliveries', operationId: 'automationsDeliveries', summary: 'The calls its webhook steps made, newest first', tags: ['Automations'],
+        parameters: [new OA\Parameter(name: 'automation', in: 'path', required: true, schema: new OA\Schema(type: 'integer')), new OA\Parameter(name: 'status', in: 'query', schema: new OA\Schema(type: 'string', enum: ['pending', 'delivered', 'failed']))],
+        responses: [new OA\Response(response: 200, description: 'The last 100 calls: step, address, status, what the other side answered, attempts')],
+    )]
+    public function deliveries(Request $request, Automation $automation): JsonResponse
+    {
+        abort_unless($request->user()->can('automations.view'), 403);
+
+        $data = $request->validate(['status' => ['sometimes', Rule::in([WebhookDelivery::PENDING, WebhookDelivery::DELIVERED, WebhookDelivery::FAILED])]]);
+
+        return response()->json(['data' => $automation->deliveries()
+            ->when(isset($data['status']), fn ($query) => $query->where('status', $data['status']))
+            ->latest('id')->limit(100)->get()
+            ->map(fn (WebhookDelivery $delivery): array => [
+                'id' => $delivery->id,
+                'step' => $delivery->step + 1,
+                'url' => $delivery->url,
+                'subscriber_id' => $delivery->subscriber_id,
+                'status' => $delivery->status,
+                'response_code' => $delivery->response_code,
+                'error' => $delivery->error,
+                'attempts' => $delivery->attempts,
+                'created_at' => $delivery->created_at?->toIso8601String(),
+                'updated_at' => $delivery->updated_at?->toIso8601String(),
+            ])]);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -110,15 +142,12 @@ class AutomationController extends Controller
             'name' => ['required', 'string', 'max:120', Rule::unique('automations', 'name')->ignore($automation?->id)],
             'trigger' => ['required', Rule::in(Automation::TRIGGERS)],
             'trigger_tag_id' => ['nullable', 'required_if:trigger,tag_added', 'uuid', Rule::exists('tags', 'id')],
+            'trigger_event' => ['nullable', 'required_if:trigger,event', 'string', 'max:60'],
+            'webhook_email_path' => ['nullable', 'string', 'max:120'],
             'steps' => ['required', 'array'],
         ]);
 
-        return [
-            'name' => $data['name'],
-            'trigger' => $data['trigger'],
-            'trigger_tag_id' => $data['trigger'] === 'tag_added' ? $data['trigger_tag_id'] : null,
-            'steps' => AutomationRunner::normalise($data['steps']),
-        ];
+        return ['name' => $data['name'], 'steps' => AutomationRunner::normalise($data['steps'])] + AutomationRunner::normaliseTrigger($data);
     }
 
     /**
@@ -132,6 +161,11 @@ class AutomationController extends Controller
             'status' => $automation->status,
             'trigger' => $automation->trigger,
             'trigger_tag_id' => $automation->trigger_tag_id,
+            'trigger_event' => $automation->trigger_event,
+            'webhook_email_path' => $automation->trigger === 'event' ? $automation->emailPath() : null,
+            // Secrets, for who can change automations: the address events can be posted to without a token, and what signs outgoing calls.
+            'webhook_url' => $automation->trigger === 'event' && request()->user()->can('automations.manage') ? $automation->webhookUrl() : null,
+            'signing_secret' => request()->user()->can('automations.manage') ? $automation->signing_secret : null,
             'steps' => $automation->steps,
             'people' => $automation->people(),
             'activated_at' => $automation->activated_at?->toIso8601String(),

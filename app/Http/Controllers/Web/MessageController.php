@@ -301,7 +301,7 @@ class MessageController extends Controller
         $user = $request->user();
 
         return response(NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::absolutizeImageSources(NewsletterHtml::mergeIntoTemplate($template?->html_content, EmailBlocks::render(EmailBlocks::normalise($data['blocks'])))),
+            NewsletterHtml::withBadge(NewsletterHtml::absolutizeImageSources(NewsletterHtml::mergeIntoTemplate($template?->html_content, EmailBlocks::render(EmailBlocks::normalise($data['blocks']))))),
             $user->name,
             $user->email,
             '#',

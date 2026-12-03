@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tag;
+use App\Support\UserLocale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,7 @@ class TagController extends Controller
                     'name' => $tag->name,
                     'is_testing' => $tag->is_testing,
                     'is_public' => $tag->is_public,
+                    'public_names' => (object) ($tag->public_names ?? []),
                     'subscribers_count' => $tag->subscribers_count,
                     'created_at' => $tag->created_at?->toIso8601String(),
                 ]),
@@ -65,7 +67,7 @@ class TagController extends Controller
     }
 
     /**
-     * @return array{name: string, is_testing: bool, is_public: bool}
+     * @return array{name: string, is_testing: bool, is_public: bool, public_names: ?array<string, string>}
      */
     private function validated(Request $request, ?Tag $tag = null): array
     {
@@ -73,11 +75,16 @@ class TagController extends Controller
             'name' => ['required', 'string', 'max:255', Rule::unique('tags', 'name')->ignore($tag)],
             'is_testing' => ['boolean'],
             'is_public' => ['boolean'],
+            'public_names' => ['nullable', 'array:'.implode(',', UserLocale::ALLOWED)],
+            'public_names.*' => ['nullable', 'string', 'max:80'],
         ]);
 
         $testing = (bool) ($data['is_testing'] ?? false);
-
         // A testing tag is a tool of who sends: people never see it among the topics.
-        return ['name' => $data['name'], 'is_testing' => $testing, 'is_public' => ! $testing && (bool) ($data['is_public'] ?? false)];
+        $public = ! $testing && (bool) ($data['is_public'] ?? false);
+        // The names for the public belong to a public tag: only the languages somebody wrote in are kept.
+        $names = $public ? array_filter(array_map(fn (?string $name): string => trim((string) $name), $data['public_names'] ?? [])) : [];
+
+        return ['name' => $data['name'], 'is_testing' => $testing, 'is_public' => $public, 'public_names' => $names === [] ? null : $names];
     }
 }

@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.1.0] - 2026-12-03
+
+### Added
+
+- **Automations start from events.** A new start, *an event arrives from another system*: a name (`purchase`, `trial.started`…) that something outside says happened to a subscriber, with optional data. Two ways to send it: `POST /api/v1/events` with an API token, or the **incoming webhook** each such automation has — a secret address (`/hooks/automations/…`) for systems that can only call a URL, which reads the email from the field you say. Events never add subscribers, start an automation once per person, are shown in the subscriber's timeline, belong to their data export and are erased with them. `GET /api/v1/events` lists them.
+- **Automations call webhooks.** A new step, *Call a webhook*, posts the subscriber, the automation and what started it to an address of yours. Calls are signed (`X-Newsletter-Signature`, HMAC-SHA256 with a secret per automation that can be replaced), tried again after 1, 5 and 30 minutes when the other side is down or busy, and listed in the builder with what was answered (`GET /api/v1/automations/{id}/deliveries` in the API). Only public addresses are called — not the server itself or its private network — unless `NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE` says otherwise. An automation may now consist of webhooks only.
+- **The search field finds records.** Besides pages and actions, typing two characters or more shows matching subscribers, messages, campaigns, automations, templates, segments, tags and users. Every kind is shown only to who may see its list, a message that was sent only to who may see sent messages, and a result leads to a page that person can open.
+- **Public categories.** A tag marked *public* gets a **name for the public in each language** and is offered as a category on the sign-up page, in the preference centre and — new — on the **unsubscribe page**, where a person can stop receiving only some categories (those of the email they came from are already ticked) or everything. The API reads and writes `is_public` and `public_names` on tags; the configuration file carries them.
+- `NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE`, `NEWSLETTER_WEBHOOKS_TIMEOUT`, `NEWSLETTER_WEBHOOKS_KEEP_DAYS` (events and the log of calls are kept 90 days).
+
+### Changed
+
+- **Every email ends with a "Powered by newsletter" mark**, linked to newsletter.web.ap.it — a small line on a white plate under your template, and a line at the end of the plain-text part. It is added when a message is rendered (send, test, web copy, previews), not written in the templates, and there is no setting that hides it. **It appears from the first message sent after the update.** Its link is not counted among the clicks.
+- The public tags on the sign-up page and in the preference centre are listed by their public name, in the reader's language.
+
+### Fixed
+
+- **The language of a public page followed the account of whoever was signed in**, not the reader's choice: `/subscribe?lang=es` stayed in the language of a member of staff looking at it. Public pages now follow the language chosen on the page first (then the account of whoever is signed in, then the browser); the application keeps following the account.
+- The limit on requests of the public pages counted every page that sends no email address (such as the reason for leaving) as the same visitor.
+
+---
+
 ## [3.0.2] - 2026-12-03
 
 ### Added

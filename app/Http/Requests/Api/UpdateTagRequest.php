@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Support\UserLocale;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,9 @@ class UpdateTagRequest extends FormRequest
                 Rule::unique('tags', 'name')->ignore($tag?->id),
             ],
             'is_testing' => ['sometimes', 'boolean'],
+            'is_public' => ['sometimes', 'boolean'],
+            'public_names' => ['sometimes', 'nullable', 'array:'.implode(',', UserLocale::ALLOWED)],
+            'public_names.*' => ['nullable', 'string', 'max:80'],
         ];
     }
 }

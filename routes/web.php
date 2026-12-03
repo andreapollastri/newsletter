@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\EmailCodeController;
+use App\Http\Controllers\AutomationWebhookController;
 use App\Http\Controllers\MailWebhookController;
 use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\SharedReportController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RoleController;
 use App\Http\Controllers\Web\SavedBlockController;
+use App\Http\Controllers\Web\SearchController;
 use App\Http\Controllers\Web\SegmentController;
 use App\Http\Controllers\Web\SenderIdentityController;
 use App\Http\Controllers\Web\SettingsController;
@@ -54,6 +56,7 @@ Route::post('/unsubscribe/test', [SubscribeController::class, 'testUnsubscribe']
 Route::get('/unsubscribe/{subscriber}', [SubscribeController::class, 'unsubscribe'])->name('unsubscribe');
 Route::post('/unsubscribe/{subscriber}', [SubscribeController::class, 'oneClickUnsubscribe'])->name('unsubscribe.oneClick')->withoutMiddleware([ValidateCsrfToken::class]);
 Route::post('/unsubscribe/{subscriber}/confirm', [SubscribeController::class, 'confirmUnsubscribe'])->name('unsubscribe.confirm');
+Route::post('/unsubscribe/{subscriber}/topics', [SubscribeController::class, 'leaveTopics'])->name('unsubscribe.topics')->middleware('throttle:subscribe');
 Route::post('/unsubscribe/{subscriber}/reason', [SubscribeController::class, 'reason'])->name('unsubscribe.reason')->middleware('throttle:subscribe');
 
 // Signed links from the emails: the person's own choices, and a message read on the web.
@@ -74,6 +77,10 @@ Route::controller(MailWebhookController::class)->prefix('/webhooks/mail')->name(
     Route::post('/mailgun', 'mailgun')->name('mailgun');
     Route::post('/ses', 'ses')->name('ses');
 });
+
+// The incoming webhook of an automation: another system says its event happened to somebody.
+// The secret is the address; one address may be called 600 times a minute.
+Route::post('/hooks/automations/{token}', AutomationWebhookController::class)->name('automations.webhook')->middleware('throttle:automation-webhooks')->withoutMiddleware([ValidateCsrfToken::class]);
 
 Route::get('/track/open/{messageSend}', [TrackingController::class, 'open'])->name('tracking.open');
 Route::get('/track/click/{messageSend}', [TrackingController::class, 'click'])->name('tracking.click');
@@ -128,8 +135,12 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/segments/preview', [SegmentController::class, 'preview'])->name('segments.preview');
     Route::resource('segments', SegmentController::class)->except(['show']);
 
+    // What the search field suggests among the records, as somebody types.
+    Route::get('/search', SearchController::class)->name('search')->middleware('throttle:120,1');
+
     Route::post('/automations/{automation}/activate', [AutomationController::class, 'activate'])->name('automations.activate');
     Route::post('/automations/{automation}/pause', [AutomationController::class, 'pause'])->name('automations.pause');
+    Route::post('/automations/{automation}/rotate', [AutomationController::class, 'rotate'])->name('automations.rotate');
     Route::resource('automations', AutomationController::class)->except(['show']);
     Route::resource('subscribers', SubscriberController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::resource('tags', TagController::class)->only(['index', 'store', 'update', 'destroy']);

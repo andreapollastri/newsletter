@@ -54,6 +54,19 @@ class MailWebhooksTest extends TestCase
         }
     }
 
+    /**
+     * The secrets are read from config/newsletter.php. A second `webhooks` entry in that file — the
+     * settings of the webhooks of automations were nearly written as one — replaces them without a
+     * word, and every provider endpoint answers "not found".
+     */
+    public function test_the_settings_file_holds_a_place_for_the_secret_of_every_provider(): void
+    {
+        $settings = require config_path('newsletter.php');
+
+        $this->assertEqualsCanonicalizing(['resend', 'postmark', 'mailgun', 'ses'], array_keys($settings['webhooks']));
+        $this->assertEqualsCanonicalizing(['allow_private', 'timeout', 'keep_days'], array_keys($settings['automation_webhooks']));
+    }
+
     public function test_resend_reports_a_delivery(): void
     {
         $this->resend(['type' => 'email.delivered', 'created_at' => '2026-12-03T10:00:00Z', 'data' => ['email_id' => 'provider-id-1']])->assertNoContent();

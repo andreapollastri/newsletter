@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Ban, Download, Eraser, LogOut, Mail, MailCheck, MailOpen, MailX, MousePointerClick, Pause, Pencil, Send, ShieldCheck, ShieldQuestion, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, Ban, Download, Eraser, LogOut, Mail, MailCheck, MailOpen, MailX, MousePointerClick, Pause, Pencil, Send, ShieldCheck, ShieldQuestion, Trash2, UserPlus, Zap } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Confirm } from '@/components/confirm';
 import { customFieldText, type CustomFieldDefinition } from '@/components/custom-field-input';
@@ -164,6 +164,7 @@ const events: Record<string, [string, typeof Mail, string]> = {
     complained: [msg('Marked as spam'), Ban, 'text-destructive'],
     unsubscribed: [msg('Unsubscribed'), LogOut, 'text-warning'],
     paused: [msg('Taking a break'), Pause, 'text-muted-foreground'],
+    event: [msg('Event received'), Zap, 'text-chart-2'],
 };
 
 const sources: Record<string, string> = {
@@ -171,6 +172,7 @@ const sources: Record<string, string> = {
     admin: msg('added by the organisation'),
     import: msg('import'),
     api: msg('API'),
+    webhook: msg('incoming webhook'),
     legacy: msg('before version 3'),
     person: msg('by the person'),
     bounce: msg('bounce'),

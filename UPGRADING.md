@@ -20,7 +20,7 @@ By hand, it is the usual sequence:
 
 ```bash
 php artisan down
-git fetch --tags && git checkout 3.0.2
+git fetch --tags && git checkout 3.1.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -53,7 +53,8 @@ Administrators find a summary under **Settings → What changed in version 3**.
 - **Pictures** uploaded with version 2 are in **Content → Media**.
 - **Public sign-up is a switch** (since 3.0.2), off on a new installation. An installation that already has subscribers keeps it on, and the Administrators find a notice pointing to **Settings → Sign-up form**: switch it off there if you do not use the sign-up page or a form on your site.
 - **The public pages wear the brand kit** (since 3.0.2): sign-up, confirmation, unsubscribe and the preference centre take their colours, font and logo from **Content → Brand kit**.
-- **Environment.** Nothing must change. New, optional: `NEWSLETTER_MAILER`, `NEWSLETTER_API_RATE_LIMIT`, the webhook secrets (`NEWSLETTER_RESEND_WEBHOOK_SECRET`, `NEWSLETTER_POSTMARK_WEBHOOK_TOKEN`, `NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY`, `NEWSLETTER_SES_TOPIC_ARN`) and `SSO_OIDC_*` for a single sign-on provider set from the environment.
+- **Every email ends with a "Powered by newsletter" mark** (since 3.1.0): a small line under your template, linked to newsletter.web.ap.it. It is added when a message is rendered and cannot be switched off.
+- **Environment.** Nothing must change. New, optional: `NEWSLETTER_MAILER`, `NEWSLETTER_API_RATE_LIMIT`, the webhook secrets (`NEWSLETTER_RESEND_WEBHOOK_SECRET`, `NEWSLETTER_POSTMARK_WEBHOOK_TOKEN`, `NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY`, `NEWSLETTER_SES_TOPIC_ARN`) `SSO_OIDC_*` for a single sign-on provider set from the environment, and `NEWSLETTER_WEBHOOKS_*` for the webhook steps of automations.
 
 ## Afterwards, check
 
@@ -76,3 +77,13 @@ Nothing to do: the update migrates by itself. What you will notice:
 - **Public sign-up** stays on if the installation has subscribers (see above); the Administrators get a notice.
 - The **public pages** take the look of the brand kit.
 - **Last access** on the Users page starts to fill in as people use the application.
+
+## From 3.0.x to 3.1.0
+
+Nothing to do: the update migrates by itself (two migrations, both additive). What you will notice:
+
+- **Every email carries the "Powered by newsletter" mark** from the first message sent after the update: a small line on a white plate below your template, and one more line in the plain-text part. Your templates are not touched — the mark is added when the message is rendered — and previews show it, so send yourself a test of a draft to see how it sits under your footer.
+- **Public tags** keep working as before and show the name of the tag until you write their names for the public (**Audience → Tags**, one per language). The unsubscribe page now offers people who chose categories to leave only some of them; unsubscribing from everything stays one button away, and the one-click unsubscribe of mail programs still means everything.
+- **`?lang=` on the public pages** wins over the language of a signed-in account. If you were checking the sign-up page while signed in and always saw your own language, that was the bug.
+- **Automations** already there are unchanged; each gets an incoming address and a signing secret, used only if you choose the event start or add a webhook step. A queue worker must be running for webhook calls, as for sending.
+- Events received and the log of webhook calls are removed after 90 days by the nightly `newsletter:prune-personal-data` (`NEWSLETTER_WEBHOOKS_KEEP_DAYS`).

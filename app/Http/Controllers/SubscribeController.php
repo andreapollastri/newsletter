@@ -10,8 +10,10 @@ use App\Models\Tag;
 use App\Services\SubscriberPrivacy;
 use App\Support\Organisation;
 use App\Support\UserLocale;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -133,7 +135,41 @@ class SubscribeController extends Controller
             $request->session()->put('unsubscribe_message_send', $request->query('message_send'));
         }
 
-        return view('subscribe.unsubscribe-confirm', compact('subscriber'));
+        // The categories this person receives: they can leave some and keep the rest. Those of the
+        // message that brought them here are ticked, as the likely reason they came.
+        $topics = $subscriber->status === SubscriberStatus::Confirmed
+            ? Tag::publicTopics()->whereIn('id', $subscriber->tags()->pluck('tags.id'))->values()
+            : collect();
+        $messageId = $this->messageIdForSend($request->query('message_send'));
+
+        return view('subscribe.unsubscribe-confirm', [
+            'subscriber' => $subscriber,
+            'topics' => $topics,
+            'suggested' => $messageId === null ? [] : DB::table('message_tag')->where('message_id', $messageId)->whereIn('tag_id', $topics->modelKeys())->pluck('tag_id')->all(),
+        ]);
+    }
+
+    /**
+     * Leaves some categories and keeps the rest: the person stays subscribed.
+     */
+    public function leaveTopics(Request $request, Subscriber $subscriber): View|RedirectResponse
+    {
+        $data = $request->validate(['topics' => ['nullable', 'array', 'max:50'], 'topics.*' => ['string']]);
+
+        $receives = Tag::publicTopics()->whereIn('id', $subscriber->tags()->pluck('tags.id'));
+        $left = $receives->whereIn('id', $data['topics'] ?? [])->values();
+
+        if ($subscriber->status !== SubscriberStatus::Confirmed || $left->isEmpty()) {
+            return redirect()->route('unsubscribe', $subscriber)->withErrors(['topics' => __('Choose at least one, or unsubscribe from everything.')]);
+        }
+
+        $subscriber->tags()->detach($left->modelKeys());
+
+        return view('subscribe.topics-left', [
+            'subscriber' => $subscriber,
+            'left' => $left,
+            'kept' => $receives->whereNotIn('id', $left->modelKeys())->values(),
+        ]);
     }
 
     /**

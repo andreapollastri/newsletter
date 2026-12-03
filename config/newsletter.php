@@ -115,4 +115,23 @@ return [
         'per_day' => (int) env('NEWSLETTER_RATE_LIMIT_PER_DAY', 0),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks of automations
+    |--------------------------------------------------------------------------
+    |
+    | A "call a webhook" step posts to an address typed in the application. By default only hosts
+    | that resolve to public addresses are called, so that the server cannot be pointed at itself
+    | or at the network around it. Set NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE=true when the receiver
+    | lives on the same private network. Calls and events older than `keep_days` are removed.
+    | (Not to be confused with `webhooks` above: those are the mail provider calling us.)
+    |
+    */
+
+    'automation_webhooks' => [
+        'allow_private' => (bool) env('NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE', false),
+        'timeout' => (int) env('NEWSLETTER_WEBHOOKS_TIMEOUT', 10),
+        'keep_days' => (int) env('NEWSLETTER_WEBHOOKS_KEEP_DAYS', 90),
+    ],
+
 ];

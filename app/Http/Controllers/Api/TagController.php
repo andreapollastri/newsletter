@@ -34,6 +34,8 @@ class TagController extends Controller
                             new OA\Property(property: 'id', type: 'string', format: 'uuid'),
                             new OA\Property(property: 'name', type: 'string'),
                             new OA\Property(property: 'is_testing', type: 'boolean'),
+                            new OA\Property(property: 'is_public', type: 'boolean', description: 'A category people choose at sign-up and can leave on its own'),
+                            new OA\Property(property: 'public_names', type: 'object', description: 'Its name for the public by language: it, en, fr, de, es, pt', example: ['it' => 'Tecnologia', 'en' => 'Technology']),
                             new OA\Property(property: 'subscribers_count', type: 'integer'),
                             new OA\Property(property: 'messages_count', type: 'integer'),
                             new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),

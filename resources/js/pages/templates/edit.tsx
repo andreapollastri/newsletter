@@ -50,7 +50,7 @@ function imageTag(url: string, alt: string): string {
     return `<img src="${url}" alt="${text}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;">`;
 }
 
-export default function TemplateEdit({ template, sampleBody, sample }: { template: { id: string | null; name: string; html_content: string }; sampleBody: string; sample: Record<string, string> }) {
+export default function TemplateEdit({ template, sampleBody, sample, badge }: { template: { id: string | null; name: string; html_content: string }; sampleBody: string; sample: Record<string, string>; badge: string }) {
     const viewer = useViewer();
     const form = useForm({ name: template.name, html_content: template.html_content });
     const insert = useRef<InsertIntoEditor | null>(null);
@@ -71,12 +71,16 @@ export default function TemplateEdit({ template, sampleBody, sample }: { templat
     const rendered = useMemo(() => {
         const merged = preview.includes('{{body}}') ? preview.replaceAll('{{body}}', sampleBody) : preview + sampleBody;
 
+        // "Powered by newsletter" closes every email that is sent: the preview shows it where it will be.
+        const end = merged.toLowerCase().lastIndexOf('</body>');
+        const complete = end === -1 ? merged + badge : merged.slice(0, end) + badge + merged.slice(end);
+
         return Object.entries(sample)
-            .reduce((html, [placeholder, value]) => html.replaceAll(`{{${placeholder}}}`, value), merged)
+            .reduce((html, [placeholder, value]) => html.replaceAll(`{{${placeholder}}}`, value), complete)
             .replaceAll('{{name}}', viewer.user?.name ?? '')
             .replaceAll('{{email}}', viewer.user?.email ?? '')
             .replaceAll(/\{\{(unsubscribe_url|preferences_url|view_in_browser_url)\}\}/g, '#');
-    }, [preview, sampleBody, sample, viewer.user]);
+    }, [preview, sampleBody, sample, badge, viewer.user]);
 
     const insertPicture = (event: FormEvent) => {
         event.preventDefault();

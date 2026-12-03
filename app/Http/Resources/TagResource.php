@@ -20,6 +20,9 @@ class TagResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'is_testing' => $this->is_testing,
+            // A public tag is a category people choose at sign-up and can leave on its own; its names for the public, by language.
+            'is_public' => $this->is_public,
+            'public_names' => (object) ($this->public_names ?? []),
             'subscribers_count' => $this->whenCounted('subscribers'),
             'messages_count' => $this->whenCounted('messages'),
             'created_at' => $this->created_at?->toIso8601String(),

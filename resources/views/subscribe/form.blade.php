@@ -31,7 +31,7 @@
             <fieldset>
                 <legend>{{ __('What would you like to receive?') }}</legend>
                 @foreach ($topics as $topic)
-                    <label class="choice"><input type="checkbox" name="topics[]" value="{{ $topic->id }}" @checked(in_array($topic->id, (array) old('topics', []), true))> {{ $topic->name }}</label>
+                    <label class="choice"><input type="checkbox" name="topics[]" value="{{ $topic->id }}" @checked(in_array($topic->id, (array) old('topics', []), true))> {{ $topic->publicName() }}</label>
                 @endforeach
             </fieldset>
         @endif

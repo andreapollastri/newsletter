@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\UserLocale;
 use Database\Factories\TagFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -23,6 +24,7 @@ class Tag extends Model
         'name',
         'is_testing',
         'is_public',
+        'public_names',
     ];
 
     /**
@@ -33,17 +35,48 @@ class Tag extends Model
         return [
             'is_testing' => 'boolean',
             'is_public' => 'boolean',
+            'public_names' => 'array',
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Whoever saves a tag — the page, the API, an import — the same holds: a testing tag is a
+        // tool of who sends and is never public, and names for the public belong to a public tag.
+        static::saving(function (Tag $tag): void {
+            $tag->is_public = $tag->is_public && ! $tag->is_testing;
+
+            $names = array_filter(array_map(
+                fn (mixed $name): string => is_string($name) ? mb_substr(trim($name), 0, 80) : '',
+                array_intersect_key($tag->public_names ?? [], array_flip(UserLocale::ALLOWED)),
+            ));
+
+            $tag->public_names = $tag->is_public && $names !== [] ? $names : null;
+        });
+    }
+
     /**
-     * The tags people see and choose for themselves, on the sign-up form and in their preferences.
+     * The public tags — the categories people see and choose for themselves: on the sign-up form,
+     * on the unsubscribe page (to leave one and keep the rest) and in their preferences. In the
+     * order of the names the reader sees.
      *
      * @return Collection<int, Tag>
      */
     public static function publicTopics(): Collection
     {
-        return static::query()->where('is_public', true)->where('is_testing', false)->orderBy('name')->get();
+        return static::query()->where('is_public', true)->where('is_testing', false)->get()
+            ->sortBy(fn (Tag $tag): string => mb_strtolower($tag->publicName()))->values();
+    }
+
+    /**
+     * The name the public reads: the one written for their language, else the English one, else
+     * the first one written, else the name of the tag.
+     */
+    public function publicName(?string $locale = null): string
+    {
+        $names = array_filter(array_map(fn (mixed $name): string => is_string($name) ? trim($name) : '', $this->public_names ?? []));
+
+        return $names[$locale ?? app()->getLocale()] ?? $names['en'] ?? (array_values($names)[0] ?? $this->name);
     }
 
     /**
