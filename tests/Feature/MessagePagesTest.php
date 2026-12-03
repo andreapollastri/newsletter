@@ -396,8 +396,8 @@ class MessagePagesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('messages/show')
-                ->where('stats.bounces', 1)
-                ->where('stats.sent', 1)
+                ->where('report.summary.bounces', 1)
+                ->where('report.summary.sent', 1)
                 ->has('sends.data', 1));
     }
 

@@ -10,14 +10,17 @@ use App\Mail\NewsletterMail;
 use App\Models\Campaign;
 use App\Models\Message;
 use App\Models\MessageSend;
+use App\Models\ReportShare;
 use App\Models\Segment;
 use App\Models\SenderIdentity;
+use App\Models\Subscriber;
 use App\Models\Tag;
 use App\Models\Template;
 use App\Models\User;
 use App\Services\MessageCompletionService;
 use App\Services\MessageDispatchService;
 use App\Services\MessageRenderer;
+use App\Services\Reports\MessageReport;
 use App\Support\MessageChecklist;
 use App\Support\NewsletterHtml;
 use App\Support\PlainText;
@@ -38,6 +41,8 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class MessageController extends Controller
 {
+    private const array RECIPIENT_FILTERS = ['all', 'opened', 'clicked', 'not_opened', 'bounced', 'failed'];
+
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', Message::class);
@@ -110,58 +115,57 @@ class MessageController extends Controller
         return redirect()->route('messages.edit', $message)->with('success', __('Message created.'));
     }
 
-    public function show(Request $request, Message $message): Response
+    /**
+     * The report of a message: the numbers, and the list of who received it.
+     */
+    public function show(Request $request, Message $message, MessageReport $reports, ReportController $shares): Response
     {
         $this->authorize('view', $message);
 
-        $message->load(['campaign:id,name', 'template:id,name', 'tags:id,name', 'excludedTags:id,name']);
-        $sends = MessageSend::query()->where('message_id', $message->id);
         $search = trim((string) $request->query('search'));
+        $show = in_array($request->query('show'), self::RECIPIENT_FILTERS, true) ? $request->query('show') : 'all';
+        $canExport = $request->user()->can('reports.export');
 
         return Inertia::render('messages/show', [
             'message' => self::row($message, $request->user()) + [
                 'template' => $message->template?->name,
                 'created_at' => $message->created_at?->toIso8601String(),
             ],
-            'filters' => ['search' => $search],
-            'stats' => [
-                'recipients' => (clone $sends)->count(),
-                'sent' => (clone $sends)->whereNotNull('sent_at')->count(),
-                'failed' => (clone $sends)->whereNotNull('failed_at')->count(),
-                'pending' => (clone $sends)->whereNull('sent_at')->whereNull('failed_at')->count(),
-                'unique_opens' => (clone $sends)->where('opens_count', '>', 0)->count(),
-                'total_opens' => (int) (clone $sends)->sum('opens_count'),
-                'unique_clicks' => (clone $sends)->where('clicks_count', '>', 0)->count(),
-                'total_clicks' => (int) (clone $sends)->sum('clicks_count'),
-                'bounces' => $message->bounces()->count(),
-                'unsubscribes' => DB::table('subscribers')->where('unsubscribed_from_message_id', $message->id)->count(),
-            ],
-            'links' => DB::table('message_clicks')
-                ->join('message_sends', 'message_clicks.message_send_id', '=', 'message_sends.id')
-                ->where('message_sends.message_id', $message->id)
-                ->selectRaw('message_clicks.url as url, COUNT(*) as clicks')
-                ->groupBy('message_clicks.url')
-                ->orderByDesc('clicks')
-                ->limit(25)
-                ->get(),
-            'sends' => (clone $sends)
-                ->with('subscriber:id,email,name')
+            'report' => $reports->build($message),
+            'filters' => ['search' => $search, 'show' => $show],
+            'sends' => MessageSend::query()
+                ->where('message_id', $message->id)
+                ->with(['subscriber' => fn ($subscriber) => $subscriber->withTrashed()->select('id', 'email', 'name', 'deleted_at'), 'bounce:id,message_send_id,type'])
                 ->when($search !== '', fn (Builder $query) => $query->whereHas('subscriber', fn (Builder $inner) => $inner
                     ->whereLike('email', "%{$search}%")->orWhereLike('name', "%{$search}%")))
+                ->when($show !== 'all', fn (Builder $query) => match ($show) {
+                    'opened' => $query->where('opens_count', '>', 0),
+                    'clicked' => $query->where('clicks_count', '>', 0),
+                    'not_opened' => $query->whereNotNull('sent_at')->where('opens_count', 0)->whereDoesntHave('bounce'),
+                    'bounced' => $query->whereHas('bounce'),
+                    default => $query->whereNull('sent_at')->whereNotNull('failed_at'),
+                })
                 ->latest('sent_at')
+                ->orderBy('id')
                 ->paginate(25)
                 ->withQueryString()
                 ->through(fn (MessageSend $send): array => [
                     'id' => $send->id,
-                    'subscriber_id' => $send->subscriber_id,
+                    'subscriber_id' => $send->subscriber?->trashed() ? null : $send->subscriber_id,
                     'email' => $send->subscriber?->email,
                     'name' => $send->subscriber?->name,
                     'sent_at' => $send->sent_at?->toIso8601String(),
+                    'delivered_at' => $send->delivered_at?->toIso8601String(),
                     'failed_at' => $send->failed_at?->toIso8601String(),
                     'error' => $send->error_message,
+                    'bounce' => $send->bounce?->type,
+                    'complained' => $send->complained_at !== null,
                     'opens' => $send->opens_count,
                     'clicks' => $send->clicks_count,
                 ]),
+            'shares' => $canExport ? $shares->shares(ReportShare::MESSAGE, $message) : [],
+            'reasons' => Subscriber::unsubscribeReasons(),
+            'can' => ['export' => $canExport],
         ]);
     }
 

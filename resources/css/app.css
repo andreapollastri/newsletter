@@ -114,10 +114,10 @@
     --input: oklch(1 0 0 / 16%);
     --ring: oklch(0.556 0 0);
     --chart-1: oklch(0.65 0.19 258);
-    --chart-2: oklch(0.72 0.15 165);
-    --chart-3: oklch(0.78 0.15 75);
-    --chart-4: oklch(0.7 0.2 305);
-    --chart-5: oklch(0.7 0.2 20);
+    --chart-2: oklch(0.69 0.15 165);
+    --chart-3: oklch(0.69 0.16 55);
+    --chart-4: oklch(0.68 0.2 305);
+    --chart-5: oklch(0.66 0.2 20);
     --sidebar: oklch(0.175 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.985 0 0);

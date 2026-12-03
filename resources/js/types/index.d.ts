@@ -16,7 +16,7 @@ export interface SharedProps {
     locale: string;
     locales: string[];
     timezone: string;
-    flash: { success?: string | null; error?: string | null; warning?: string | null };
+    flash: { success?: string | null; error?: string | null; warning?: string | null; shared_link?: string | null };
     unreadNotifications: number;
     sidebarOpen: boolean;
     errors: Record<string, string>;

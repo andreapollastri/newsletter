@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MailWebhookController;
 use App\Http\Controllers\PreferencesController;
+use App\Http\Controllers\SharedReportController;
 use App\Http\Controllers\SubscribeController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\Web\AccountController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RoleController;
 use App\Http\Controllers\Web\SegmentController;
 use App\Http\Controllers\Web\SenderIdentityController;
@@ -53,6 +55,10 @@ Route::post('/preferences/{subscriber}', [PreferencesController::class, 'update'
 Route::post('/preferences', [PreferencesController::class, 'sendLink'])->name('preferences.link')->middleware('throttle:subscribe');
 Route::get('/view/{messageSend}', [PreferencesController::class, 'message'])->name('messages.view');
 Route::get('/senders/{sender}/verify/{token}', [SenderIdentityController::class, 'verify'])->name('senders.verify');
+
+// A report shared with someone who has no account: read-only, expiring, revocable.
+Route::get('/r/{token}', [SharedReportController::class, 'show'])->name('reports.shared')->middleware('throttle:60,1');
+Route::get('/r/{token}/pdf', [SharedReportController::class, 'pdf'])->name('reports.shared.pdf')->middleware('throttle:10,1');
 
 // What mail providers report about emails already sent. Each call is verified by its own endpoint.
 Route::controller(MailWebhookController::class)->prefix('/webhooks/mail')->name('webhooks.mail.')->middleware('throttle:600,1')->withoutMiddleware([ValidateCsrfToken::class])->group(function (): void {
@@ -157,6 +163,15 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/updates/apply', [UpdateController::class, 'apply'])->name('updates.apply');
     Route::put('/updates/channel', [UpdateController::class, 'channel'])->name('updates.channel');
     Route::put('/updates/automatic', [UpdateController::class, 'automatic'])->name('updates.automatic');
+
+    // Reports
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/download', [ReportController::class, 'download'])->name('reports.download');
+    Route::get('/messages/{message}/report', [ReportController::class, 'message'])->name('messages.report');
+    Route::post('/reports/shares', [ReportController::class, 'share'])->name('reports.shares.store');
+    Route::delete('/reports/shares/{share}', [ReportController::class, 'revoke'])->name('reports.shares.destroy');
+    Route::post('/reports/schedules', [ReportController::class, 'schedule'])->name('reports.schedules.store');
+    Route::delete('/reports/schedules/{schedule}', [ReportController::class, 'unschedule'])->name('reports.schedules.destroy');
 
     Route::post('/senders/{sender}/verification', [SenderIdentityController::class, 'resend'])->name('senders.resend')->middleware('throttle:6,1');
     Route::resource('senders', SenderIdentityController::class)->only(['index', 'store', 'update', 'destroy']);
