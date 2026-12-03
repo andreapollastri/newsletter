@@ -1,4 +1,4 @@
-import { Activity, AtSign, Ban, ChartLine, FileCode2, Filter, Fingerprint, KeyRound, LayoutDashboard, ListPlus, Megaphone, RefreshCw, Send, Settings, ShieldCheck, Tag, Users, UsersRound, Workflow } from 'lucide-react';
+import { Activity, AtSign, Ban, ChartLine, FileCode2, Filter, Fingerprint, Images, Palette, KeyRound, LayoutDashboard, ListPlus, Megaphone, RefreshCw, Send, Settings, ShieldCheck, Tag, Users, UsersRound, Workflow } from 'lucide-react';
 import { msg } from '@/lib/i18n';
 import type { NavItem } from '@/types';
 
@@ -30,7 +30,11 @@ export const navigation: Array<{ label: string; items: NavItem[] }> = [
     },
     {
         label: msg('Content'),
-        items: [{ title: msg('Templates'), href: '/templates', icon: FileCode2, permission: 'templates.view' }],
+        items: [
+            { title: msg('Templates'), href: '/templates', icon: FileCode2, permission: 'templates.view' },
+            { title: msg('Media'), href: '/media', icon: Images, permission: ['messages.create', 'messages.update', 'templates.manage'] },
+            { title: msg('Brand kit'), href: '/brand', icon: Palette, permission: 'settings.manage' },
+        ],
     },
     {
         label: msg('Developers'),

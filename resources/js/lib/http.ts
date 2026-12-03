@@ -31,3 +31,22 @@ export async function request<T = unknown>(url: string, options: { method?: stri
 
     return (response.status === 204 ? undefined : await response.json()) as T;
 }
+
+/**
+ * The same call when the answer is a document (an email to show in a frame) rather than JSON.
+ */
+export async function requestText(url: string, body: unknown): Promise<string> {
+    const response = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html, application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xsrf() },
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { message?: string };
+        throw new Error(data.message ?? response.statusText);
+    }
+
+    return response.text();
+}

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Template;
+use App\Support\BrandKit;
+use App\Support\EmailBlocks;
 use App\Support\NewsletterHtml;
+use App\Support\StarterTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -100,6 +103,58 @@ class TemplateController extends Controller
         $copy = Template::create(['name' => $name, 'html_content' => $template->html_content, 'placeholders' => $template->placeholders]);
 
         return redirect()->route('templates.edit', $copy)->with('success', __('Template duplicated.'));
+    }
+
+    /**
+     * The gallery of templates to start from, drawn with the brand kit.
+     */
+    public function starters(): Response
+    {
+        $this->authorize('create', Template::class);
+
+        return Inertia::render('templates/starters', [
+            'starters' => collect(StarterTemplates::catalogue())->map(fn (array $starter, string $key): array => ['key' => $key] + $starter)->values(),
+            'canEditBrand' => request()->user()->can('settings.manage'),
+        ]);
+    }
+
+    public function starterPreview(Request $request, string $starter): HttpResponse
+    {
+        abort_unless($request->user()->can('templates.view') && StarterTemplates::exists($starter), 404);
+
+        return $this->sandboxed(NewsletterHtml::fillPlaceholders(
+            NewsletterHtml::mergeIntoTemplate(StarterTemplates::html($starter), EmailBlocks::render(EmailBlocks::sample(), $starter === 'midnight' ? ['text' => '#e5e7eb', 'surface' => '#111827'] + BrandKit::get() : null)),
+            $request->user()->name,
+            $request->user()->email,
+            '#',
+        ));
+    }
+
+    /**
+     * Adds a starter to the templates, as HTML that can be edited like any other.
+     */
+    public function useStarter(string $starter): RedirectResponse
+    {
+        $this->authorize('create', Template::class);
+        abort_unless(StarterTemplates::exists($starter), 404);
+
+        $base = StarterTemplates::catalogue()[$starter]['name'];
+        $name = $base;
+        for ($n = 2; Template::query()->where('name', $name)->exists(); $n++) {
+            $name = "{$base} {$n}";
+        }
+
+        $template = Template::create(['name' => $name, 'html_content' => StarterTemplates::html($starter), 'placeholders' => ['body', 'unsubscribe_url', 'preferences_url', 'view_in_browser_url', 'organisation_name', 'organisation_address']]);
+
+        return redirect()->route('templates.edit', $template)->with('success', __('Template added. It is yours now: change whatever you like.'));
+    }
+
+    private function sandboxed(string $html): HttpResponse
+    {
+        return response($html)
+            ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Content-Security-Policy', "sandbox; default-src 'none'; img-src * data:; style-src 'unsafe-inline' *; font-src *")
+            ->header('X-Robots-Tag', 'noindex');
     }
 
     /**

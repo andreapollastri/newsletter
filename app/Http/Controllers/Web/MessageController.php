@@ -11,6 +11,7 @@ use App\Models\Campaign;
 use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\ReportShare;
+use App\Models\SavedBlock;
 use App\Models\Segment;
 use App\Models\SenderIdentity;
 use App\Models\Subscriber;
@@ -22,6 +23,7 @@ use App\Services\MessageCompletionService;
 use App\Services\MessageDispatchService;
 use App\Services\MessageRenderer;
 use App\Services\Reports\MessageReport;
+use App\Support\EmailBlocks;
 use App\Support\MessageChecklist;
 use App\Support\NewsletterHtml;
 use App\Support\PlainText;
@@ -93,6 +95,7 @@ class MessageController extends Controller
                 'sender_identity_id' => null,
                 'text_content' => '',
                 'ab_test' => null,
+                'blocks' => null,
             ],
             'checklist' => [],
             'can' => ['update' => true, 'delete' => false, 'send' => false],
@@ -202,6 +205,7 @@ class MessageController extends Controller
                 'sender_identity_id' => $message->sender_identity_id,
                 'text_content' => (string) $message->text_content,
                 'ab_test' => $message->ab_test,
+                'blocks' => $message->blocks,
             ],
             'checklist' => MessageChecklist::for($message),
             'can' => [
@@ -271,6 +275,39 @@ class MessageController extends Controller
         $template = isset($data['template_id']) ? Template::query()->find($data['template_id']) : null;
 
         return response()->json(['text' => PlainText::fromHtml(NewsletterHtml::mergeIntoTemplate($template?->html_content, $data['html_content']))]);
+    }
+
+    /**
+     * Blocks that are being edited, drawn inside the chosen template: what the editor shows next to
+     * them. Sandboxed like every other preview.
+     */
+    public function blocksPreview(Request $request): HttpResponse|JsonResponse
+    {
+        abort_unless($request->user()->can('messages.update') || $request->user()->can('messages.create'), 403);
+
+        $data = $request->validate([
+            'template_id' => ['nullable', 'uuid', 'exists:templates,id'],
+            'blocks' => ['required', 'array'],
+            'body' => ['sometimes', 'boolean'],
+        ]);
+
+        // Only the body, as HTML to keep editing as text or to write the plain-text version from.
+        if ($data['body'] ?? false) {
+            return response()->json(['html' => EmailBlocks::render(EmailBlocks::normalise($data['blocks']))]);
+        }
+
+        $template = isset($data['template_id']) ? Template::query()->find($data['template_id']) : null;
+        $user = $request->user();
+
+        return response(NewsletterHtml::fillPlaceholders(
+            NewsletterHtml::absolutizeImageSources(NewsletterHtml::mergeIntoTemplate($template?->html_content, EmailBlocks::render(EmailBlocks::normalise($data['blocks'])))),
+            $user->name,
+            $user->email,
+            '#',
+        ))
+            ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Content-Security-Policy', "sandbox; default-src 'none'; img-src * data:; style-src 'unsafe-inline' *; font-src *")
+            ->header('X-Robots-Tag', 'noindex');
     }
 
     public function send(Message $message, MessageDispatchService $dispatcher): RedirectResponse
@@ -527,6 +564,7 @@ class MessageController extends Controller
             'senders' => SenderIdentity::query()->verified()->orderBy('name')->get(['id', 'name', 'email']),
             'defaultSender' => trim(config('mail.from.name').' <'.config('mail.from.address').'>'),
             'canSchedule' => $user->can('messages.send'),
+            'savedBlocks' => SavedBlock::query()->orderBy('name')->get(['id', 'name', 'block']),
         ];
     }
 
@@ -541,7 +579,8 @@ class MessageController extends Controller
             'campaign_id' => ['required', 'uuid', 'exists:campaigns,id'],
             'template_id' => ['required', 'uuid', 'exists:templates,id'],
             'subject' => ['required', 'string', 'max:255'],
-            'html_content' => ['required', 'string'],
+            'html_content' => ['required_without:blocks', 'nullable', 'string'],
+            'blocks' => ['nullable', 'array'],
             'status' => ['nullable', Rule::in([MessageStatus::Draft->value, MessageStatus::Ready->value])],
             'scheduled_at' => ['nullable', 'date'],
             'tag_ids' => ['array'],
@@ -566,6 +605,9 @@ class MessageController extends Controller
             throw ValidationException::withMessages(['tag_ids' => __('You cannot mix testing tags with normal tags on the same message.')]);
         }
 
+        // Written in blocks: the HTML that is stored and sent is drawn from them, here, not by the browser.
+        $blocks = isset($data['blocks']) ? EmailBlocks::normalise($data['blocks']) : null;
+
         $scheduledAt = $canSchedule && ! empty($data['scheduled_at']) ? Carbon::parse($data['scheduled_at'])->utc() : null;
         if ($scheduledAt !== null && $scheduledAt->isPast()) {
             throw ValidationException::withMessages(['scheduled_at' => __('Choose a time in the future.')]);
@@ -576,7 +618,8 @@ class MessageController extends Controller
                 'campaign_id' => $data['campaign_id'],
                 'template_id' => $data['template_id'],
                 'subject' => $data['subject'],
-                'html_content' => $data['html_content'],
+                'html_content' => $blocks === null ? $data['html_content'] : EmailBlocks::render($blocks),
+                'blocks' => $blocks,
                 'segment_id' => $data['segment_id'] ?? null,
                 'preheader' => filled($data['preheader'] ?? null) ? trim($data['preheader']) : null,
                 'sender_identity_id' => $data['sender_identity_id'] ?? null,

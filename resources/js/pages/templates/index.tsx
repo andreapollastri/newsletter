@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { FileCode2, MoreHorizontal, Plus } from 'lucide-react';
+import { FileCode2, LayoutTemplate, MoreHorizontal, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Confirm } from '@/components/confirm';
 import { SearchInput, TablePagination, Toolbar } from '@/components/data-table';
@@ -34,12 +34,20 @@ export default function TemplatesIndex({ templates, filters }: { templates: Pagi
             description={t('The HTML frame of your emails. The content of each message replaces {{body}}.')}
             actions={
                 manage && (
-                    <Button asChild>
-                        <Link href="/templates/create">
-                            <Plus className="size-4" />
-                            {t('New template')}
-                        </Link>
-                    </Button>
+                    <>
+                        <Button variant="outline" asChild>
+                            <Link href="/templates/starters">
+                                <LayoutTemplate className="size-4" />
+                                {t('Start from a template')}
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href="/templates/create">
+                                <Plus className="size-4" />
+                                {t('New template')}
+                            </Link>
+                        </Button>
+                    </>
                 )
             }
         >

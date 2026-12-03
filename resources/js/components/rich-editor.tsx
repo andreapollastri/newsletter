@@ -7,9 +7,9 @@ import {
 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { uploadImage } from '@/components/media-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { Toggle } from '@/components/ui/toggle';
-import { request } from '@/lib/http';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -122,10 +122,8 @@ export function RichEditor({ value, onChange, invalid }: { value: string; onChan
     }
 
     const upload = async (image: File) => {
-        const body = new FormData();
-        body.append('image', image);
         try {
-            const { url } = await request<{ url: string }>('/messages/images', { method: 'POST', body });
+            const { url } = await uploadImage(image);
             editor.chain().focus().setImage({ src: url, alt: '' }).run();
         } catch (error) {
             toast.error((error as Error).message || t('The image could not be uploaded.'));

@@ -208,6 +208,9 @@ class AutomationTest extends TestCase
         $this->assertSame([MessageStatus::Draft, 'Welcome!'], [$first->refresh()->status, $first->subject]);
         $this->assertNotNull($send->refresh()->sent_at);
 
+        $this->post("/messages/{$first->id}/duplicate")->assertRedirect();
+        $this->assertFalse(Message::query()->where('subject', 'like', 'Welcome! (%')->sole()->is_automated, 'a copy is an ordinary draft');
+
         $this->delete("/automations/{$automation->id}")->assertSessionHas('error');
         $this->post("/automations/{$automation->id}/pause");
         $this->delete("/automations/{$automation->id}")->assertRedirect('/automations');

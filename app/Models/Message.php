@@ -47,6 +47,7 @@ class Message extends Model
         'cancelled_at',
         'ab_test',
         'is_automated',
+        'blocks',
     ];
 
     /**
@@ -62,6 +63,7 @@ class Message extends Model
             'cancelled_at' => 'datetime',
             'ab_test' => 'array',
             'is_automated' => 'boolean',
+            'blocks' => 'array',
         ];
     }
 
@@ -174,6 +176,7 @@ class Message extends Model
     public function versionSnapshot(): array
     {
         return [
+            'blocks' => $this->blocks,
             'excluded_tag_ids' => $this->excludedTags()->pluck('tags.id')->sort()->values()->all(),
             'html_content' => (string) $this->html_content,
             'preheader' => $this->preheader,
@@ -207,6 +210,9 @@ class Message extends Model
                 $attributes[$optional] = is_string($snapshot[$optional]) ? $snapshot[$optional] : null;
             }
         }
+
+        // A version saved in blocks brings them back; one written as rich text leaves the editor in that mode.
+        $attributes['blocks'] = is_array($snapshot['blocks'] ?? null) ? $snapshot['blocks'] : null;
 
         if (array_key_exists('sender_identity_id', $snapshot)) {
             $attributes['sender_identity_id'] = $snapshot['sender_identity_id'] !== null && SenderIdentity::query()->whereKey($snapshot['sender_identity_id'])->exists() ? $snapshot['sender_identity_id'] : null;
@@ -364,10 +370,20 @@ class Message extends Model
      */
     public function replicate(?array $except = null): static
     {
-        return parent::replicate(array_merge($except ?? [], [
+        $copy = parent::replicate(array_merge($except ?? [], [
             'emails_sent_count',
             'opens_sum',
+            // What happened to the original did not happen to its copy.
+            'is_automated',
+            'paused_at',
+            'cancelled_at',
         ]));
+
+        if (is_array($copy->ab_test)) {
+            $copy->ab_test = ['winner' => null, 'started_at' => null, 'decided_at' => null] + array_diff_key($copy->ab_test, ['decided_by' => true]);
+        }
+
+        return $copy;
     }
 
     /**

@@ -1,6 +1,8 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, CircleAlert, CircleCheck, Copy, Eye, FlaskConical, History, Send, Trash2, TriangleAlert } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { BlockEditor, withIds, withoutIds, type Block, type SavedBlock } from '@/components/block-editor';
 import { Confirm } from '@/components/confirm';
 import { EmailPreviewDialog } from '@/components/email-preview';
 import { Field } from '@/components/field';
@@ -15,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useViewer } from '@/hooks/use-viewer';
 import { formatDateTime, isoToWallClock, wallClockToIso, zoneLabel } from '@/lib/dates';
@@ -38,6 +41,7 @@ interface MessageForm {
     sender_identity_id: number | null;
     text_content: string;
     ab_test: AbTestSettings | null;
+    blocks: unknown[] | null;
 }
 
 interface AbTestSettings {
@@ -66,6 +70,7 @@ interface Props {
     defaultSender: string;
     checklist: ChecklistItem[];
     canSchedule: boolean;
+    savedBlocks: SavedBlock[];
     can: { update: boolean; delete: boolean; send: boolean };
 }
 
@@ -153,7 +158,7 @@ function Checklist({ items, stale }: { items: ChecklistItem[]; stale: boolean })
     );
 }
 
-export default function MessageEdit({ message, campaigns, templates, tags, segments, senders, defaultSender, checklist, canSchedule, can }: Props) {
+export default function MessageEdit({ message, campaigns, templates, tags, segments, senders, defaultSender, checklist, canSchedule, savedBlocks, can }: Props) {
     const viewer = useViewer();
     const form = useForm({
         campaign_id: message.campaign_id ?? '',
@@ -170,6 +175,14 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
         text_content: message.text_content,
         ab_test: (message.ab_test ?? { enabled: false, variants: [{ subject: '' }], sample_percent: 20, metric: 'opens', hours: 4, automatic: true }) as AbTestSettings,
     });
+    // Written in blocks, or as one rich text: the blocks live here and travel with the form when it is saved.
+    const [blocks, setBlocks] = useState<Block[] | null>(message.blocks === null ? null : withIds(message.blocks));
+    const [blocksChanged, setBlocksChanged] = useState(false);
+    const changeBlocks = (next: Block[] | null) => {
+        setBlocks(next);
+        setBlocksChanged(true);
+    };
+    const dirty = form.isDirty || blocksChanged;
     const test = form.data.ab_test;
     const setTest = (changes: Partial<AbTestSettings>) => form.setData('ab_test', { ...test, ...changes });
     const [writingText, setWritingText] = useState(message.text_content !== '');
@@ -180,6 +193,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
     const [history, setHistory] = useState(false);
     const [sending, setSending] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [leavingBlocks, setLeavingBlocks] = useState(false);
     const exists = message.id !== null;
 
     useEffect(() => {
@@ -198,19 +212,42 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        form.transform((data) => ({ ...data, blocks: blocks === null ? null : withoutIds(blocks) }));
         if (exists) {
-            form.put(`/messages/${message.id}`, { preserveScroll: true });
+            form.put(`/messages/${message.id}`, { preserveScroll: true, onSuccess: () => setBlocksChanged(false) });
         } else {
             form.post('/messages');
         }
     };
 
+    const toBlocks = () => changeBlocks(form.data.html_content.replace(/<[^>]+>/g, '').trim() === '' ? [] : withIds([{ type: 'text', html: form.data.html_content }]));
+
+    // Back to one rich text: the server writes the HTML of the blocks, which then is edited as text.
+    const toSimple = () => {
+        if (blocks === null || blocks.length === 0) {
+            changeBlocks(null);
+
+            return;
+        }
+        request<{ html: string }>('/messages/blocks/preview', { method: 'POST', body: { blocks: withoutIds(blocks), body: true } })
+            .then((data) => {
+                form.setData('html_content', data.html);
+                changeBlocks(null);
+            })
+            .catch((error: Error) => toast.error(error.message));
+    };
+
     const scheduled = form.data.scheduled_at;
 
-    const startFromHtml = () => {
-        request<{ text: string }>('/messages/plain-text', { method: 'POST', body: { template_id: form.data.template_id || null, html_content: form.data.html_content || '<p></p>' } })
-            .then((data) => form.setData('text_content', data.text))
-            .catch(() => undefined);
+    const startFromHtml = async () => {
+        try {
+            // In blocks, the content to read is the HTML the server draws from them.
+            const html = blocks !== null && blocks.length > 0 ? (await request<{ html: string }>('/messages/blocks/preview', { method: 'POST', body: { blocks: withoutIds(blocks), body: true } })).html : form.data.html_content;
+            const data = await request<{ text: string }>('/messages/plain-text', { method: 'POST', body: { template_id: form.data.template_id || null, html_content: html || '<p></p>' } });
+            form.setData('text_content', data.text);
+        } catch {
+            // The box stays as it is: the automatic version is written when the message goes out anyway.
+        }
     };
 
     return (
@@ -227,19 +264,19 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                             </Link>
                         </Button>
                         {exists && (
-                            <Button type="button" variant="outline" onClick={() => setPreview(true)} disabled={form.isDirty} title={form.isDirty ? t('Save to preview the latest changes.') : undefined}>
+                            <Button type="button" variant="outline" onClick={() => setPreview(true)} disabled={dirty} title={dirty ? t('Save to preview the latest changes.') : undefined}>
                                 <Eye className="size-4" />
                                 {t('Preview')}
                             </Button>
                         )}
                         {exists && can.send && (
-                            <Button type="button" variant="outline" onClick={() => setTesting(true)} disabled={form.isDirty}>
+                            <Button type="button" variant="outline" onClick={() => setTesting(true)} disabled={dirty}>
                                 <FlaskConical className="size-4" />
                                 {t('Send Test')}
                             </Button>
                         )}
                         {exists && (
-                            <Button type="button" variant="outline" onClick={() => setHistory(true)} disabled={form.isDirty} title={form.isDirty ? t('Save first: the history shows what was saved.') : undefined}>
+                            <Button type="button" variant="outline" onClick={() => setHistory(true)} disabled={dirty} title={dirty ? t('Save first: the history shows what was saved.') : undefined}>
                                 <History className="size-4" />
                                 {t('History')}
                             </Button>
@@ -263,7 +300,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                 }
             >
                 <div className="grid items-start gap-6 lg:grid-cols-3">
-                    <Card className="lg:col-span-2">
+                    <Card className={blocks === null ? 'lg:col-span-2' : 'lg:col-span-3'}>
                         <CardHeader>
                             <CardTitle>{t('Content')}</CardTitle>
                         </CardHeader>
@@ -304,13 +341,25 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                             <Field label={t('Preheader')} htmlFor="preheader" error={form.errors.preheader} hint={t('The line mail programs show after the subject. Around 40–90 characters work best.')}>
                                 <Input id="preheader" maxLength={255} value={form.data.preheader} onChange={(event) => form.setData('preheader', event.target.value)} />
                             </Field>
-                            <Field
-                                label={t('Message Content')}
-                                error={form.errors.html_content}
-                                hint={t('This content will be inserted into the template in place of {{body}}. Placeholders: {{name}}, {{email}}')}
-                            >
-                                <RichEditor value={form.data.html_content} onChange={(html) => form.setData('html_content', html)} invalid={!!form.errors.html_content} />
-                            </Field>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-medium">{t('Message Content')}</p>
+                                    <p className="text-xs text-muted-foreground">{t('It takes the place of {{body}} in the template.')}</p>
+                                </div>
+                                <Tabs value={blocks === null ? 'simple' : 'blocks'} onValueChange={(mode) => (mode === 'blocks' ? toBlocks() : setLeavingBlocks(true))}>
+                                    <TabsList>
+                                        <TabsTrigger value="simple">{t('Simple')}</TabsTrigger>
+                                        <TabsTrigger value="blocks">{t('Blocks')}</TabsTrigger>
+                                    </TabsList>
+                                </Tabs>
+                            </div>
+                            {blocks === null ? (
+                                <Field error={form.errors.html_content} hint={t('Placeholders: {{name}}, {{email}}')}>
+                                    <RichEditor value={form.data.html_content} onChange={(html) => form.setData('html_content', html)} invalid={!!form.errors.html_content} />
+                                </Field>
+                            ) : (
+                                <BlockEditor blocks={blocks} onChange={changeBlocks} templateId={form.data.template_id || null} saved={savedBlocks} error={(form.errors as Record<string, string | undefined>).blocks} />
+                            )}
                             <Field
                                 label={t('Plain-text version')}
                                 htmlFor="text-content"
@@ -325,7 +374,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                     <div className="grid gap-2">
                                         <Textarea id="text-content" rows={10} className="font-mono text-sm" value={form.data.text_content} onChange={(event) => form.setData('text_content', event.target.value)} />
                                         <div className="flex flex-wrap gap-2">
-                                            <Button type="button" variant="outline" size="sm" onClick={startFromHtml}>
+                                            <Button type="button" variant="outline" size="sm" onClick={() => void startFromHtml()}>
                                                 {t('Start from the content')}
                                             </Button>
                                             <Button
@@ -350,7 +399,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                         className="justify-self-start"
                                         onClick={() => {
                                             setWritingText(true);
-                                            startFromHtml();
+                                            void startFromHtml();
                                         }}
                                     >
                                         {t('Write it by hand')}
@@ -360,8 +409,8 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                         </CardContent>
                     </Card>
 
-                    <div className="grid gap-6">
-                        {exists && checklist.length > 0 && <Checklist items={checklist} stale={form.isDirty} />}
+                    <div className={blocks === null ? 'grid gap-6' : 'grid items-start gap-6 lg:col-span-3 lg:grid-cols-3'}>
+                        {exists && checklist.length > 0 && <Checklist items={checklist} stale={dirty} />}
 
                         <Card>
                             <CardHeader>
@@ -544,7 +593,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                         </p>
                                     )}
                                     {exists && can.send && message.status === 'ready' && (
-                                        <Button type="button" variant="secondary" onClick={() => setSending(true)} disabled={form.isDirty}>
+                                        <Button type="button" variant="secondary" onClick={() => setSending(true)} disabled={dirty}>
                                             <Send className="size-4" />
                                             {t('Send Now')}
                                         </Button>
@@ -558,6 +607,17 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                 {exists && <EmailPreviewDialog src={`/messages/${message.id}/preview`} open={preview} onOpenChange={setPreview} title={form.data.subject} />}
                 {exists && testing && <TestDialog messageId={message.id as string} open onOpenChange={setTesting} />}
                 {exists && <VersionHistory basePath={`/messages/${message.id}/versions`} open={history} onOpenChange={setHistory} canDuplicate />}
+                <Confirm
+                    open={leavingBlocks}
+                    onOpenChange={setLeavingBlocks}
+                    title={t('Go back to the simple editor?')}
+                    description={t('The blocks become one text that you edit as a whole. It cannot be split into blocks again.')}
+                    confirmLabel={t('Use the simple editor')}
+                    onConfirm={() => {
+                        setLeavingBlocks(false);
+                        toSimple();
+                    }}
+                />
                 <Confirm
                     open={sending}
                     onOpenChange={setSending}

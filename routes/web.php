@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\AccountController;
 use App\Http\Controllers\Web\ApiTokenController;
 use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\AutomationController;
+use App\Http\Controllers\Web\BrandController;
 use App\Http\Controllers\Web\BundleController;
 use App\Http\Controllers\Web\CampaignController;
 use App\Http\Controllers\Web\ContentVersionController;
@@ -16,10 +17,12 @@ use App\Http\Controllers\Web\CustomFieldController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InvitationController;
+use App\Http\Controllers\Web\MediaController;
 use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RoleController;
+use App\Http\Controllers\Web\SavedBlockController;
 use App\Http\Controllers\Web\SegmentController;
 use App\Http\Controllers\Web\SenderIdentityController;
 use App\Http\Controllers\Web\SettingsController;
@@ -129,6 +132,9 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::resource('campaigns', CampaignController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::post('/messages/audience', [MessageController::class, 'audience'])->name('messages.audience');
     Route::post('/messages/images', [MessageController::class, 'uploadImage'])->name('messages.images');
+    Route::post('/messages/blocks/preview', [MessageController::class, 'blocksPreview'])->name('messages.blocks.preview');
+    Route::post('/saved-blocks', [SavedBlockController::class, 'store'])->name('saved-blocks.store');
+    Route::delete('/saved-blocks/{savedBlock}', [SavedBlockController::class, 'destroy'])->name('saved-blocks.destroy');
     Route::get('/messages/{message}/preview', [MessageController::class, 'preview'])->name('messages.preview');
     Route::post('/messages/{message}/send', [MessageController::class, 'send'])->name('messages.send');
     Route::post('/messages/{message}/test', [MessageController::class, 'test'])->name('messages.test');
@@ -141,9 +147,20 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::resource('messages', MessageController::class);
 
     // Content
+    Route::get('/templates/starters', [TemplateController::class, 'starters'])->name('templates.starters');
+    Route::get('/templates/starters/{starter}/preview', [TemplateController::class, 'starterPreview'])->name('templates.starters.preview');
+    Route::post('/templates/starters/{starter}', [TemplateController::class, 'useStarter'])->name('templates.starters.use');
     Route::post('/templates/preview', [TemplateController::class, 'preview'])->name('templates.preview');
     Route::post('/templates/{template}/duplicate', [TemplateController::class, 'duplicate'])->name('templates.duplicate');
     Route::resource('templates', TemplateController::class)->except(['show']);
+
+    // Pictures, and the look shared by blocks and starter templates
+    Route::get('/media', [MediaController::class, 'index'])->name('media.index');
+    Route::post('/media', [MediaController::class, 'store'])->name('media.store');
+    Route::delete('/media/{name}', [MediaController::class, 'destroy'])->name('media.destroy');
+    Route::get('/brand', [BrandController::class, 'edit'])->name('brand.edit');
+    Route::put('/brand', [BrandController::class, 'update'])->name('brand.update');
+    Route::post('/brand/preview', [BrandController::class, 'preview'])->name('brand.preview');
 
     // Version history of draft messages and of templates
     foreach (['message', 'template'] as $kind) {
