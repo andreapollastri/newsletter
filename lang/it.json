@@ -1672,5 +1672,10 @@
     "This browser cannot use passkeys.": "Questo browser non può usare le passkey.",
     "Use a passkey": "Usa una passkey",
     "Use a passkey or a security key": "Usa una passkey o una chiave di sicurezza",
-    "Use a passkey or a security key of this account.": "Usa una passkey o una chiave di sicurezza di questo account."
+    "Use a passkey or a security key of this account.": "Usa una passkey o una chiave di sicurezza di questo account.",
+    "A newsletter system you host yourself.": "Un sistema di newsletter che ospiti tu.",
+    "Keep the list.": "La lista resta tua.",
+    "Lists, campaigns and automations — and the subscribers stay yours.": "Liste, campagne e automazioni — e gli iscritti restano tuoi.",
+    "Self-hosted newsletter": "Newsletter sul tuo server",
+    "Send it.": "Inviala."
 }
