@@ -573,8 +573,14 @@ class SingleSignOnTest extends TestCase
             'create_users' => true,
             'allowed_domains' => 'example.com, example.org',
             'default_role' => Permissions::MANAGER,
+            'role_claim' => 'roles',
+            'role_map' => 'editors='.Permissions::EDITOR.', bad rule,=nothing',
+            'sync_roles' => true,
         ]]);
         User::factory()->create();
+
+        $this->assertSame([['value' => 'editors', 'role' => Permissions::EDITOR]], SsoProvider::fromEnvironment()->role_map);
+        $this->assertSame(['roles', true], [SsoProvider::fromEnvironment()->role_claim, SsoProvider::fromEnvironment()->sync_roles]);
 
         $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('providers.0.slug', 'company')->where('providers.0.name', 'Company login'));
 
