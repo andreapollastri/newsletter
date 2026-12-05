@@ -1,4 +1,4 @@
-# Newsletter 3.1.0 — the documentation
+# Newsletter 3.2.0 — the documentation
 
 Source: https://newsletter.web.ap.it/
 
@@ -8,7 +8,7 @@ URL: https://newsletter.web.ap.it/
 
 Newsletter is an open-source, self-hosted Laravel app for email newsletters: segments, a block editor, automations, A/B tests, reports to download and share, a privacy toolkit for the GDPR, a REST API and an MCP server.
 
-v3.1.0Events and webhooks for automations, categories people choose, records in search
+v3.2.0Events and webhooks for automations, categories people choose, records in search
  Send newsletters.Keep the list.
 
  Newsletter is a Laravel app for email newsletters: segments and custom fields, a block editor, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.
@@ -1301,7 +1301,7 @@ By hand, it is the usual sequence:
 
 Terminal
 php artisan down
-git fetch --tags && git checkout 3.1.0
+git fetch --tags && git checkout 3.2.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -1358,6 +1358,15 @@ Public sign-up stays on if the installation has subscribers (see above); the Adm
 The public pages take the look of the brand kit.
 Last access on the Users page starts to fill in as people use the application.
 
+From 3.1.x to 3.2.0
+
+Nothing to do: no migrations. What you will notice:
+
+The sign-in page has a new layout, the one every product of the family shares.
+A passkey counts as a second factor after the password, beside the authenticator app and codes by email.
+The provider in .env can map its roles too: SSO_OIDC_ROLE_CLAIM, SSO_OIDC_ROLE_MAP and SSO_OIDC_SYNC_ROLES.
+Audit log: AUDIT_MASK_IP shortens the addresses it keeps; AUDIT_RETENTION_DAYS says how long entries stay.
+
 From 3.0.x to 3.1.0
 
 Nothing to do: the update migrates by itself (two migrations, both additive). What you will notice:
@@ -1379,6 +1388,23 @@ Every release, newest first.
 All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
+
+[3.2.0] - 2026-12-05
+
+Added
+
+Passkeys as a second factor. After the password, a passkey or security key of the same account counts too, beside the authenticator app (and its recovery codes) and codes by email.
+Roles from the provider in the environment: SSO_OIDC_ROLE_CLAIM, SSO_OIDC_ROLE_MAP and SSO_OIDC_SYNC_ROLES, for the provider described in .env, like the one set up in the interface.
+Single sign-on: a Checkin preset (with its roles claim), Zitadel, and role claims nested in objects.
+Audit log, GDPR options: addresses can be shortened (AUDIT_MASK_IP), entries are kept AUDIT_RETENTION_DAYS, and deleted accounts keep their history under a pseudonym.
+
+Changed
+
+The sign-in page of the family. The sign-in, the second factor, the code by email, the password reset and the confirmation share one full-screen layout with the other products: the form on one side and, from 1024px, a dark panel in Newsletter's blue with the motto Send it. Keep the list. It fits the window at any size — a 13" laptop included — and keeps still when the system asks for reduced motion. In every language of the interface.
+
+Docs
+
+How the roles claim and its rules choose the role, with Checkin as the example; the audit log and its GDPR rules; new screenshots and a new clip in the tour; the family of products in the footer.
 
 [3.1.0] - 2026-12-03
 

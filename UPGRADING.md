@@ -20,7 +20,7 @@ By hand, it is the usual sequence:
 
 ```bash
 php artisan down
-git fetch --tags && git checkout 3.1.0
+git fetch --tags && git checkout 3.2.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -77,6 +77,15 @@ Nothing to do: the update migrates by itself. What you will notice:
 - **Public sign-up** stays on if the installation has subscribers (see above); the Administrators get a notice.
 - The **public pages** take the look of the brand kit.
 - **Last access** on the Users page starts to fill in as people use the application.
+
+## From 3.1.x to 3.2.0
+
+Nothing to do: no migrations. What you will notice:
+
+- **The sign-in page** has a new layout, the one every product of the family shares.
+- **A passkey counts as a second factor** after the password, beside the authenticator app and codes by email.
+- **The provider in `.env`** can map its roles too: `SSO_OIDC_ROLE_CLAIM`, `SSO_OIDC_ROLE_MAP` and `SSO_OIDC_SYNC_ROLES`.
+- **Audit log**: `AUDIT_MASK_IP` shortens the addresses it keeps; `AUDIT_RETENTION_DAYS` says how long entries stay.
 
 ## From 3.0.x to 3.1.0
 
