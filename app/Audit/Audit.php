@@ -31,6 +31,30 @@ final class Audit
     }
 
     /**
+     * After an account is deleted, its entries keep what happened but no longer say who it was: the
+     * name and email become a pseudonym (the same in every language), and the address and browser are
+     * removed (GDPR, art. 17).
+     * Returns the pseudonym.
+     */
+    public static function forget(Model $person): string
+    {
+        $id = (string) $person->getKey();
+        $alias = 'Deleted account #'.substr(hash_hmac('sha256', $person::class.'|'.$id, (string) config('app.key')), 0, 10);
+        $email = $person->getAttribute('email');
+        $blank = ['ip_address' => null, 'user_agent' => null];
+
+        Activity::query()->where('causer_type', $person::class)->where('causer_id', $id)->update(['causer_label' => $alias] + $blank);
+        Activity::query()->where('subject_type', $person::class)->where('subject_id', $id)->update(['subject_label' => $alias, 'properties' => null, 'attribute_changes' => null] + $blank);
+
+        if (is_string($email) && $email !== '') {
+            // Failed attempts name the address that was typed, even when it matched no account at the time.
+            Activity::query()->whereNull('subject_id')->where('subject_label', $email)->update(['subject_label' => $alias, 'properties' => null] + $blank);
+        }
+
+        return $alias;
+    }
+
+    /**
      * @param  array<string, mixed>  $properties
      */
     private static function write(string $log, string $event, ?Model $subject, ?Model $causer, array $properties): void

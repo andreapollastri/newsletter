@@ -41,6 +41,12 @@ async function signIn(page) {
     await page.fill('#email', arg('email', 'admin@newsletter.test'));
     await page.fill('#password', arg('password', 'password'));
     await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    // Single sign-on and security ask for the password once more.
+    await page.goto(`${base}/settings/sso`);
+    if (page.url().includes('confirm-password')) {
+        await page.fill('#password', arg('password', 'password'));
+        await Promise.all([page.waitForURL(/settings\/sso/), page.click('button[type=submit]')]);
+    }
 }
 
 async function settle(page) {
@@ -251,6 +257,23 @@ if (process.argv.includes('--video') && inBlocks) {
         rmSync(raw, { recursive: true });
         console.log(`recording: ${frames.length} frames → docs/media/block-editor.*`);
     }
+}
+
+// Single sign-on: a provider open on the roles claim and its rules; the sign-in page with the provider.
+if (!only.length || only.includes('sso-provider')) {
+    await page.goto(`${base}/settings/sso`, { waitUntil: 'networkidle' });
+    await button(page, 'Actions').first().click();
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    await page.waitForTimeout(600);
+    await page.getByText('Claim that carries groups or roles').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(300);
+    await shot(page, 'sso-provider', { claim: page.getByText('Claim that carries groups or roles'), rules: button(page, /Add a rule/) });
+    await page.keyboard.press('Escape');
+}
+if (!only.length || only.includes('login')) {
+    const visitor = await (await context()).newPage();
+    await visitor.goto(`${base}/login`);
+    await shot(visitor, 'login', { sso: visitor.getByText(/Continue with/).first() });
 }
 
 await browser.close();

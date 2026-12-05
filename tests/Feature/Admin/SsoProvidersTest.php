@@ -73,9 +73,9 @@ class SsoProvidersTest extends TestCase
             ->where('providers', [])
             ->where('ssoOnly', false)
             ->where('callbackPattern', 'https://localhost/auth/sso/{name}/callback')
-            ->has('presets', 8)
-            ->where('presets.0.id', 'entra')
-            ->where('presets.6.id', 'checkin')
+            ->has('presets', 9)
+            ->where('presets.0.id', 'checkin')
+            ->where('presets.8.id', 'custom')
             ->where('roles', ['Administrator', 'Analyst', 'Editor', 'Manager']));
     }
 

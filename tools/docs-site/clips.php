@@ -75,4 +75,14 @@ return [
             ['img' => 'dashboard-dark', 'cam' => [1, .5, 0], 'cur' => null, 'cap' => 'Light or dark, in six languages.', 'ms' => 2400],
         ],
     ],
+    'access' => [
+        'title' => 'One account, every door',
+        'sub' => 'Single sign-on with roles, and the audit log',
+        'shots' => [
+            ['img' => 'login', 'cam' => [1.6, .5, .42], 'cur' => [.5, .417], 'click' => true, 'cap' => 'Continue with Checkin — or Entra ID, Google, Okta, Keycloak, any OpenID Connect provider.', 'ms' => 2800],
+            ['img' => 'sso-provider', 'cam' => [1.5, .8, .3], 'cur' => [.78, .35], 'cap' => 'The roles claim of the provider chooses the role: admin → Administrator, editor → Editor.', 'ms' => 3200],
+            ['img' => 'sso-provider', 'cam' => [1.5, .8, .5], 'cur' => [.977, .497], 'click' => true, 'cap' => 'Follow the provider at every sign-in, or only when the account is created.', 'ms' => 2800],
+            ['img' => 'audit', 'cam' => [1.25, .5, .55], 'cur' => [.39, .767], 'cap' => 'The audit log: who signed in, who tried, who changed what — kept the way the GDPR asks.', 'ms' => 3000],
+        ],
+    ],
 ];

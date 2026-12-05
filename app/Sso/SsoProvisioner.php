@@ -150,7 +150,7 @@ final class SsoProvisioner
             return null;
         }
 
-        $values = array_map(strval(...), array_filter((array) ($claims[$provider->role_claim] ?? []), is_scalar(...)));
+        $values = array_map(strval(...), array_filter((array) (array_key_exists($provider->role_claim, $claims) ? $claims[$provider->role_claim] : data_get($claims, $provider->role_claim, [])), is_scalar(...)));
 
         foreach ($provider->role_map as $rule) {
             if (in_array((string) ($rule['value'] ?? ''), $values, true)) {
