@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.0] - 2026-12-05
+
+### Added
+
+- **Passkeys as a second factor.** After the password, a passkey or security key of the same account counts too, beside the authenticator app (and its recovery codes) and codes by email.
+- **Roles from the provider in the environment**: `SSO_OIDC_ROLE_CLAIM`, `SSO_OIDC_ROLE_MAP` and `SSO_OIDC_SYNC_ROLES`, for the provider described in `.env`, like the one set up in the interface.
+- **Single sign-on**: a Checkin preset (with its roles claim), Zitadel, and role claims nested in objects.
+- **Audit log, GDPR options**: addresses can be shortened (`AUDIT_MASK_IP`), entries are kept `AUDIT_RETENTION_DAYS`, and deleted accounts keep their history under a pseudonym.
+
+### Changed
+
+- **The sign-in page of the family.** The sign-in, the second factor, the code by email, the password reset and the confirmation share one full-screen layout with the other products: the form on one side and, from 1024px, a dark panel in Newsletter's blue with the motto *Send it. Keep the list.* It fits the window at any size — a 13" laptop included — and keeps still when the system asks for reduced motion. In every language of the interface.
+
+### Docs
+
+- How the roles claim and its rules choose the role, with Checkin as the example; the audit log and its GDPR rules; new screenshots and a new clip in the tour; the family of products in the footer.
+
+---
+
 ## [3.1.0] - 2026-12-03
 
 ### Added
