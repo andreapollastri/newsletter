@@ -15,7 +15,12 @@ return [
      * Entries older than this are pruned by the scheduler (`activitylog:clean`).
      * Settings → Privacy can shorten or lengthen it (`audit.retention_days`).
      */
-    'clean_after_days' => 365,
+    'clean_after_days' => max(1, (int) env('AUDIT_RETENTION_DAYS', 365)),
+
+    /*
+     * With AUDIT_MASK_IP on, addresses are kept shortened (IPv4 /24, IPv6 /48): the network, not the device.
+     */
+    'mask_ip' => (bool) env('AUDIT_MASK_IP', false),
 
     'default_log_name' => 'actions',
 

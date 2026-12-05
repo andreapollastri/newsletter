@@ -1667,5 +1667,10 @@
     "Choose what you no longer want to receive from :app.": "Choose what you no longer want to receive from :app.",
     "Only some of it": "Only some of it",
     "Stop receiving the ones ticked": "Stop receiving the ones ticked",
-    "Or stop receiving anything at all.": "Or stop receiving anything at all."
+    "Or stop receiving anything at all.": "Or stop receiving anything at all.",
+    "Sign in again to go on.": "Sign in again to go on.",
+    "This browser cannot use passkeys.": "This browser cannot use passkeys.",
+    "Use a passkey": "Use a passkey",
+    "Use a passkey or a security key": "Use a passkey or a security key",
+    "Use a passkey or a security key of this account.": "Use a passkey or a security key of this account."
 }

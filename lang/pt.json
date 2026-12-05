@@ -1667,5 +1667,10 @@
     "Choose what you no longer want to receive from :app.": "Escolha o que já não quer receber de :app.",
     "Only some of it": "Só uma parte",
     "Stop receiving the ones ticked": "Deixar de receber as assinaladas",
-    "Or stop receiving anything at all.": "Ou deixar de receber tudo."
+    "Or stop receiving anything at all.": "Ou deixar de receber tudo.",
+    "Sign in again to go on.": "Inicie sessão novamente para continuar.",
+    "This browser cannot use passkeys.": "Este navegador não pode usar passkeys.",
+    "Use a passkey": "Usar uma passkey",
+    "Use a passkey or a security key": "Usar uma passkey ou uma chave de segurança",
+    "Use a passkey or a security key of this account.": "Use uma passkey ou uma chave de segurança desta conta."
 }

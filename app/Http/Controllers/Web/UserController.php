@@ -187,10 +187,11 @@ class UserController extends Controller
             return back()->with('error', __('This person owns campaigns: suspend the account instead, or move the campaigns first.'));
         }
 
-        Audit::action('users.deleted', null, ['email' => $user->email, 'name' => $user->name]);
-
         $user->tokens()->delete();
         $user->delete();
+
+        // What happened stays in the audit log; who it was does not (GDPR, art. 17).
+        Audit::action('users.deleted', null, ['account' => Audit::forget($user)]);
 
         return back()->with('success', __('User deleted.'));
     }

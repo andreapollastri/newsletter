@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\EmailCodeController;
+use App\Http\Controllers\Auth\PasskeyChallengeController;
 use App\Http\Controllers\AutomationWebhookController;
 use App\Http\Controllers\MailWebhookController;
 use App\Http\Controllers\PreferencesController;
@@ -99,6 +100,12 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/email-code', [EmailCodeController::class, 'show'])->name('email-code.show');
     Route::post('/email-code', [EmailCodeController::class, 'store'])->name('email-code.store');
     Route::post('/email-code/resend', [EmailCodeController::class, 'resend'])->name('email-code.resend');
+
+    // A passkey or a security key of the same account as the second factor, after the password.
+    Route::middleware('throttle:two-factor')->group(function (): void {
+        Route::get('/two-factor-challenge/passkey/options', [PasskeyChallengeController::class, 'options'])->name('two-factor.passkey.options');
+        Route::post('/two-factor-challenge/passkey', [PasskeyChallengeController::class, 'store'])->name('two-factor.passkey');
+    });
 });
 
 /*

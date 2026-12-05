@@ -116,4 +116,43 @@ class AuditLogTest extends TestCase
 
         $this->assertSame(['recent'], Activity::query()->where('log_name', 'tags')->pluck('subject_label')->all());
     }
+
+    public function test_a_deleted_account_keeps_its_history_but_not_who_it_was(): void
+    {
+        $admin = User::factory()->create(['email' => 'admin@example.com']);
+        $ada = User::factory()->create(['email' => 'ada@example.com']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->post('/login', ['email' => 'ada@example.com', 'password' => 'wrong-password']);
+
+        $this->actingAs($ada)->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->post('/tags', ['name' => 'by-ada']);
+        $this->actingAs($admin)->delete("/users/{$ada->id}")->assertRedirect();
+
+        $this->assertSame(0, Activity::query()->where('causer_label', 'ada@example.com')->orWhere('subject_label', 'ada@example.com')->count());
+
+        $created = Activity::query()->where('log_name', 'tags')->where('event', 'created')->firstOrFail();
+        $this->assertStringStartsWith('Deleted account #', $created->causer_label);
+        $this->assertNull($created->ip_address);
+        $this->assertNull($created->user_agent);
+
+        $failed = Activity::query()->where('event', 'auth.failed')->firstOrFail();
+        $this->assertSame($created->causer_label, $failed->subject_label);
+        $this->assertNull($failed->properties?->get('email'));
+
+        $deleted = Activity::query()->where('event', 'users.deleted')->firstOrFail();
+        $this->assertSame('admin@example.com', $deleted->causer_label);
+        $this->assertSame($created->causer_label, $deleted->properties['account']);
+    }
+
+    public function test_addresses_can_be_kept_shortened(): void
+    {
+        config(['activitylog.mask_ip' => true]);
+        User::factory()->create(['email' => 'ada@example.com', 'password' => 'Secret-Passw0rd!']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->post('/login', ['email' => 'ada@example.com', 'password' => 'Secret-Passw0rd!']);
+        $this->assertSame('203.0.113.0', Activity::query()->where('event', 'auth.login')->value('ip_address'));
+
+        $this->assertSame('2001:db8:85a3::', Activity::address('2001:db8:85a3:8d3:1319:8a2e:370:7348'));
+        $this->assertNull(Activity::address('not-an-address'));
+    }
 }

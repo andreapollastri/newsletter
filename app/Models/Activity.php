@@ -29,13 +29,32 @@ class Activity extends SpatieActivity
 
             $request = app()->runningInConsole() && ! app()->runningUnitTests() ? null : request();
 
-            $activity->ip_address ??= $request?->ip();
+            $activity->ip_address ??= self::address($request?->ip());
             $activity->user_agent ??= $request === null ? null : mb_substr((string) $request->userAgent(), 0, 512);
             $activity->causer_label ??= self::labelFor($activity->causer);
             $activity->subject_label ??= self::labelFor($activity->subject);
 
             return null;
         });
+    }
+
+    /**
+     * The address as it is kept: whole, or shortened when `AUDIT_MASK_IP` is on.
+     */
+    public static function address(?string $ip): ?string
+    {
+        if ($ip === null || $ip === '' || ! config('activitylog.mask_ip')) {
+            return $ip;
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return preg_replace('/\.\d+$/', '.0', $ip);
+        }
+
+        $packed = @inet_pton($ip);
+
+        // An IPv6 address keeps its first 48 bits: the network, not the device.
+        return $packed === false ? null : (inet_ntop(substr($packed, 0, 6).str_repeat("\0", 10)) ?: null);
     }
 
     public static function labelFor(?Model $model): ?string
