@@ -1,0 +1,63 @@
+{
+  "what-is-newsletter": {
+    "title": "What is Newsletter?",
+    "kind": "explainer",
+    "summary": "A complete newsletter system on your own server: blocks, segments, automations, A/B tests and reports, sent through your mail driver.",
+    "transcript": "Meet Newsletter, a complete newsletter system for Laravel, on your own server. With a mailing SaaS your subscribers live on someone else's servers, at their price per contact and under their rules. With Newsletter you write in blocks, heading, text, picture, button, columns, and see the email as it arrives, on a phone too, with an HTML and MJML editor for templates. Segments describe the right people by rules, automations send emails, waits and tags on each person's own clock, and A/B tests pick the better subject. Everything goes out on your queue through any Laravel mail driver, Amazon SES, Resend, Postmark, Mailgun or any SMTP, and opens, clicks and bounces come back as reports you can download, share and schedule. Double opt-in, one-click unsubscribe, export and erasure, six languages, roles, passkeys, single sign-on, a REST API and an MCP server for AI clients are built in. Send newsletters, keep the list.",
+    "poster": 3.6,
+    "music": {
+      "style": "bright",
+      "seed": 43
+    },
+    "pages": [
+      "/docs/"
+    ],
+    "seconds": 53.6
+  },
+  "demo-panel": {
+    "title": "Write, send, automate, measure",
+    "kind": "demo",
+    "label": "Demo · Web panel",
+    "summary": "The real panel: a message in blocks, the checklist before sending, an automation, the reports and the audience.",
+    "transcript": "The block editor with the email beside it; the checklist, the audience and the preview before sending; an automation of emails, waits and tags; the reports of a campaign, downloaded, shared and scheduled; and the audience, with segments, custom fields and the timeline of a person.",
+    "poster": 3.0,
+    "music": {
+      "style": "calm",
+      "seed": 47
+    },
+    "pages": [
+      "/docs/writing-messages/"
+    ],
+    "seconds": 93.0
+  },
+  "privacy-gdpr": {
+    "title": "A list you can defend",
+    "kind": "explainer",
+    "summary": "Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.",
+    "transcript": "Privacy and the GDPR in Newsletter. The public form uses a double opt-in and keeps both steps, when and from where the person asked and confirmed, as proof of consent. A preference centre in their language lets people choose their categories, take a break or leave, and every message carries a one-click unsubscribe. On a subscriber's page, Download everything we hold gives one JSON file, and Erase personal data removes the person while the numbers stay, tied to nobody; the suppression list keeps only a keyed hash of each address. Tracking can be full, without request details, or off, and the retention you choose is applied every night, all on your own server. Your list, your server, your rules.",
+    "poster": 3.3,
+    "music": {
+      "style": "steady",
+      "seed": 53
+    },
+    "pages": [
+      "/docs/privacy-gdpr/"
+    ],
+    "seconds": 45.4
+  },
+  "access": {
+    "title": "One account, every door",
+    "kind": "explainer",
+    "summary": "A second factor for everyone, single sign-on with your organisation’s account, roles with permissions and an audit log.",
+    "transcript": "Sign-in and security in Newsletter. A password, then a second factor of each person's choice: an authenticator app, a passkey or a code by email. Single sign-on with the account of your organisation through Checkin, Entra ID, Google, Okta, Keycloak or any OpenID Connect provider, with PKCE and verified ID tokens, roles from the provider and accounts created at the first sign-in. Administrators, managers, editors, analysts and the roles you build from the permission matrix, and an audit log of who did what, from where and when, kept as long as the GDPR asks and then deleted.",
+    "poster": 3.3,
+    "music": {
+      "style": "airy",
+      "seed": 37
+    },
+    "pages": [
+      "/docs/single-sign-on/"
+    ],
+    "seconds": 36.2
+  }
+}

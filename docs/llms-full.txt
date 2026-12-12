@@ -31,6 +31,17 @@ Resend
 Mailgun
 any Laravel mailer
 
+WatchNewsletter, in a minute
+Hand-drawn explainers and a demo of the real panel. Sound on.
+
+What is Newsletter? A complete newsletter system on your own server: blocks, segments, automations, A/B tests and reports, sent through your mail driver.
+
+Write, send, automate, measure The real panel: a message in blocks, the checklist before sending, an automation, the reports and the audience.
+
+A list you can defend Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.
+
+One account, every door A second factor for everyone, single sign-on with your organisation’s account, roles with permissions and an audit log.
+
  Why
  A newsletter tool you own,
 for the list you built.
@@ -173,6 +184,69 @@ Sent to 213 people: 41.9% opened it, 11.9% clicked,
  Self-updatesNightly, with backup and rollback
  Provider webhooksResend, Postmark, Mailgun, SES
 
+Security · GDPR · ownershipA list you own,
+and can defend.
+Your subscribers are personal data, and your list is worth more than any plan. Keep both on your server, with consent you can prove and rights you can honour in one click.
+
+ You own the list
+Subscribers, consents, messages and statistics live in your database. No per-contact price, no export to beg for.
+ Self-hosted, MIT licence
+ Any Laravel mail driver: SES, Resend, SMTP…
+ Import and export, safely
+
+ GDPR, built in
+The toolkit a data protection officer asks for, not a checkbox.
+ Double opt-in with proof of consent
+ One-click unsubscribe and a preference centre
+ Access, portability and erasure per person
+ Tracking full, without details, or off
+
+ Secure by default
+Every person with the role they need, and every change on the record.
+ Roles and a permission matrix
+ Passkeys, two factors, single sign-on
+ A hashed suppression list, an audit log
+
+A list you can defend Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.
+
+Built forOne newsletter system,
+four ways to use it
+No per-contact pricing, so it grows with you instead of billing you.
+
+ ForDevelopers
+A Laravel app you can read, extend and integrate.
+ REST API with OpenAPI
+ MCP server for AI clients
+ The standard Laravel queue and mailer
+
+ ForAgencies
+Newsletters for your clients, with the right people writing, sending and reading.
+ Editors who cannot send, analysts who only read
+ Brand kits and templates
+ Reports to download, share and schedule
+
+ ForHosting providers
+Offer newsletters to your customers on your own infrastructure, without a SaaS in between.
+ One install per customer or brand
+ Their own sending domain and driver
+ Six languages, every time zone
+
+ ForSysadmins & DPOs
+A system you can run boringly and answer for in an audit.
+ Retention applied every night
+ Audit log, single sign-on
+ Self-updates and scheduled tasks
+
+Works withPart of a family of tools
+you host yourself
+Deploy it in minutes, sign in with the accounts you already have.
+
+ Cipi
+Newsletter is a Laravel app: Cipi deploys it on your own VPS with zero downtime, HTTPS, the queue worker and the scheduler. The guide is in Production.
+Take it to production Checkin
+Single sign-on with Checkin, the family’s own login portal, among the presets — roles read from its claims.
+Single sign-on
+
  Quickstart
  Five steps, a few minutes
 
@@ -222,7 +296,8 @@ URL: https://newsletter.web.ap.it/docs/
 
 Everything Newsletter does, and where each part is explained.
 
-Install itClone, set up, build: a few minutes on a server with PHP 8.4.
+What is Newsletter? A complete newsletter system on your own server: blocks, segments, automations, A/B tests and reports, sent through your mail driver.
+ Install itClone, set up, build: a few minutes on a server with PHP 8.4.
  Write a messageBlocks or rich text, a brand kit, templates, merge tags.
  AutomateA welcome series, a follow-up: emails, waits and tags.
  IntegrateThe REST API and the MCP server for AI clients.
@@ -459,6 +534,7 @@ URL: https://newsletter.web.ap.it/docs/writing-messages/
 
 The simple editor, blocks, the brand kit, pictures, merge tags and templates.
 
+Write, send, automate, measure The real panel: a message in blocks, the checklist before sending, an automation, the reports and the audience.
 A message belongs to a campaign, uses a template and has a subject, an optional preheader (the line mail programs show after the subject) and its content. The content takes the place of {{body}} in the template.
 
 Simple editor or blocks
@@ -848,6 +924,7 @@ URL: https://newsletter.web.ap.it/docs/single-sign-on/
 
 Single sign-on (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for Microsoft Entra ID, Google, Okta, Keycloak, Auth…
 
+One account, every door A second factor for everyone, single sign-on with your organisation’s account, roles with permissions and an audit log.
 Single sign-on (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Checkin; any other provider works from its issuer address.
 
 Add a provider and copy its callback address (https://your-app/auth/sso/{name}/callback) into the provider.
@@ -878,6 +955,7 @@ URL: https://newsletter.web.ap.it/docs/privacy-gdpr/
 
 Consent, the preference centre, tracking, retention, and a person’s rights.
 
+A list you can defend Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.
 Proof of consent. The public form uses a double opt-in and keeps both steps: when and from where the person asked, when and from where they confirmed. People added by hand, by an import or through the API get a consent the organisation vouches for, marked as such. Every withdrawal is recorded with its source (unsubscribe link, a person, the API, a bounce).
 Suppression list. Addresses that must never be added or imported again: people who were erased, who complained, or that you put there. Only a keyed hash of each address is stored, so the list can be checked but not read. The interface, the CSV import and the API refuse suppressed addresses; only the person can come back, by subscribing and confirming again.
 Right of access and portability. Download everything we hold on a subscriber's page gives one JSON file: profile, tags, consents, messages received with opens and clicks, bounces.
