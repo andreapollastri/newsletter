@@ -3,7 +3,7 @@
 $faq = [
     ['Is Newsletter free?', 'Yes. Newsletter is open source under the MIT license. Install it on as many servers as you like and write to as many people as you like: no price per subscriber, no price per email, no plan to outgrow. You pay your server and your mail provider.'],
     ['What do I need to run it?', 'A server with PHP 8.4, Composer, Node 22 and a database Laravel supports (MySQL, MariaDB, PostgreSQL or SQLite), a queue worker and a cron entry for the scheduler. And a mail provider: any that Laravel can send through. <a href="https://cipi.sh/">Cipi</a> sets the server up with one command.'],
-    ['Which mail providers work?', 'Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun and others. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun and Amazon SES, or from a mailbox read over IMAP. The four webhooks are tested against the providers’ documentation; they have not been tried with the live services yet.'],
+    ['Which mail providers work?', 'Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun, Brevo, Cloudflare, sendmail. Use several at once, in the order you choose and with the credits each one has: when one runs out or fails, the next takes over with the same email, so nothing is lost. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun, Amazon SES and Brevo, or from a mailbox read over IMAP or POP3. The webhooks are tested against the providers’ documentation; they have not been tried with the live services yet.'],
     ['I run version 2. What happens to my data?', 'It stays where it is. An installation of 2.3 upgrades in place — by itself, if automatic updates are on: dates become UTC, roles become permissions, the old panel is removed. The <a href="/docs/upgrading/">upgrade guide</a> says what changes and what to check.'],
     ['Is it compliant with the GDPR?', 'It gives you the tools: double opt-in with proof of consent, a preference centre, export and erasure of a person’s data, a suppression list, tracking you can reduce or turn off, retention rules, an audit log. How you collect addresses and what you tell people is still yours to get right.'],
     ['Is it multilingual?', 'The interface and the public pages speak six languages — Italian, English, French, German, Spanish, Portuguese — and every person chooses their own. The content of a message is written once: there are no per-language versions of the same message yet.'],
@@ -43,7 +43,7 @@ return [
     </div>
     <div class="agents">
       Sends through
-      <ul><li>SMTP</li><li>Amazon SES</li><li>Postmark</li><li>Resend</li><li>Mailgun</li><li>any Laravel mailer</li></ul>
+      <ul><li>SMTP</li><li>Amazon SES</li><li>Postmark</li><li>Resend</li><li>Mailgun</li><li>Brevo</li><li>Cloudflare</li><li>several at once</li></ul>
     </div>
   </div>
 </section>
@@ -183,7 +183,8 @@ return [
         <ul class="ticks">
           <li><strong>A/B tests</strong> — up to four subjects on part of the audience; the best goes to the rest</li>
           <li><strong>Pause, resume, stop</strong> — and nobody receives a message twice</li>
-          <li><strong>Bounces and complaints</strong> — from your provider’s webhooks, or a mailbox</li>
+          <li><strong>Several providers</strong> — in your order, with their credits, and the next one takes over when one fails</li>
+          <li><strong>Bounces and complaints</strong> — from each provider’s webhooks, or an IMAP or POP3 mailbox</li>
           <li><strong>One-click unsubscribe</strong> — the headers Gmail and Yahoo ask for</li>
         </ul>
         <a class="more" href="/docs/sending-newsletters/">Sending, step by step <?= icon('arrow') ?></a>
@@ -243,7 +244,7 @@ return [
           ['/docs/reports/', 'activity', 'Reports', 'PDF, Excel, share links, by email'],
           ['/docs/languages-time-zones/', 'globe', 'Six languages', 'And every date in your time zone'],
           ['/docs/updates/', 'refresh', 'Self-updates', 'Nightly, with backup and rollback'],
-          ['/docs/delivery-events/', 'mail', 'Provider webhooks', 'Resend, Postmark, Mailgun, SES'],
+          ['/docs/mail-providers/', 'mail', 'Mail providers', 'SES, Resend, Mailgun, Postmark, Brevo, SMTP — with fallback'],
       ] as [$href, $i, $n, $t]): ?>
         <a class="connector reveal" href="<?= $href ?>"><?= icon($i) ?><span><b><?= e($n) ?></b><span><?= e($t) ?></span></span></a>
       <?php endforeach ?>
@@ -252,7 +253,7 @@ return [
 </section>
 
 <?= mk_trust(['Security · GDPR · ownership', 'A list you own,<br>and can defend.', 'Your subscribers are personal data, and your list is worth more than any plan. Keep both on your server, with consent you can prove and rights you can honour in one click.'], [
-    ['server', 'You own the list', 'Subscribers, consents, messages and statistics live in your database. No per-contact price, no export to beg for.', ['Self-hosted, MIT licence', 'Any Laravel mail driver: SES, Resend, SMTP…', 'Import and export, safely']],
+    ['server', 'You own the list', 'Subscribers, consents, messages and statistics live in your database. No per-contact price, no export to beg for.', ['Self-hosted, MIT licence', 'Any Laravel mail driver: SES, Resend, SMTP…', 'No lock-in: switch providers, or use several', 'Import and export, safely']],
     ['scale', 'GDPR, built in', 'The toolkit a data protection officer asks for, not a checkbox.', ['Double opt-in with proof of consent', 'One-click unsubscribe and a preference centre', 'Access, portability and erasure per person', 'Tracking full, without details, or off']],
     ['shield', 'Secure by default', 'Every person with the role they need, and every change on the record.', ['Roles and a permission matrix', 'Passkeys, two factors, single sign-on', 'A hashed suppression list, an audit log']],
 ], 'privacy-gdpr') ?>

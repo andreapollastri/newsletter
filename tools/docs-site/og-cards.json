@@ -66,6 +66,12 @@
         "path": "/docs/sending-newsletters/"
     },
     {
+        "slug": "mail-providers",
+        "title": "Mail providers",
+        "kicker": "Docs · Sending",
+        "path": "/docs/mail-providers/"
+    },
+    {
         "slug": "automations",
         "title": "Automations",
         "kicker": "Docs · Sending",

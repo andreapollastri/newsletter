@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Several mail providers, in order, with credits and fallback.** A new page, **Administration → Mail providers**, holds the services newsletters leave through — SMTP, Amazon SES (API v1 and v2), Resend, Mailgun, Postmark, Brevo, Cloudflare, sendmail, and a log provider for testing — with credentials encrypted with `APP_KEY`. Each one can have **credits** (in total, a day or a month, in the organisation's time zone): when they run out the next provider takes over. When a provider **fails** (expired key, server down, its own quota) the same email is tried at once on the next one; after a few failures in a row it is **paused** for a while and tried again later. Providers are used **in order** or **taking turns**. An address refused by the server (`550 5.1.1` to `RCPT TO`) is recorded as a bounce instead of moving on to the next provider. When no provider can send, emails **wait** — without failing or using up retries — and leave by themselves when a pause ends or the credits start again. Optional: the mailer of `.env` as **last resort**, and the providers **for the emails of the application** too (always with `.env` behind them, so that nobody is locked out). **Send me a test email** checks a provider on its own; every send remembers the provider it left through.
+- **Bounces per provider**: by **webhook**, with an address of its own for each provider and the secret saved with it (SES, Resend, Mailgun, Postmark and — new — **Brevo**), or **from a mailbox over IMAP or POP3**. Only bounces and complaints are taken from the mailbox — delivery status notifications (RFC 3464), feedback-loop complaints (ARF) and the usual notices of mail servers — and then marked as read, deleted, moved to a folder or left alone; every other message stays exactly as it was. Only what arrived since the previous read is looked at. The bounce is linked to its send by the `X-Newsletter-Send` header of the returned email.
+- **Automations: wait for an open or a click** (#34). A new step waits until the person opens — or clicks in — an earlier email of the sequence, for a while at most; *if they do* and *if not, when the time is over*, the person goes on or stops there.
+- **Automations for people who stopped opening** (#35). A new start, *somebody stops opening the emails*: no open and no click for a number of days while receiving at least a number of emails. Unlike the other starts it also lets in who was inactive already when it is switched on. A new step, **take off the list**, unsubscribes the person with *inactive* as the reason. People who asked not to be tracked never count as inactive, and such an automation cannot be switched on while tracking is off.
+- **Suppression list → Coming back** (#33): somebody on the list who signs up again receives the confirmation email, and following it takes the address off the list (now recorded in the audit log as `suppression.lifted`). You choose for which reasons that works; for the others nothing is sent, the form answers as for anybody, and only you can remove the address.
+- `NEWSLETTER_IMAP_PROTOCOL`, `NEWSLETTER_IMAP_AFTER`, `NEWSLETTER_IMAP_MOVE_TO` for the bounce mailbox of the environment.
+
+### Changed
+
+- **Bounce mailboxes need nothing installed.** `webklex/laravel-imap` is no longer needed: IMAP goes through `directorytree/imapengine`, POP3 through a client of the application, both in pure PHP. The mailbox of `.env` keeps working as before, and now reads only bounces and complaints, and only what is new.
+- The mail drivers are installed with the application: `symfony/mailgun-mailer`, `symfony/postmark-mailer`, `symfony/brevo-mailer`, `symfony/http-client`, `resend/resend-php`, `aws/aws-sdk-php`.
+- An automation for inactive people may consist of tags only.
+
+### Fixed
+
+- The job that queues the pending sends again every five minutes went to a queue no worker listened to (`newsletter-admin`): it now goes to the queue of the sending.
+- The webhook route of Resend broke as soon as the Resend SDK was installed (`resend` was taken for its class).
+
+---
+
 ## [3.2.0] - 2026-12-05
 
 ### Added
