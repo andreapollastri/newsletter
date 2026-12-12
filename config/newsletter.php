@@ -4,27 +4,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | IMAP Configuration (optional bounce detection)
+    | Bounce mailbox of the environment (optional)
     |--------------------------------------------------------------------------
     |
-    | Bounce processing is disabled by default. To enable it:
-    | 1. composer require webklex/laravel-imap
-    | 2. Set NEWSLETTER_IMAP_ENABLED=true
-    | 3. Configure host, username, and password below
+    | Every provider of Administration → Mail providers can have its own bounce mailbox. This
+    | one is for installations configured in .env only: set
+    | NEWSLETTER_IMAP_ENABLED=true with host, username and password, and
+    | newsletter:process-bounces (every 15 minutes) reads it.
     |
-    | Without the package (or with enabled=false), newsletter:process-bounces
-    | exits cleanly and does nothing.
+    | Only bounces and complaints are recorded and then handled as `after` says
+    | (seen, delete, move to `move_to`, keep); every other message is left as it
+    | was. Protocol: imap or pop3. Encryption: ssl, starttls or none.
     |
     */
 
     'imap' => [
         'enabled' => (bool) env('NEWSLETTER_IMAP_ENABLED', false),
+        'protocol' => env('NEWSLETTER_IMAP_PROTOCOL', 'imap'),
         'host' => env('NEWSLETTER_IMAP_HOST'),
         'port' => env('NEWSLETTER_IMAP_PORT', 993),
         'username' => env('NEWSLETTER_IMAP_USERNAME'),
         'password' => env('NEWSLETTER_IMAP_PASSWORD'),
         'encryption' => env('NEWSLETTER_IMAP_ENCRYPTION', 'ssl'),
         'folder' => env('NEWSLETTER_IMAP_FOLDER', 'INBOX'),
+        'after' => env('NEWSLETTER_IMAP_AFTER', 'seen'),
+        'move_to' => env('NEWSLETTER_IMAP_MOVE_TO'),
     ],
 
     /*
@@ -41,8 +45,11 @@ return [
     | Mailer
     |--------------------------------------------------------------------------
     |
-    | The mailer of config/mail.php newsletters go out with. Empty means the
-    | application's default mailer; "failover" and "roundrobin" work too.
+    | The mailer of config/mail.php newsletters go out with while no provider is
+    | saved in Administration → Mail providers. Empty means the application's default mailer;
+    | "failover" and "roundrobin" work too. Once a provider is saved there,
+    | newsletters leave through the providers, and this mailer can be kept as
+    | their last resort.
     |
     */
 

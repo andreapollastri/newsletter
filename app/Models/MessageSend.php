@@ -30,6 +30,7 @@ class MessageSend extends Model
         'delivered_at',
         'complained_at',
         'variant',
+        'mail_provider_id',
     ];
 
     /**
@@ -61,6 +62,16 @@ class MessageSend extends Model
     public function subscriber(): BelongsTo
     {
         return $this->belongsTo(Subscriber::class);
+    }
+
+    /**
+     * The provider of Administration → Mail providers it left through, if it left through one.
+     *
+     * @return BelongsTo<MailProvider, $this>
+     */
+    public function mailProvider(): BelongsTo
+    {
+        return $this->belongsTo(MailProvider::class);
     }
 
     /**

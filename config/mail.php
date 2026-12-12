@@ -30,8 +30,13 @@ return [
     | your mailers below. You may also add additional mailers if needed.
     |
     | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2",
-    |            "postmark", "resend", "log", "array",
-    |            "failover", "roundrobin"
+    |            "postmark", "resend", "cloudflare", "brevo", "log", "array",
+    |            "failover", "roundrobin", "providers"
+    |
+    | "providers" sends through the providers saved in Administration → Mail providers, in
+    | their order, with their credits and with fallback from one to the next.
+    | Newsletters use it by themselves as soon as one provider is saved; set
+    | MAIL_MAILER=providers to send everything else through it as well.
     |
     */
 
@@ -63,6 +68,18 @@ return [
 
         'resend' => [
             'transport' => 'resend',
+        ],
+
+        'cloudflare' => [
+            'transport' => 'cloudflare',
+        ],
+
+        'brevo' => [
+            'transport' => 'brevo',
+        ],
+
+        'providers' => [
+            'transport' => 'providers',
         ],
 
         'sendmail' => [

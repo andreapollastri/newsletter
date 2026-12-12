@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\MessageStatus;
 use App\Models\Message;
 use App\Models\MessageSend;
+use App\Services\MailProviders;
 use App\Services\MessageCompletionService;
 use App\Support\SendingQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,15 +24,20 @@ class ProcessPendingEmails implements ShouldQueue
      */
     public function __construct()
     {
-        $this->onQueue('newsletter-admin');
+        // The queue the workers consume: a queue of its own would need a worker of its own.
+        $this->onQueue(SendingQueue::name());
     }
 
     /**
      * Execute the job.
      */
-    public function handle(MessageCompletionService $completionService): void
+    public function handle(MessageCompletionService $completionService, MailProviders $providers): void
     {
-        $pendingSends = MessageSend::query()
+        // Every provider is paused or out of credits: the sends wait here, instead of going round
+        // the queue for nothing. They are queued again on the first run after one is back.
+        $waiting = $providers->inUse() && ! $providers->canSendNow();
+
+        $pendingSends = $waiting ? collect() : MessageSend::query()
             ->whereNull('sent_at')
             ->whereNull('failed_at')
             ->whereHas('message', fn ($message) => $message->where('status', '!=', MessageStatus::Paused))

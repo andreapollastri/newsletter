@@ -1,4 +1,4 @@
-import { Activity, AtSign, Ban, ChartLine, FileCode2, Filter, Fingerprint, Images, Palette, KeyRound, LayoutDashboard, ListPlus, Megaphone, RefreshCw, Send, Settings, ShieldCheck, Tag, Users, UsersRound, Workflow } from 'lucide-react';
+import { Activity, AtSign, Ban, ChartLine, FileCode2, Filter, Fingerprint, Images, Palette, KeyRound, LayoutDashboard, ListPlus, Mails, Megaphone, RefreshCw, Send, Settings, ShieldCheck, Tag, Users, UsersRound, Workflow } from 'lucide-react';
 import { msg } from '@/lib/i18n';
 import type { NavItem } from '@/types';
 
@@ -47,8 +47,9 @@ export const navigation: Array<{ label: string; items: NavItem[] }> = [
             { title: msg('Roles'), href: '/roles', icon: ShieldCheck, permission: 'roles.manage' },
             { title: msg('Audit log'), href: '/audit-log', icon: Activity, permission: 'audit.view' },
             { title: msg('Senders'), href: '/senders', icon: AtSign, permission: 'settings.manage' },
+            { title: msg('Mail providers'), href: '/settings/sending', icon: Mails, permission: 'settings.manage' },
             { title: msg('Single sign-on'), href: '/settings/sso', icon: Fingerprint, permission: 'sso.manage' },
-            { title: msg('Settings'), href: '/settings', icon: Settings, permission: 'settings.manage', match: '^/settings(?!/sso)' },
+            { title: msg('Settings'), href: '/settings', icon: Settings, permission: 'settings.manage', match: '^/settings(?!/sso|/sending)' },
             { title: msg('Updates'), href: '/updates', icon: RefreshCw, permission: 'updates.manage' },
         ],
     },

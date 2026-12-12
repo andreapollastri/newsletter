@@ -29,6 +29,7 @@ use App\Http\Controllers\Web\SavedBlockController;
 use App\Http\Controllers\Web\SearchController;
 use App\Http\Controllers\Web\SegmentController;
 use App\Http\Controllers\Web\SenderIdentityController;
+use App\Http\Controllers\Web\SendingController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SsoController;
 use App\Http\Controllers\Web\SsoProviderController;
@@ -72,11 +73,14 @@ Route::get('/r/{token}', [SharedReportController::class, 'show'])->name('reports
 Route::get('/r/{token}/pdf', [SharedReportController::class, 'pdf'])->name('reports.shared.pdf')->middleware('throttle:10,1');
 
 // What mail providers report about emails already sent. Each call is verified by its own endpoint.
-Route::controller(MailWebhookController::class)->prefix('/webhooks/mail')->name('webhooks.mail.')->middleware('throttle:600,1')->withoutMiddleware([ValidateCsrfToken::class])->group(function (): void {
-    Route::post('/resend', 'resend')->name('resend');
-    Route::post('/postmark', 'postmark')->name('postmark');
-    Route::post('/mailgun', 'mailgun')->name('mailgun');
-    Route::post('/ses', 'ses')->name('ses');
+// The actions name their controller: "resend" alone would be taken for the Resend class of its SDK.
+Route::prefix('/webhooks/mail')->name('webhooks.mail.')->middleware('throttle:600,1')->withoutMiddleware([ValidateCsrfToken::class])->group(function (): void {
+    Route::post('/resend', [MailWebhookController::class, 'resend'])->name('resend');
+    Route::post('/postmark', [MailWebhookController::class, 'postmark'])->name('postmark');
+    Route::post('/mailgun', [MailWebhookController::class, 'mailgun'])->name('mailgun');
+    Route::post('/ses', [MailWebhookController::class, 'ses'])->name('ses');
+    // One address for each provider of Settings → Sending that reports by webhook.
+    Route::post('/{driver}/{token}', [MailWebhookController::class, 'provider'])->name('provider')->where(['driver' => 'ses|ses-v2|resend|postmark|mailgun|brevo', 'token' => '[A-Za-z0-9]{40,64}']);
 });
 
 // The incoming webhook of an automation: another system says its event happened to somebody.
@@ -137,6 +141,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/subscribers/bulk', [SubscriberController::class, 'bulk'])->name('subscribers.bulk');
     Route::get('/subscribers/{subscriber}/personal-data', [SubscriberController::class, 'personalData'])->name('subscribers.personal-data');
     Route::post('/subscribers/{subscriber}/erase', [SubscriberController::class, 'erase'])->name('subscribers.erase');
+    Route::put('/suppression/coming-back', [SuppressionController::class, 'policy'])->name('suppression.policy');
     Route::resource('suppression', SuppressionController::class)->only(['index', 'store', 'destroy']);
     Route::resource('fields', CustomFieldController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::post('/segments/preview', [SegmentController::class, 'preview'])->name('segments.preview');
@@ -237,6 +242,19 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/settings/transfer', [BundleController::class, 'upload'])->name('settings.transfer.upload');
     Route::post('/settings/transfer/apply', [BundleController::class, 'apply'])->name('settings.transfer.apply');
     Route::delete('/settings/transfer', [BundleController::class, 'discard'])->name('settings.transfer.discard');
+    Route::controller(SendingController::class)->prefix('/settings/sending')->name('settings.sending')->group(function (): void {
+        Route::get('/', 'index')->middleware('password.confirm');
+        Route::put('/', 'options')->name('.options');
+        Route::put('/order', 'order')->name('.order');
+        Route::post('/providers', 'store')->name('.store');
+        Route::put('/providers/{provider}', 'update')->name('.update');
+        Route::delete('/providers/{provider}', 'destroy')->name('.destroy');
+        Route::post('/providers/{provider}/test', 'test')->name('.test')->middleware('throttle:10,1');
+        Route::post('/providers/{provider}/mailbox', 'mailbox')->name('.mailbox')->middleware('throttle:10,1');
+        Route::post('/providers/{provider}/resume', 'resume')->name('.resume');
+        Route::post('/providers/{provider}/credits', 'credits')->name('.credits');
+        Route::post('/providers/{provider}/webhook', 'rotate')->name('.rotate');
+    });
     Route::get('/settings/sso', [SsoProviderController::class, 'index'])->name('settings.sso')->middleware('password.confirm');
     Route::put('/settings/sso/only', [SsoProviderController::class, 'only'])->name('settings.sso.only');
     Route::post('/settings/sso', [SsoProviderController::class, 'store'])->name('settings.sso.store');

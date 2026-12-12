@@ -13,7 +13,9 @@
     "require": {
         "php": "^8.4",
         "andreapollastri/boogle-client": "^1.0",
+        "aws/aws-sdk-php": "^3.413",
         "darkaonline/l5-swagger": "^11.0",
+        "directorytree/imapengine": "^1.28",
         "dompdf/dompdf": "^3.1",
         "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^3.0",
@@ -24,9 +26,15 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "openspout/openspout": "^5.15",
+        "resend/resend-php": "^1.20",
         "spatie/laravel-activitylog": "^5.0",
         "spatie/laravel-backup": "^10.0",
-        "spatie/laravel-permission": "^8.0"
+        "spatie/laravel-permission": "^8.0",
+        "symfony/brevo-mailer": "^8.2",
+        "symfony/http-client": "^8.2",
+        "symfony/mailgun-mailer": "^8.2",
+        "symfony/postmark-mailer": "^8.2",
+        "zbateson/mail-mime-parser": "^4.0"
     },
     "require-dev": {
         "andreapollastri/checkpoint": "^1.0",
