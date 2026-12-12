@@ -20,7 +20,8 @@ class ProcessMailboxBounces implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 600;
+    /** A read stops by itself well before this (BounceMailboxReader::SECONDS); kept under the queue's retry_after. */
+    public int $timeout = 85;
 
     public int $uniqueFor = 900;
 

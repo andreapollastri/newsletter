@@ -5,7 +5,8 @@ namespace App\Services\Mailboxes;
 /**
  * A bounce mailbox read over POP3 (RFC 1939, with STLS from RFC 2595). POP3 has no "read" flag:
  * messages are told apart by their UIDL, and the UIDLs already looked at are remembered — only
- * those still in the mailbox, so the list never grows beyond it. Bounces can be deleted once
+ * those still in the mailbox, so the list never grows beyond it. Of a new message only the headers
+ * are read (TOP); the whole message is downloaded when asked for. Bounces can be deleted once
  * recorded; everything else stays on the server.
  */
 final class Pop3Mailbox implements Mailbox
@@ -13,25 +14,30 @@ final class Pop3Mailbox implements Mailbox
     /** How far back the first read looks: older messages are history. */
     public const int FIRST_READ_DAYS = 7;
 
-    /** Larger messages are not bounces: they are not downloaded. */
-    public const int MAX_SIZE = 10 * 1024 * 1024;
+    /** A server without TOP has whole messages downloaded to read their headers: not the huge ones. */
+    public const int MAX_SIZE = 5 * 1024 * 1024;
 
     /** @var resource|null */
     private $stream;
 
-    /** @var array<string, int> message numbers of what was fetched, by UIDL */
+    /** @var array<string, int> message numbers of what was listed, by UIDL */
     private array $numbers = [];
 
-    /** @var list<string> */
-    private array $seen = [];
+    /** @var array<string, string> whole messages already downloaded, by UIDL (servers without TOP) */
+    private array $downloaded = [];
+
+    /** @var list<string>|null */
+    private ?array $seen = null;
 
     /** @var list<int> */
     private array $toDelete = [];
 
     private bool $connected = false;
 
+    private bool $hasTop = true;
+
     /**
-     * @param  array<string, mixed>  $settings  host, port, encryption (ssl, starttls or empty), username, password, after (delete or keep)
+     * @param  array<string, mixed>  $settings  host, port, encryption (ssl, starttls or none), validate_cert, username, password, after (delete or keep)
      * @param  resource|null  $stream  a connection already open, for tests
      */
     public function __construct(private readonly array $settings, $stream = null)
@@ -58,23 +64,31 @@ final class Pop3Mailbox implements Mailbox
                 continue;
             }
 
-            if ($entry['size'] > self::MAX_SIZE || ($first && $this->olderThanFirstRead($number))) {
-                $this->seen[] = $uidl;
-
-                continue;
+            if ($count >= $limit) {
+                break;
             }
 
-            if ($count >= $limit) {
+            $headers = $this->headers($number, $uidl, $entry['size']);
+            $this->seen[] = $uidl;
+
+            if ($first && $this->isOlderThanFirstRead($headers)) {
                 continue;
             }
 
             $count++;
-            $source = $this->retrieve($number);
-            $this->seen[] = $uidl;
             $this->numbers[$uidl] = $number;
 
-            yield new MailboxMessage($uidl, $source);
+            yield new MailboxMessage($uidl, $headers, $entry['size']);
         }
+    }
+
+    public function source(MailboxMessage $message): ?string
+    {
+        if (isset($this->downloaded[$message->id])) {
+            return $this->downloaded[$message->id];
+        }
+
+        return isset($this->numbers[$message->id]) ? $this->retrieve($this->numbers[$message->id]) : null;
     }
 
     public function handled(MailboxMessage $message): void
@@ -84,9 +98,16 @@ final class Pop3Mailbox implements Mailbox
         }
     }
 
-    public function state(): array
+    public function state(): ?array
     {
-        return ['seen' => $this->seen];
+        return $this->seen === null ? null : ['seen' => $this->seen];
+    }
+
+    public function count(): int
+    {
+        $this->connect();
+
+        return (int) explode(' ', $this->command('STAT'))[0];
     }
 
     /**
@@ -106,18 +127,13 @@ final class Pop3Mailbox implements Mailbox
 
                 $this->command('QUIT');
             }
+        } catch (MailboxException) {
+            // The connection is gone already: there is nothing left to end.
         } finally {
             fclose($this->stream);
             $this->stream = null;
             $this->connected = false;
         }
-    }
-
-    public function count(): int
-    {
-        $this->connect();
-
-        return (int) explode(' ', $this->command('STAT'))[0];
     }
 
     private function connect(): void
@@ -129,9 +145,10 @@ final class Pop3Mailbox implements Mailbox
         $host = (string) ($this->settings['host'] ?? '');
         $encryption = (string) ($this->settings['encryption'] ?? 'ssl');
         $port = (int) (($this->settings['port'] ?? null) ?: ($encryption === 'ssl' ? 995 : 110));
+        $verify = (bool) ($this->settings['validate_cert'] ?? true);
 
         if ($this->stream === null) {
-            $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host, 'SNI_enabled' => true]]);
+            $context = stream_context_create(['ssl' => ['verify_peer' => $verify, 'verify_peer_name' => $verify, 'allow_self_signed' => ! $verify, 'peer_name' => $host, 'SNI_enabled' => true]]);
             $stream = @stream_socket_client(($encryption === 'ssl' ? 'ssl' : 'tcp')."://{$host}:{$port}", $code, $error, 30, STREAM_CLIENT_CONNECT, $context);
 
             if ($stream === false) {
@@ -147,7 +164,7 @@ final class Pop3Mailbox implements Mailbox
         if ($encryption === 'starttls') {
             $this->command('STLS');
 
-            if (stream_socket_enable_crypto($this->stream, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) !== true) {
+            if (@stream_socket_enable_crypto($this->stream, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) !== true) {
                 throw new MailboxException('The server did not start TLS.');
             }
         }
@@ -190,6 +207,35 @@ final class Pop3Mailbox implements Mailbox
         return $listing;
     }
 
+    /**
+     * The headers of a message, read with TOP. A server that does not know TOP (it is optional)
+     * gets the whole message asked for instead, once.
+     */
+    private function headers(int $number, string $uidl, int $size): string
+    {
+        if ($this->hasTop) {
+            try {
+                $this->command("TOP {$number} 0");
+
+                return rtrim(implode("\r\n", $this->multiline()));
+            } catch (MailboxException $exception) {
+                if (! str_contains($exception->getMessage(), '-ERR')) {
+                    throw $exception;
+                }
+
+                $this->hasTop = false;
+            }
+        }
+
+        if ($size > self::MAX_SIZE) {
+            return '';
+        }
+
+        $this->downloaded[$uidl] = $this->retrieve($number);
+
+        return (string) (preg_split('/\r?\n\r?\n/', $this->downloaded[$uidl], 2)[0] ?? '');
+    }
+
     private function retrieve(int $number): string
     {
         $this->command("RETR {$number}");
@@ -197,19 +243,8 @@ final class Pop3Mailbox implements Mailbox
         return implode("\r\n", $this->multiline());
     }
 
-    /**
-     * Whether the message is older than the first read looks: its Date header, read with TOP.
-     */
-    private function olderThanFirstRead(int $number): bool
+    private function isOlderThanFirstRead(string $headers): bool
     {
-        try {
-            $this->command("TOP {$number} 0");
-        } catch (MailboxException) {
-            return false;
-        }
-
-        $headers = implode("\n", $this->multiline());
-
         if (preg_match('/^Date:\s*(.+)$/im', $headers, $date) !== 1 || ($time = strtotime(trim($date[1]))) === false) {
             return false;
         }
@@ -222,7 +257,7 @@ final class Pop3Mailbox implements Mailbox
      */
     private function command(string $line, ?string $shown = null): string
     {
-        if (fwrite($this->stream, $line."\r\n") === false) {
+        if (@fwrite($this->stream, $line."\r\n") === false) {
             throw new MailboxException('The connection to the mailbox was lost.');
         }
 

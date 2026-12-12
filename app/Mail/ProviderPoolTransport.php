@@ -10,13 +10,14 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
+use Throwable;
 
 /**
  * The transport of the "providers" mailer: hands each email to the first provider that can take
  * it, and to the next one when that fails (see MailProviders for the rules).
  *
- * An email is never sent twice: a provider is tried only after the previous one has failed to
- * take the email, and a refused address stops everything — it is a bounce, not a failure.
+ * A provider is tried only after the previous one has failed to take the email, and a refused
+ * address stops everything — it is a bounce, not a failure.
  */
 class ProviderPoolTransport implements TransportInterface
 {
@@ -25,10 +26,11 @@ class ProviderPoolTransport implements TransportInterface
     public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
     {
         $sending = $this->providers->sending();
+        $newsletter = $this->providers->isNewsletter($message);
 
         // Nothing saved in the settings: everything leaves as before, through the mailer of the environment.
         if ($sending->isEmpty()) {
-            return ($this->providers->environmentTransport(mustSend: false) ?? throw new NoProviderAvailable)->send($message, $envelope);
+            return ($this->providers->environmentTransport(mustSend: false, forNewsletters: $newsletter) ?? throw new NoProviderAvailable)->send($message, $envelope);
         }
 
         $errors = [];
@@ -40,10 +42,12 @@ class ProviderPoolTransport implements TransportInterface
 
             try {
                 $sent = $this->providers->transport($provider)->send($message, $envelope);
-            } catch (TransportExceptionInterface $exception) {
+            } catch (Throwable $exception) {
+                // Whatever went wrong — the server, the key, a setting that makes no sense — the
+                // provider did not take the email: its credit goes back and the next one is tried.
                 $this->providers->release($provider);
 
-                if (($rejected = RecipientRejected::detect($exception, $provider->name)) !== null) {
+                if ($exception instanceof TransportExceptionInterface && ($rejected = RecipientRejected::detect($exception, $provider->name)) !== null) {
                     throw $rejected;
                 }
 
@@ -60,7 +64,7 @@ class ProviderPoolTransport implements TransportInterface
             return $sent;
         }
 
-        return $this->lastResort($message, $envelope, $errors);
+        return $this->lastResort($message, $envelope, $errors, $newsletter);
     }
 
     public function __toString(): string
@@ -75,20 +79,21 @@ class ProviderPoolTransport implements TransportInterface
      *
      * @param  array<string, string>  $errors
      */
-    private function lastResort(RawMessage $message, ?Envelope $envelope, array $errors): ?SentMessage
+    private function lastResort(RawMessage $message, ?Envelope $envelope, array $errors, bool $newsletter): ?SentMessage
     {
-        $allowed = MailProviders::usesEnvironmentAsLastResort() || ! $this->providers->isNewsletter($message);
-        $transport = $allowed ? $this->providers->environmentTransport() : null;
+        $allowed = ! $newsletter || MailProviders::usesEnvironmentAsLastResort();
+        $transport = $allowed ? $this->providers->environmentTransport(forNewsletters: $newsletter) : null;
+        $name = (string) MailProviders::environmentMailer($newsletter);
 
         if ($transport !== null) {
             try {
                 return $transport->send($message, $envelope);
             } catch (TransportExceptionInterface $exception) {
-                if (($rejected = RecipientRejected::detect($exception, MailProviders::environmentMailer())) !== null) {
+                if (($rejected = RecipientRejected::detect($exception, $name)) !== null) {
                     throw $rejected;
                 }
 
-                $errors[(string) MailProviders::environmentMailer()] = $exception->getMessage();
+                $errors[$name] = $exception->getMessage();
             }
         }
 

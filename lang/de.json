@@ -1731,7 +1731,6 @@
     "Leave it as it is": "So lassen, wie es ist",
     "Folder to move bounces to": "Ordner für die Bounces",
     "Created if it does not exist.": "Wird angelegt, falls er nicht existiert.",
-    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. The first read looks back one week; after that only new messages are read.": "Verwenden Sie das Postfach, an das die Bounces gehen: den Return-Path Ihrer E-Mails, wie der Anbieter ihn setzt. Das erste Lesen reicht eine Woche zurück; danach werden nur neue Nachrichten gelesen.",
     "No limit.": "Kein Limit.",
     ":count emails in the last 30 days.": ":count E-Mails in den letzten 30 Tagen.",
     ":used of :credits credits used": ":used von :credits Guthaben verbraucht",
@@ -1758,7 +1757,6 @@
     "Paused after failing several times in a row; tried again": "Nach mehreren Fehlern in Folge pausiert; neuer Versuch",
     "Last failure": "Letzter Fehler",
     "How providers are used": "Wie die Anbieter genutzt werden",
-    "When a provider fails, the same email is tried at once on the next one: nothing is lost and nothing leaves twice.": "Fällt ein Anbieter aus, wird dieselbe E-Mail sofort beim nächsten versucht: nichts geht verloren und nichts wird doppelt versendet.",
     "When a provider keeps failing": "Wenn ein Anbieter immer wieder ausfällt",
     "A paused provider is skipped, so that the next emails do not wait for it; after the pause it is tried again.": "Ein pausierter Anbieter wird übersprungen, damit die nächsten E-Mails nicht auf ihn warten; nach der Pause wird er erneut versucht.",
     "after": "nach",
@@ -1863,5 +1861,16 @@
     "folder": "Ordner",
     "Test email through :provider": "Test-E-Mail über :provider",
     "It works": "Es funktioniert",
-    ":provider took this email on :date: newsletters can leave through it.": ":provider hat diese E-Mail am :date angenommen: Newsletter können darüber versendet werden."
+    ":provider took this email on :date: newsletters can leave through it.": ":provider hat diese E-Mail am :date angenommen: Newsletter können darüber versendet werden.",
+    "Certificate of the server": "Zertifikat des Servers",
+    "Checked (recommended)": "Geprüft (empfohlen)",
+    "Not checked: for a self-signed certificate": "Nicht geprüft: für ein selbstsigniertes Zertifikat",
+    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. Of each new message only the headers are read; the body is downloaded only when they say it is a bounce. The first read looks back one week.": "Verwenden Sie das Postfach, an das die Bounces gehen: den Return-Path Ihrer E-Mails, wie der Anbieter ihn setzt. Von jeder neuen Nachricht werden nur die Kopfzeilen gelesen; der Inhalt wird nur heruntergeladen, wenn sie auf einen Bounce hinweisen. Das erste Lesen reicht eine Woche zurück.",
+    "When a provider fails, the same email is tried at once on the next one, and when none can send the emails wait: nothing is lost.": "Fällt ein Anbieter aus, wird dieselbe E-Mail sofort beim nächsten versucht, und wenn keiner senden kann, warten die E-Mails: nichts geht verloren.",
+    "Sent through": "Versendet über",
+    "The mail providers that carried this message. Only who manages the providers sees this.": "Die Versandanbieter, die diese Nachricht übermittelt haben. Das sieht nur, wer die Anbieter verwaltet.",
+    "Sending is waiting": "Der Versand wartet",
+    "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.": "Gerade kann kein Versandanbieter senden — alle pausiert oder ohne Guthaben. Die E-Mails warten und gehen von selbst hinaus, sobald einer wieder verfügbar ist.",
+    "Mail provider paused": "Versandanbieter pausiert",
+    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider ist :count Mal in Folge ausgefallen und wird für :minutes Minuten ausgesetzt; in der Zwischenzeit übernehmen die anderen Anbieter. Seine letzte Antwort: :error"
 }

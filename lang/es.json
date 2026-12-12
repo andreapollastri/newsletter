@@ -1731,7 +1731,6 @@
     "Leave it as it is": "Dejarlo como está",
     "Folder to move bounces to": "Carpeta a la que mover los rebotes",
     "Created if it does not exist.": "Se crea si no existe.",
-    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. The first read looks back one week; after that only new messages are read.": "Usa el buzón al que van los rebotes: el Return-Path de tus correos, tal como lo fija el proveedor. La primera lectura mira una semana atrás; después solo se leen los mensajes nuevos.",
     "No limit.": "Sin límite.",
     ":count emails in the last 30 days.": ":count correos en los últimos 30 días.",
     ":used of :credits credits used": ":used de :credits créditos usados",
@@ -1758,7 +1757,6 @@
     "Paused after failing several times in a row; tried again": "En pausa tras varios fallos seguidos; se vuelve a probar",
     "Last failure": "Último fallo",
     "How providers are used": "Cómo se usan los proveedores",
-    "When a provider fails, the same email is tried at once on the next one: nothing is lost and nothing leaves twice.": "Cuando un proveedor falla, el mismo correo se prueba enseguida en el siguiente: no se pierde nada y nada sale dos veces.",
     "When a provider keeps failing": "Cuando un proveedor sigue fallando",
     "A paused provider is skipped, so that the next emails do not wait for it; after the pause it is tried again.": "Un proveedor en pausa se salta, para que los siguientes correos no lo esperen; tras la pausa se vuelve a probar.",
     "after": "después de",
@@ -1863,5 +1861,16 @@
     "folder": "carpeta",
     "Test email through :provider": "Correo de prueba a través de :provider",
     "It works": "Funciona",
-    ":provider took this email on :date: newsletters can leave through it.": ":provider aceptó este correo el :date: las newsletters pueden salir por él."
+    ":provider took this email on :date: newsletters can leave through it.": ":provider aceptó este correo el :date: las newsletters pueden salir por él.",
+    "Certificate of the server": "Certificado del servidor",
+    "Checked (recommended)": "Comprobado (recomendado)",
+    "Not checked: for a self-signed certificate": "Sin comprobar: para un certificado autofirmado",
+    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. Of each new message only the headers are read; the body is downloaded only when they say it is a bounce. The first read looks back one week.": "Usa el buzón al que van los rebotes: el Return-Path de tus correos, tal como lo fija el proveedor. De cada mensaje nuevo solo se leen las cabeceras; el cuerpo se descarga solo cuando indican que es un rebote. La primera lectura mira una semana atrás.",
+    "When a provider fails, the same email is tried at once on the next one, and when none can send the emails wait: nothing is lost.": "Cuando un proveedor falla, el mismo correo se prueba enseguida en el siguiente, y cuando ninguno puede enviar los correos esperan: no se pierde nada.",
+    "Sent through": "Enviado a través de",
+    "The mail providers that carried this message. Only who manages the providers sees this.": "Los proveedores de envío que llevaron este mensaje. Solo lo ve quien gestiona los proveedores.",
+    "Sending is waiting": "El envío está en espera",
+    "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.": "Ningún proveedor de envío puede enviar ahora: todos en pausa o sin créditos. Los correos esperan y salen solos en cuanto uno vuelve a estar disponible.",
+    "Mail provider paused": "Proveedor de envío en pausa",
+    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider falló :count veces seguidas y queda apartado durante :minutes minutos; mientras tanto toman el relevo los demás proveedores. Su última respuesta: :error"
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\NewsletterMail;
 use App\Models\MailProvider;
 use App\Models\MessageSend;
+use App\Notifications\SystemNotification;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -38,6 +39,12 @@ class MailProviders
     public const string ROUND_ROBIN = 'round_robin';
 
     public const array STRATEGIES = [self::FAILOVER, self::ROUND_ROBIN];
+
+    /** Where the default mailer of the environment is kept while the providers take its place. */
+    public const string ENVIRONMENT_DEFAULT = 'newsletter.environment_default';
+
+    /** Whose turn it is, when the providers take turns. */
+    private const string TURN = 'mail-providers:turn';
 
     /** @var array<string, TransportInterface> transports already built, by provider and version */
     private array $transports = [];
@@ -80,11 +87,28 @@ class MailProviders
     }
 
     /**
-     * The mailer configured in the environment (.env), whatever it is — never the providers.
+     * Makes the providers the default mailer while they carry the application's own emails, and
+     * gives the place back to the mailer of the environment when they no longer do. Called when the
+     * application starts and, in a worker, whenever the settings are read again.
      */
-    public static function environmentMailerName(): ?string
+    public static function applyDefaultMailer(): void
     {
-        $name = (string) (config('newsletter.mailer') ?: config('newsletter.environment_mailer') ?: config('mail.default'));
+        $environment = config(self::ENVIRONMENT_DEFAULT) ?? config('mail.default');
+
+        config([
+            self::ENVIRONMENT_DEFAULT => $environment,
+            'mail.default' => self::carriesSystemEmails() && $environment !== self::MAILER ? self::MAILER : $environment,
+        ]);
+    }
+
+    /**
+     * The mailer configured in the environment (.env), whatever it is — never the providers. For
+     * newsletters it is NEWSLETTER_MAILER when set; for everything else MAIL_MAILER.
+     */
+    public static function environmentMailerName(bool $forNewsletters = true): ?string
+    {
+        $default = config(self::ENVIRONMENT_DEFAULT) ?? config('mail.default');
+        $name = (string) (($forNewsletters ? config('newsletter.mailer') : null) ?: $default);
 
         return $name === '' || $name === self::MAILER || config("mail.mailers.{$name}") === null ? null : $name;
     }
@@ -92,9 +116,9 @@ class MailProviders
     /**
      * The mailer of the environment, when it really sends: never the log or the array mailers.
      */
-    public static function environmentMailer(): ?string
+    public static function environmentMailer(bool $forNewsletters = true): ?string
     {
-        $name = self::environmentMailerName();
+        $name = self::environmentMailerName($forNewsletters);
 
         return $name === null || in_array(config("mail.mailers.{$name}.transport"), ['log', 'array', 'providers'], true) ? null : $name;
     }
@@ -137,9 +161,11 @@ class MailProviders
     {
         $available = $this->available($sending);
 
-        // Each email moves the turn on by one: only the transport asks, once per email.
+        // Each email moves the turn on by one: only the transport asks, once per email. The counter
+        // is created first: some cache stores (the database one) do not increment what is not there.
         if ($available->count() > 1 && self::strategy() === self::ROUND_ROBIN) {
-            $turn = (int) Cache::increment('mail-providers:turn');
+            Cache::add(self::TURN, 0);
+            $turn = (int) Cache::increment(self::TURN);
             $start = $turn % $available->count();
 
             $available = $available->slice($start)->concat($available->take($start))->values();
@@ -223,7 +249,8 @@ class MailProviders
 
     /**
      * The provider failed: the error is kept for the settings page, and after too many failures in
-     * a row it is paused.
+     * a row it is paused. People are told when that happens — once in a while, not at every pause
+     * of a provider that keeps failing.
      */
     public function failed(MailProvider $provider, Throwable $error): void
     {
@@ -232,9 +259,19 @@ class MailProviders
             'last_error_at' => now(),
         ]);
 
-        $this->row($provider)
+        $paused = $this->row($provider)
             ->where('consecutive_failures', '>=', self::pauseAfter())
             ->update(['paused_until' => now()->addMinutes(self::pauseMinutes()), 'consecutive_failures' => 0]);
+
+        if ($paused === 1 && Cache::add('mail-providers:paused-notice:'.$provider->id, true, now()->addHours(6))) {
+            SystemNotification::toEveryone(
+                'Mail provider paused',
+                ':provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error',
+                ['provider' => $provider->name, 'count' => self::pauseAfter(), 'minutes' => self::pauseMinutes(), 'error' => Str::limit($error->getMessage(), 200)],
+                'warning',
+                route('settings.sending', [], false),
+            );
+        }
     }
 
     /**
@@ -243,6 +280,8 @@ class MailProviders
     public function resume(MailProvider $provider): void
     {
         $provider->forceFill(['paused_until' => null, 'consecutive_failures' => 0])->save();
+
+        Cache::forget('mail-providers:paused-notice:'.$provider->id);
     }
 
     /**
@@ -272,9 +311,9 @@ class MailProviders
      * The transport of the mailer of the environment: for the last resort only one that really
      * sends, otherwise whatever it is.
      */
-    public function environmentTransport(bool $mustSend = true): ?TransportInterface
+    public function environmentTransport(bool $mustSend = true, bool $forNewsletters = true): ?TransportInterface
     {
-        $name = $mustSend ? self::environmentMailer() : self::environmentMailerName();
+        $name = $mustSend ? self::environmentMailer($forNewsletters) : self::environmentMailerName($forNewsletters);
 
         return $name === null ? null : app('mail.manager')->mailer($name)->getSymfonyTransport();
     }

@@ -102,7 +102,7 @@ const strategies: Array<[Options['strategy'], string, string]> = [
     ['round_robin', msg('Taking turns'), msg('Each email goes to the next provider in the list, to spread the load. A provider out of credits or failing is skipped.')],
 ];
 
-const MAILBOX_DEFAULTS: Values = { protocol: 'imap', host: '', port: 993, encryption: 'ssl', username: '', folder: 'INBOX', after: 'seen', move_to: '' };
+const MAILBOX_DEFAULTS: Values = { protocol: 'imap', host: '', port: 993, encryption: 'ssl', validate_cert: 'yes', username: '', folder: 'INBOX', after: 'seen', move_to: '' };
 
 function copy(text: string): void {
     void navigator.clipboard?.writeText(text).then(() => toast.success(t('Copied to clipboard')));
@@ -395,9 +395,24 @@ function ProviderSheet({ provider, drivers, onClose }: { provider: Provider | nu
                                             <Input id="bounce-port" type="number" min={1} max={65535} required value={String(form.data.bounce.port ?? '')} onChange={(event) => setBounce({ port: event.target.value })} />
                                         </Field>
                                     </div>
-                                    <Field label={t('Server')} htmlFor="bounce-host" error={errors['bounce.host']}>
-                                        <Input id="bounce-host" required spellCheck={false} placeholder={pop3 ? 'pop.example.com' : 'imap.example.com'} value={String(form.data.bounce.host ?? '')} onChange={(event) => setBounce({ host: event.target.value })} />
-                                    </Field>
+                                    <div className="grid items-start gap-5 sm:grid-cols-2">
+                                        <Field label={t('Server')} htmlFor="bounce-host" error={errors['bounce.host']}>
+                                            <Input id="bounce-host" required spellCheck={false} placeholder={pop3 ? 'pop.example.com' : 'imap.example.com'} value={String(form.data.bounce.host ?? '')} onChange={(event) => setBounce({ host: event.target.value })} />
+                                        </Field>
+                                        {form.data.bounce.encryption !== 'none' && (
+                                            <Field label={t('Certificate of the server')} htmlFor="bounce-certificate" error={errors['bounce.validate_cert']}>
+                                                <Select value={String(form.data.bounce.validate_cert ?? 'yes')} onValueChange={(value) => setBounce({ validate_cert: value })}>
+                                                    <SelectTrigger id="bounce-certificate" className="w-full">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="yes">{t('Checked (recommended)')}</SelectItem>
+                                                        <SelectItem value="no">{t('Not checked: for a self-signed certificate')}</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </Field>
+                                        )}
+                                    </div>
                                     <div className="grid items-start gap-5 sm:grid-cols-2">
                                         <Field label={t('Username')} htmlFor="bounce-username" error={errors['bounce.username']}>
                                             <Input id="bounce-username" required autoComplete="off" spellCheck={false} value={String(form.data.bounce.username ?? '')} onChange={(event) => setBounce({ username: event.target.value })} />
@@ -432,7 +447,7 @@ function ProviderSheet({ provider, drivers, onClose }: { provider: Provider | nu
                                         </Field>
                                     )}
                                     <p className="text-xs text-pretty text-muted-foreground">
-                                        {t('Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. The first read looks back one week; after that only new messages are read.')}
+                                        {t('Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. Of each new message only the headers are read; the body is downloaded only when they say it is a bounce. The first read looks back one week.')}
                                     </p>
                                 </div>
                             )}
@@ -486,7 +501,7 @@ function Credits({ provider }: { provider: Provider }) {
 function Bounces({ provider }: { provider: Provider }) {
     if (provider.bounces === 'webhook') {
         return (
-            <div className="grid gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <Webhook className="size-3.5" />
                     {t('Bounces arrive by webhook at')}
@@ -506,7 +521,7 @@ function Bounces({ provider }: { provider: Provider }) {
             <div className="grid gap-1">
                 <span className="flex items-center gap-1.5">
                     <Inbox className="size-3.5 text-muted-foreground" />
-                    {t('Bounces are read from :mailbox', { mailbox: `${String(provider.bounce.protocol).toUpperCase()} · ${provider.bounce.username}@${provider.bounce.host}` })}
+                    {t('Bounces are read from :mailbox', { mailbox: `${provider.bounce.username} (${String(provider.bounce.protocol).toUpperCase()} · ${provider.bounce.host})` })}
                 </span>
                 <span className="text-xs text-muted-foreground">
                     {t('Last read')} <DateTime value={provider.bounces_checked_at} relative />
@@ -594,7 +609,7 @@ export default function Sending({ providers, drivers, options, environment, wait
                     </CardContent>
                 </Card>
             ) : (
-                <ol className="grid list-none gap-4">
+                <ol className="grid list-none grid-cols-1 gap-4">
                     {providers.map((provider, index) => (
                         <li key={provider.id}>
                             <Card>
@@ -633,7 +648,7 @@ export default function Sending({ providers, drivers, options, environment, wait
                                         </DropdownMenu>
                                     </CardAction>
                                 </CardHeader>
-                                <CardContent className="grid gap-4 text-sm">
+                                <CardContent className="grid grid-cols-1 gap-4 text-sm">
                                     {provider.sends && <Credits provider={provider} />}
                                     {provider.paused_until && (
                                         <p className="text-sm">
@@ -660,7 +675,7 @@ export default function Sending({ providers, drivers, options, environment, wait
                 <Card>
                     <CardHeader>
                         <CardTitle>{t('How providers are used')}</CardTitle>
-                        <CardDescription>{t('When a provider fails, the same email is tried at once on the next one: nothing is lost and nothing leaves twice.')}</CardDescription>
+                        <CardDescription>{t('When a provider fails, the same email is tried at once on the next one, and when none can send the emails wait: nothing is lost.')}</CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-6">
                         <RadioGroup value={form.data.strategy} onValueChange={(value) => form.setData('strategy', value as Options['strategy'])} className="grid gap-2">

@@ -91,6 +91,7 @@ final class MailDrivers
                 'scheme' => $value('security') === 'tls' ? 'smtps' : 'smtp',
                 'auto_tls' => $value('security', 'auto') !== 'none',
                 'require_tls' => $value('security') === 'starttls',
+                'verify_peer' => $value('verify_peer', 'yes') !== 'no',
                 'local_domain' => $value('local_domain', config('mail.mailers.smtp.local_domain')),
                 'timeout' => 30,
             ], fn (mixed $item): bool => $item !== null),
@@ -155,6 +156,10 @@ final class MailDrivers
                     ]],
                     ['key' => 'username', 'label' => __('Username'), 'type' => 'text'],
                     ['key' => 'password', 'label' => __('Password'), 'type' => 'secret'],
+                    ['key' => 'verify_peer', 'label' => __('Certificate of the server'), 'type' => 'select', 'default' => 'yes', 'options' => [
+                        ['value' => 'yes', 'label' => __('Checked (recommended)')],
+                        ['value' => 'no', 'label' => __('Not checked: for a self-signed certificate')],
+                    ]],
                     ['key' => 'local_domain', 'label' => __('Name given to the server (HELO)'), 'type' => 'text', 'hint' => __('Optional. The domain of this installation is used otherwise.')],
                 ],
                 'webhook' => null,

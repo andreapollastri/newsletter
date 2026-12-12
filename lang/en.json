@@ -1731,7 +1731,6 @@
     "Leave it as it is": "Leave it as it is",
     "Folder to move bounces to": "Folder to move bounces to",
     "Created if it does not exist.": "Created if it does not exist.",
-    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. The first read looks back one week; after that only new messages are read.": "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. The first read looks back one week; after that only new messages are read.",
     "No limit.": "No limit.",
     ":count emails in the last 30 days.": ":count emails in the last 30 days.",
     ":used of :credits credits used": ":used of :credits credits used",
@@ -1758,7 +1757,6 @@
     "Paused after failing several times in a row; tried again": "Paused after failing several times in a row; tried again",
     "Last failure": "Last failure",
     "How providers are used": "How providers are used",
-    "When a provider fails, the same email is tried at once on the next one: nothing is lost and nothing leaves twice.": "When a provider fails, the same email is tried at once on the next one: nothing is lost and nothing leaves twice.",
     "When a provider keeps failing": "When a provider keeps failing",
     "A paused provider is skipped, so that the next emails do not wait for it; after the pause it is tried again.": "A paused provider is skipped, so that the next emails do not wait for it; after the pause it is tried again.",
     "after": "after",
@@ -1863,5 +1861,16 @@
     "folder": "folder",
     "Test email through :provider": "Test email through :provider",
     "It works": "It works",
-    ":provider took this email on :date: newsletters can leave through it.": ":provider took this email on :date: newsletters can leave through it."
+    ":provider took this email on :date: newsletters can leave through it.": ":provider took this email on :date: newsletters can leave through it.",
+    "Certificate of the server": "Certificate of the server",
+    "Checked (recommended)": "Checked (recommended)",
+    "Not checked: for a self-signed certificate": "Not checked: for a self-signed certificate",
+    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. Of each new message only the headers are read; the body is downloaded only when they say it is a bounce. The first read looks back one week.": "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. Of each new message only the headers are read; the body is downloaded only when they say it is a bounce. The first read looks back one week.",
+    "When a provider fails, the same email is tried at once on the next one, and when none can send the emails wait: nothing is lost.": "When a provider fails, the same email is tried at once on the next one, and when none can send the emails wait: nothing is lost.",
+    "Sent through": "Sent through",
+    "The mail providers that carried this message. Only who manages the providers sees this.": "The mail providers that carried this message. Only who manages the providers sees this.",
+    "Sending is waiting": "Sending is waiting",
+    "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.": "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.",
+    "Mail provider paused": "Mail provider paused",
+    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error"
 }

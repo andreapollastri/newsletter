@@ -186,6 +186,31 @@ class AutomationEngagementTest extends TestCase
         $this->assertSame(AutomationRun::DONE, $automation->runs()->sole()->status);
     }
 
+    public function test_nobody_looks_inactive_while_opens_are_not_being_recorded(): void
+    {
+        $automation = $this->automation([['type' => 'unsubscribe']], ['trigger' => 'inactive', 'trigger_inactive_days' => 90, 'trigger_inactive_emails' => 1]);
+        $dormant = Subscriber::factory()->confirmed()->create(['confirmed_at' => now()->subYear()]);
+        MessageSend::factory()->count(2)->sent()->create(['subscriber_id' => $dormant->id, 'sent_at' => now()->subDays(10)]);
+
+        // Not one open or click by anybody in the whole period: tracking was not working.
+        $this->tick();
+        $this->assertSame(0, $automation->runs()->count());
+
+        $reader = Subscriber::factory()->confirmed()->create(['confirmed_at' => now()->subYear()]);
+        $read = MessageSend::factory()->sent()->create(['subscriber_id' => $reader->id, 'sent_at' => now()->subDays(10), 'opens_count' => 1]);
+        MessageOpen::query()->create(['message_send_id' => $read->id, 'opened_at' => now()->subDays(9)]);
+
+        // Switched off after the automation was switched on: everybody would look inactive.
+        Settings::set('privacy.tracking', 'off');
+        $this->tick();
+        $this->assertSame(0, $automation->runs()->count());
+        $this->assertSame(SubscriberStatus::Confirmed, $dormant->refresh()->status);
+
+        Settings::set('privacy.tracking', 'full');
+        $this->tick();
+        $this->assertSame([$dormant->id], $automation->runs()->pluck('subscriber_id')->all());
+    }
+
     public function test_an_automation_for_inactive_people_needs_opens_and_clicks_to_be_recorded(): void
     {
         $automation = $this->automation([['type' => 'unsubscribe']], ['trigger' => 'inactive', 'trigger_inactive_days' => 90, 'status' => Automation::DRAFT]);

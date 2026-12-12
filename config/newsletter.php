@@ -14,7 +14,10 @@ return [
     |
     | Only bounces and complaints are recorded and then handled as `after` says
     | (seen, delete, move to `move_to`, keep); every other message is left as it
-    | was. Protocol: imap or pop3. Encryption: ssl, starttls or none.
+    | was, and its body is not even downloaded. Protocol: imap or pop3.
+    | Encryption: ssl (or tls: TLS from the start), starttls or none. Set
+    | NEWSLETTER_IMAP_VALIDATE_CERT=false for a server with a self-signed
+    | certificate.
     |
     */
 
@@ -26,6 +29,7 @@ return [
         'username' => env('NEWSLETTER_IMAP_USERNAME'),
         'password' => env('NEWSLETTER_IMAP_PASSWORD'),
         'encryption' => env('NEWSLETTER_IMAP_ENCRYPTION', 'ssl'),
+        'validate_cert' => (bool) env('NEWSLETTER_IMAP_VALIDATE_CERT', true),
         'folder' => env('NEWSLETTER_IMAP_FOLDER', 'INBOX'),
         'after' => env('NEWSLETTER_IMAP_AFTER', 'seen'),
         'move_to' => env('NEWSLETTER_IMAP_MOVE_TO'),

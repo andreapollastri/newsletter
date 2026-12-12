@@ -13,19 +13,42 @@ use App\Services\MailProviders;
 use App\Services\MessageCompletionService;
 use App\Services\MessageRenderer;
 use App\Support\SendingQueue;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
-class SendNewsletterEmail implements ShouldQueue
+/**
+ * Sends the email of one recipient.
+ *
+ * - One job per send at a time (it is unique by the id of the send): queueing a send that is
+ *   already on its way does nothing, so the pending sends can be queued again at any time without
+ *   piling up jobs.
+ * - Going back to the queue is not a failure: a send held back by the rate limits is released as
+ *   many times as it takes. Only real failures are counted, and after three the send is failed.
+ * - With no provider able to take it (all paused or out of credits) the job ends and the send
+ *   stays pending: ProcessPendingEmails queues it again once a provider is back.
+ */
+class SendNewsletterEmail implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    /** Attempts are not counted (see `$maxExceptions`): a release for the rate limits is one. */
+    public int $tries = 0;
+
+    public int $maxExceptions = 3;
 
     public int $backoff = 60;
+
+    /**
+     * How long a send counts as "on its way" at most. A job lost on the way — a queue emptied by
+     * hand — frees its send after this; `newsletter:process-pending --force` does it at once.
+     */
+    public int $uniqueFor = 259200;
 
     /**
      * Create a new job instance.
@@ -36,13 +59,14 @@ class SendNewsletterEmail implements ShouldQueue
         $this->onQueue(SendingQueue::name());
     }
 
+    public function uniqueId(): string
+    {
+        return $this->messageSendId;
+    }
+
     /**
-     * Sends the email of one recipient. A send that has already gone out is never repeated, and
-     * nothing leaves while the message is paused: the send stays pending until it is resumed.
-     *
-     * With providers saved in the settings, the email leaves through the first one that can take
-     * it. When none can — all paused or out of credits — the send stays pending, and the pending
-     * sends are queued again once a provider is back (see ProcessPendingEmails).
+     * A send that has already gone out is never repeated, and nothing leaves while the message is
+     * paused: the send stays pending until it is resumed.
      */
     public function handle(EmailRateLimiter $rateLimiter, MessageCompletionService $completionService, MessageRenderer $renderer, MailProviders $providers): void
     {
@@ -70,8 +94,10 @@ class SendNewsletterEmail implements ShouldQueue
 
             $mailer = $providers->newsletterMailer();
 
-            // No provider can take it now: it waits, without using up the rate limits or the retries.
+            // No provider can take it now: it waits, without using up the rate limits.
             if ($mailer === MailProviders::MAILER && ! $providers->canSendNow()) {
+                $this->waitForAProvider($messageSend);
+
                 return;
             }
 
@@ -92,6 +118,32 @@ class SendNewsletterEmail implements ShouldQueue
         $completionService->completeIfFinished($messageSend->message);
     }
 
+    /**
+     * The job is over for good — three failures, or a worker that kept timing out: the send is
+     * failed, so that its message can come to an end. A job queued before 3.3 that only ran out of
+     * attempts while waiting for the rate limits is not a failure: its send stays pending.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        if ($exception instanceof MaxAttemptsExceededException && ! $exception instanceof TimeoutExceededException) {
+            return;
+        }
+
+        $messageSend = MessageSend::with('message')->find($this->messageSendId);
+
+        if ($messageSend === null || $messageSend->sent_at !== null) {
+            return;
+        }
+
+        if ($messageSend->failed_at === null) {
+            $messageSend->update(['failed_at' => now(), 'error_message' => mb_substr((string) $exception?->getMessage(), 0, 2000)]);
+        }
+
+        if ($messageSend->message !== null) {
+            app(MessageCompletionService::class)->completeIfFinished($messageSend->message);
+        }
+    }
+
     private function send(MessageSend $messageSend, MessageRenderer $renderer, ?string $mailer): void
     {
         try {
@@ -110,18 +162,29 @@ class SendNewsletterEmail implements ShouldQueue
 
             $messageSend->update(['sent_at' => now(), 'failed_at' => null, 'error_message' => null]);
         } catch (NoProviderAvailable) {
-            // Every provider became unavailable in the meantime: the send stays pending.
-            return;
+            // Every provider became unavailable in the meantime.
+            $this->waitForAProvider($messageSend);
         } catch (RecipientRejected $rejected) {
             // The address itself was refused: a bounce, recorded as one. Trying again would not help.
             $messageSend->update(['failed_at' => now(), 'error_message' => mb_substr($rejected->getMessage(), 0, 2000)]);
             app(DeliveryEvents::class)->bounced($messageSend, true, $rejected->getMessage());
-
-            return;
         } catch (Throwable $e) {
             $messageSend->update(['failed_at' => now(), 'error_message' => mb_substr($e->getMessage(), 0, 2000)]);
 
             throw $e;
         }
+    }
+
+    /**
+     * The send stays pending — also one that failed while the providers were going down — and the
+     * pending sends are queued again as soon as a provider can take them.
+     */
+    private function waitForAProvider(MessageSend $messageSend): void
+    {
+        if ($messageSend->failed_at !== null) {
+            $messageSend->update(['failed_at' => null]);
+        }
+
+        ProcessPendingEmails::expectWaitingSends();
     }
 }

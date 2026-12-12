@@ -21,13 +21,22 @@ use Throwable;
  * and complaints. Everything else — a reply, an out-of-office, a bounce of somebody else's email —
  * is left exactly as it was, unread if it was unread.
  *
- * Only what arrived since the previous read is looked at (by IMAP UID or POP3 UIDL). The first
- * read goes back a week at most.
+ * - Only what arrived since the previous read is looked at (by IMAP UID or POP3 UIDL). The first
+ *   read goes back a week at most.
+ * - Of each new message only the headers are read. The body is downloaded when the headers say it
+ *   may be a bounce (see BounceReport::mayBeOne), and never for a message of several megabytes.
+ * - A read lasts well under a minute: what is left is read the next time.
  */
 class BounceMailboxReader
 {
-    /** Messages read at most in one go; the rest waits for the next read. */
-    public const int BATCH = 200;
+    /** Headers asked for in one go. */
+    public const int BATCH = 250;
+
+    /** A bounce, even with the email it returns, is small: larger messages are something else. */
+    public const int MAX_SIZE = 5 * 1024 * 1024;
+
+    /** Seconds one read may last. */
+    public const int SECONDS = 40;
 
     /** Where the state of the mailbox of the environment (NEWSLETTER_IMAP_*) is kept. */
     public const string ENVIRONMENT_STATE = 'bounces.environment_mailbox';
@@ -86,30 +95,43 @@ class BounceMailboxReader
     }
 
     /**
-     * Reads the mailbox described in the environment (NEWSLETTER_IMAP_*), as before version 3.3.
+     * Reads the mailbox described in the environment (NEWSLETTER_IMAP_*).
      *
      * @return array{read: int, bounces: int}
      */
     public function readEnvironment(): array
     {
+        $settings = self::environmentSettings();
+
+        return $this->read($settings, (array) Settings::get(self::ENVIRONMENT_STATE, []), [$settings['username']], fn (array $state) => Settings::set(self::ENVIRONMENT_STATE, $state));
+    }
+
+    /**
+     * The mailbox of the environment, in the shape the mailboxes of the providers are saved in.
+     *
+     * @return array<string, mixed>
+     */
+    public static function environmentSettings(): array
+    {
         $config = (array) config('newsletter.imap');
-        $settings = [
-            'protocol' => $config['protocol'] ?? 'imap',
+
+        return [
+            'protocol' => ($config['protocol'] ?? 'imap') === 'pop3' ? 'pop3' : 'imap',
             'host' => $config['host'] ?? null,
             'port' => (int) ($config['port'] ?? 993),
-            'encryption' => match ($config['encryption'] ?? 'ssl') {
-                'tls', 'starttls' => 'starttls',
-                'none', 'notls', '', null => '',
+            // "ssl" and "tls" both mean TLS from the first byte, as they always did here; "starttls" upgrades.
+            'encryption' => match (Str::lower((string) ($config['encryption'] ?? 'ssl'))) {
+                'starttls' => 'starttls',
+                'none', 'notls', 'tcp', '' => 'none',
                 default => 'ssl',
             },
+            'validate_cert' => (bool) ($config['validate_cert'] ?? true),
             'username' => $config['username'] ?? null,
             'password' => $config['password'] ?? null,
             'folder' => $config['folder'] ?? 'INBOX',
             'after' => $config['after'] ?? 'seen',
             'move_to' => $config['move_to'] ?? null,
         ];
-
-        return $this->read($settings, (array) Settings::get(self::ENVIRONMENT_STATE, []), [$settings['username']], fn (array $state) => Settings::set(self::ENVIRONMENT_STATE, $state));
     }
 
     /**
@@ -125,18 +147,34 @@ class BounceMailboxReader
         $read = 0;
         $bounces = 0;
         $ownAddresses = [...$ownAddresses, config('mail.from.address')];
+        $deadline = microtime(true) + self::SECONDS;
 
         try {
-            foreach ($mailbox->newMessages($state, self::BATCH) as $message) {
-                $read++;
+            do {
+                $listed = 0;
 
-                if ($this->record($message, $ownAddresses)) {
-                    $bounces++;
-                    $mailbox->handled($message);
+                foreach ($mailbox->newMessages($state, self::BATCH) as $message) {
+                    $listed++;
+                    $read++;
+
+                    if ($this->take($mailbox, $message, $ownAddresses)) {
+                        $bounces++;
+                    }
+
+                    if (microtime(true) >= $deadline) {
+                        break 2;
+                    }
                 }
-            }
+
+                $state = $mailbox->state() ?? $state;
+            } while ($listed === self::BATCH);
         } finally {
-            $saveState($mailbox->state());
+            // What was read is not read again, even when the read ended badly; a mailbox that could
+            // not be opened keeps the state it had.
+            if (($progress = $mailbox->state()) !== null) {
+                $saveState($progress);
+            }
+
             $mailbox->close();
         }
 
@@ -144,13 +182,42 @@ class BounceMailboxReader
     }
 
     /**
-     * Records what the message says about our emails. False when it says nothing about them.
+     * Looks at one message: its body is downloaded only when its headers say it may be a bounce.
+     * A message that cannot be downloaded or read is skipped, not tried for ever.
      *
      * @param  array<int, string|null>  $ownAddresses
      */
-    public function record(MailboxMessage $message, array $ownAddresses = []): bool
+    private function take(Mailbox $mailbox, MailboxMessage $message, array $ownAddresses): bool
     {
-        $report = BounceReport::read($message->source, $this->detector, $ownAddresses);
+        if (($message->size ?? 0) > self::MAX_SIZE || ! BounceReport::mayBeOne($message->headers, $this->detector)) {
+            return false;
+        }
+
+        try {
+            $source = $mailbox->source($message);
+
+            if ($source === null || ! $this->record($message->id, $source, $ownAddresses)) {
+                return false;
+            }
+
+            $mailbox->handled($message);
+
+            return true;
+        } catch (Throwable $exception) {
+            Log::warning('Bounce mailbox: a message could not be read and was skipped.', ['message' => $message->id, 'error' => $exception->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Records what a message says about our emails. False when it says nothing about them.
+     *
+     * @param  array<int, string|null>  $ownAddresses
+     */
+    public function record(string $id, string $source, array $ownAddresses = []): bool
+    {
+        $report = BounceReport::read($source, $this->detector, $ownAddresses);
         $recorded = false;
 
         foreach ($report->findings as $finding) {
@@ -178,7 +245,7 @@ class BounceMailboxReader
         }
 
         if ($recorded) {
-            Log::info('Bounce mailbox: recorded a report.', ['message' => $message->id, 'findings' => count($report->findings)]);
+            Log::info('Bounce mailbox: recorded a report.', ['message' => $id, 'findings' => count($report->findings)]);
         }
 
         return $recorded;

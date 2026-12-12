@@ -6,9 +6,10 @@ use Symfony\Component\Mailer\Exception\TransportException;
 use Throwable;
 
 /**
- * The provider refused the address itself while the email was being handed over (an SMTP server
- * answering "550 5.1.1 user unknown" to RCPT TO). That is a bounce, not a fault of the provider:
- * trying the next one would only burn its credits and get the same answer.
+ * The provider refused the address itself while the email was being handed over: an SMTP server
+ * answering "550 5.1.1 user unknown" to RCPT TO, or Postmark refusing a recipient it has marked
+ * as inactive. That is a bounce, not a fault of the provider: trying the next one would only burn
+ * its credits and get the same answer.
  *
  * Only answers about the address count. Refusals about relaying, authentication, policy, spam
  * or limits are faults of the provider, and the next one is tried.
@@ -22,6 +23,11 @@ class RecipientRejected extends TransportException
 
     public static function detect(Throwable $exception, ?string $providerName = null): ?self
     {
+        // Postmark refuses at once an address it has seen bounce or complain (error 406).
+        if (preg_match('/marked as inactive.*\(code 406\)/is', $exception->getMessage()) === 1) {
+            return new self($exception->getMessage(), 550, $providerName, $exception);
+        }
+
         if (preg_match('/Expected response code "250\/251\/252" but got code "(\d{3})", with message "(.*)"/s', $exception->getMessage(), $matches) !== 1) {
             return null;
         }

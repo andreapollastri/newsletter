@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Audit\Audit;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessMailboxBounces;
+use App\Jobs\ProcessPendingEmails;
 use App\Mail\ProviderTest;
 use App\Models\MailProvider;
 use App\Models\MessageSend;
@@ -15,6 +16,7 @@ use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -31,7 +33,7 @@ use Throwable;
 class SendingController extends Controller
 {
     /** Fields of a bounce mailbox. */
-    private const array MAILBOX_FIELDS = ['protocol', 'host', 'port', 'encryption', 'username', 'password', 'folder', 'after', 'move_to'];
+    private const array MAILBOX_FIELDS = ['protocol', 'host', 'port', 'encryption', 'validate_cert', 'username', 'password', 'folder', 'after', 'move_to'];
 
     public function index(Request $request, MailProviders $providers): Response
     {
@@ -104,6 +106,8 @@ class SendingController extends Controller
             Audit::action('settings.updated', null, ['old' => Arr::only($before, $changed), 'new' => Arr::only($after, $changed)]);
         }
 
+        $this->wakeWaitingSends();
+
         return back()->with('success', __('Settings saved.'));
     }
 
@@ -115,6 +119,8 @@ class SendingController extends Controller
         $provider->position = (int) MailProvider::query()->max('position') + 1;
         $provider->save();
 
+        $this->wakeWaitingSends();
+
         return back()->with('success', $provider->sends
             ? __('Provider added. Send yourself a test email to see that it works.')
             : __('Provider added.'));
@@ -124,7 +130,19 @@ class SendingController extends Controller
     {
         $this->authorizeManagement($request);
 
-        $provider->fill($this->validated($request, $provider))->save();
+        $mailbox = fn (): array => Arr::only($provider->bounce_settings ?? [], ['protocol', 'host', 'port', 'username', 'folder']);
+        $before = $mailbox();
+
+        $provider->fill($this->validated($request, $provider));
+
+        // Another mailbox: what was remembered about the old one says nothing about this one.
+        if ($mailbox() !== $before) {
+            $provider->forceFill(['mailbox_state' => null, 'bounces_checked_at' => null, 'bounces_error' => null]);
+        }
+
+        $provider->save();
+
+        $this->wakeWaitingSends();
 
         return back()->with('success', __('Provider saved.'));
     }
@@ -213,6 +231,7 @@ class SendingController extends Controller
 
         $providers->resume($provider);
         Audit::action('sending.provider-resumed', $provider);
+        $this->wakeWaitingSends();
 
         return back()->with('success', __(':provider is back in use.', ['provider' => $provider->name]));
     }
@@ -226,6 +245,7 @@ class SendingController extends Controller
 
         $providers->resetCredits($provider);
         Audit::action('sending.credits-reset', $provider, ['credits' => $provider->credits, 'period' => $provider->credits_period]);
+        $this->wakeWaitingSends();
 
         return back()->with('success', __('The count of :provider starts again from zero.', ['provider' => $provider->name]));
     }
@@ -246,6 +266,17 @@ class SendingController extends Controller
     private function authorizeManagement(Request $request): void
     {
         abort_unless($request->user()->can('settings.manage'), 403);
+    }
+
+    /**
+     * Something changed that may let the waiting emails leave — a provider resumed, more credits, a
+     * new provider: they are queued again now, without waiting for the next pass.
+     */
+    private function wakeWaitingSends(): void
+    {
+        if (Cache::has(ProcessPendingEmails::WAITING)) {
+            ProcessPendingEmails::dispatch(true);
+        }
     }
 
     /**
@@ -282,7 +313,10 @@ class SendingController extends Controller
             'last_sent_at' => $provider->last_sent_at?->toIso8601String(),
             'sent_30_days' => $sent,
             'bounces' => $provider->bounces,
-            'bounce' => (object) Arr::except($bounce, array_filter(['password', $webhookIsSecret ? $webhookKey : null])),
+            'bounce' => (object) [
+                ...Arr::except($bounce, array_filter(['password', 'validate_cert', $webhookIsSecret ? $webhookKey : null])),
+                'validate_cert' => ($bounce['validate_cert'] ?? true) ? 'yes' : 'no',
+            ],
             'mailbox_password_saved' => filled($bounce['password'] ?? null),
             'webhook_secret_saved' => $webhookKey !== null && filled($bounce[$webhookKey] ?? null),
             'webhook_url' => $provider->webhookUrl(),
@@ -418,6 +452,7 @@ class SendingController extends Controller
             'host' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9.-]+$/'],
             'port' => ['required', 'integer', 'min:1', 'max:65535'],
             'encryption' => ['required', Rule::in(['ssl', 'starttls', 'none'])],
+            'validate_cert' => ['nullable', Rule::in(['yes', 'no'])],
             'username' => ['required', 'string', 'max:255'],
             'password' => [filled($saved['password'] ?? null) ? 'nullable' : 'required', 'string', 'max:2000'],
             'folder' => ['nullable', 'string', 'max:255'],
@@ -436,6 +471,7 @@ class SendingController extends Controller
             'host' => trim($valid['host']),
             'port' => (int) $valid['port'],
             'encryption' => $valid['encryption'],
+            'validate_cert' => ($valid['validate_cert'] ?? 'yes') !== 'no',
             'username' => trim($valid['username']),
             'password' => filled($valid['password'] ?? null) ? $valid['password'] : ($saved['password'] ?? null),
             'folder' => $valid['protocol'] === 'imap' ? (trim((string) ($valid['folder'] ?? '')) ?: 'INBOX') : null,

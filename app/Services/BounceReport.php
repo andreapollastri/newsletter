@@ -101,6 +101,29 @@ final class BounceReport
     }
 
     /**
+     * Whether the headers of a message say it may be a bounce or a complaint: a report
+     * (multipart/report), a message from a mail server (MAILER-DAEMON, postmaster, an empty return
+     * path, a list of failed recipients) or one with the usual subject. The body of anything else
+     * is never downloaded.
+     */
+    public static function mayBeOne(string $headers, ImapBounceDetector $detector): bool
+    {
+        $headers = (string) preg_replace('/\r?\n[ \t]+/', ' ', $headers);
+        $header = function (string $name) use ($headers): string {
+            return preg_match('/^'.preg_quote($name, '/').':[ \t]*(.*)$/mi', $headers, $match) === 1 ? trim($match[1]) : '';
+        };
+
+        $subject = $header('Subject');
+        $subject = str_contains($subject, '=?') ? (string) (@iconv_mime_decode($subject, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') ?: $subject) : $subject;
+
+        return stripos($header('Content-Type'), 'multipart/report') !== false
+            || preg_match('/mailer-daemon|postmaster|mail delivery (subsystem|system)/i', $header('From')) === 1
+            || $header('Return-Path') === '<>'
+            || $header('X-Failed-Recipients') !== ''
+            || $detector->isBounceLikely($subject, '');
+    }
+
+    /**
      * Sent by a mail server about a delivery: from MAILER-DAEMON or postmaster, with an empty return
      * path, or with the usual subject — and not a mere delay.
      */

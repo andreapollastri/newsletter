@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -88,8 +89,8 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * The providers of Administration → Mail providers as a mailer of their own, and Brevo, which Laravel reaches
-     * through its Symfony transport. When the providers carry the application's own emails too, they
-     * become the default mailer; the one of the environment stays behind them as last resort.
+     * through its Symfony transport. While the providers carry the application's own emails too, they
+     * are the default mailer; the one of the environment stays behind them as last resort.
      */
     private function registerMailTransports(): void
     {
@@ -99,8 +100,18 @@ class AppServiceProvider extends ServiceProvider
             new Dsn('brevo+api', 'default', (string) ($config['key'] ?? config('services.brevo.key'))),
         ));
 
-        if (MailProviders::carriesSystemEmails() && config('mail.default') !== MailProviders::MAILER) {
-            config(['newsletter.environment_mailer' => config('mail.default'), 'mail.default' => MailProviders::MAILER]);
-        }
+        MailProviders::applyDefaultMailer();
+
+        // A worker lives for hours: what is changed in the settings reaches it within half a minute,
+        // instead of at its next restart.
+        Queue::before(function (): void {
+            static $readAt = 0;
+
+            if (time() - $readAt >= 30) {
+                $readAt = time();
+                Settings::flush();
+                MailProviders::applyDefaultMailer();
+            }
+        });
     }
 }

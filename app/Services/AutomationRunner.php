@@ -8,14 +8,18 @@ use App\Jobs\SendNewsletterEmail;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Message;
+use App\Models\MessageClick;
+use App\Models\MessageOpen;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\SubscriberEvent;
 use App\Models\Tag;
 use App\Models\WebhookDelivery;
+use App\Support\Tracking;
 use App\Support\WebhookTarget;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -36,6 +40,9 @@ class AutomationRunner
     public const int BATCH = 500;
 
     public const int MAX_STEPS = 30;
+
+    /** How often the list is looked through for people who stopped opening, once nobody is left to let in. */
+    public const int INACTIVE_SCAN_MINUTES = 15;
 
     /**
      * Steps as the builder sends them, checked and put in the shape that is stored. For people who
@@ -209,6 +216,10 @@ class AutomationRunner
     {
         $since = $automation->activated_at ?? now();
 
+        if ($automation->trigger === 'inactive' && (Cache::has($this->inactiveScanKey($automation)) || ! $this->inactivityCanBeTold($automation))) {
+            return 0;
+        }
+
         $events = SubscriberEvent::query()->where('name', $automation->trigger_event)->where('created_at', '>=', $since);
 
         $entrants = Subscriber::query()
@@ -235,7 +246,35 @@ class AutomationRunner
             );
         }
 
+        // Nobody becomes inactive from one minute to the next: once everybody found is in, the
+        // list is looked at again in a quarter of an hour.
+        if ($automation->trigger === 'inactive' && $entrants->count() < self::BATCH) {
+            Cache::put($this->inactiveScanKey($automation), true, now()->addMinutes(self::INACTIVE_SCAN_MINUTES));
+        }
+
         return $entrants->count();
+    }
+
+    /**
+     * Whether "no open and no click" means something right now. It does not while opens and clicks
+     * are not recorded, nor when not one was recorded in the whole period — tracking was off, or
+     * broken: everybody would look inactive, and an automation could take the whole list off.
+     */
+    private function inactivityCanBeTold(Automation $automation): bool
+    {
+        if (Tracking::mode() === 'off') {
+            return false;
+        }
+
+        $since = now()->subDays((int) $automation->trigger_inactive_days);
+
+        return MessageOpen::query()->where('opened_at', '>=', $since)->exists()
+            || MessageClick::query()->where('clicked_at', '>=', $since)->exists();
+    }
+
+    private function inactiveScanKey(Automation $automation): string
+    {
+        return "automation:{$automation->id}:inactive-scan:".($automation->activated_at?->getTimestamp() ?? 0);
     }
 
     /**
@@ -337,7 +376,8 @@ class AutomationRunner
             $done = $waiting !== null && $waiting['type'] === 'wait_for' && $this->engaged($subscriber, $waiting);
 
             if ($waiting !== null && $waiting['type'] === 'wait_for' && ! $done && $run->wait_until->isFuture()) {
-                $run->update(['next_run_at' => $run->wait_until]);
+                // Written straight to the row: the run in hand still carries the time it was taken at.
+                AutomationRun::query()->whereKey($run->id)->update(['next_run_at' => $run->wait_until]);
 
                 return;
             }

@@ -9,6 +9,7 @@ use App\Models\MailProvider;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Services\BounceMailboxReader;
+use App\Services\BounceReport;
 use App\Services\ImapBounceDetector;
 use App\Services\Mailboxes\ImapMailbox;
 use App\Services\Mailboxes\Mailbox;
@@ -34,6 +35,9 @@ class BounceMailboxTest extends TestCase
     /** @var list<string> ids of the messages the reader handled */
     private array $handled = [];
 
+    /** @var list<string> ids of the messages whose body the reader downloaded */
+    private array $downloaded = [];
+
     protected function tearDown(): void
     {
         BounceMailboxReader::openWith(null);
@@ -45,6 +49,7 @@ class BounceMailboxTest extends TestCase
      * The reader opens a mailbox holding these messages instead of connecting to a server.
      *
      * @param  array<string, string>  $messages  sources by id
+     * @param  array<string, mixed>  $state
      */
     private function mailboxWith(array $messages, array $state = ['next' => true]): void
     {
@@ -52,14 +57,24 @@ class BounceMailboxTest extends TestCase
 
         BounceMailboxReader::openWith(fn (array $settings): Mailbox => new class($messages, $state, $test) implements Mailbox
         {
-            /** @param array<string, string> $messages */
+            /**
+             * @param  array<string, string>  $messages
+             * @param  array<string, mixed>  $state
+             */
             public function __construct(private array $messages, private array $state, private BounceMailboxTest $test) {}
 
             public function newMessages(array $state, int $limit): iterable
             {
                 foreach ($this->messages as $id => $source) {
-                    yield new MailboxMessage((string) $id, $source);
+                    yield new MailboxMessage((string) $id, (string) preg_split('/\r?\n\r?\n/', $source, 2)[0], strlen($source));
                 }
+            }
+
+            public function source(MailboxMessage $message): ?string
+            {
+                $this->test->recordDownloaded($message->id);
+
+                return $this->messages[$message->id] ?? null;
             }
 
             public function handled(MailboxMessage $message): void
@@ -67,7 +82,7 @@ class BounceMailboxTest extends TestCase
                 $this->test->recordHandled($message->id);
             }
 
-            public function state(): array
+            public function state(): ?array
             {
                 return $this->state;
             }
@@ -84,6 +99,11 @@ class BounceMailboxTest extends TestCase
     public function recordHandled(string $id): void
     {
         $this->handled[] = $id;
+    }
+
+    public function recordDownloaded(string $id): void
+    {
+        $this->downloaded[] = $id;
     }
 
     /**
@@ -172,8 +192,47 @@ class BounceMailboxTest extends TestCase
         $this->readProvider();
 
         $this->assertSame([], $this->handled);
+        $this->assertSame(['delay', 'someone-else'], $this->downloaded, 'the body of what is not a report is never downloaded');
         $this->assertDatabaseCount('bounces', 0);
         $this->assertSame(SubscriberStatus::Confirmed, $send->subscriber->refresh()->status);
+    }
+
+    public function test_the_headers_say_what_may_be_a_bounce(): void
+    {
+        $detector = app(ImapBounceDetector::class);
+        $mayBe = fn (string $headers): bool => BounceReport::mayBeOne($headers, $detector);
+
+        $this->assertTrue($mayBe("From: someone@example.net\r\nContent-Type: multipart/report;\r\n\treport-type=delivery-status; boundary=\"x\"\r\nSubject: Hi"));
+        $this->assertTrue($mayBe("From: Mail Delivery System <MAILER-DAEMON@mx.example.net>\r\nSubject: Hi"));
+        $this->assertTrue($mayBe("Return-Path: <>\r\nFrom: bounces@example.net\r\nSubject: Hi"));
+        $this->assertTrue($mayBe("From: someone@example.net\r\nSubject: =?UTF-8?B?VW5kZWxpdmVyZWQgTWFpbCBSZXR1cm5lZCB0byBTZW5kZXI=?="));
+        $this->assertTrue($mayBe("From: someone@example.net\r\nX-Failed-Recipients: ada@example.com\r\nSubject: Hi"));
+        $this->assertFalse($mayBe("From: Ada <ada@example.com>\r\nReturn-Path: <ada@example.com>\r\nSubject: Re: Our news\r\nContent-Type: multipart/alternative; boundary=\"x\""));
+        $this->assertFalse($mayBe("From: Ada <ada@example.com>\r\nSubject: Automatic reply: out of office\r\nAuto-Submitted: auto-replied"));
+    }
+
+    public function test_a_message_of_several_megabytes_is_not_downloaded(): void
+    {
+        $this->send('ada@example.com');
+        $this->mailboxWith(['big' => $this->dsn('ada@example.com').str_repeat('x', BounceMailboxReader::MAX_SIZE)]);
+
+        $this->readProvider();
+
+        $this->assertSame([], $this->downloaded);
+        $this->assertDatabaseCount('bounces', 0);
+    }
+
+    public function test_a_mailbox_that_could_not_be_opened_keeps_the_state_it_had(): void
+    {
+        $provider = MailProvider::factory()->bouncesByMailbox()->create();
+        $provider->forceFill(['mailbox_state' => ['seen' => ['a', 'b']]])->save();
+
+        BounceMailboxReader::openWith(fn (array $settings): Mailbox => new Pop3Mailbox(['host' => '127.0.0.1', 'port' => 1, 'encryption' => 'none', 'username' => 'x', 'password' => 'y']));
+        $this->app->call([new ProcessMailboxBounces($provider->id), 'handle']);
+
+        $provider->refresh();
+        $this->assertSame(['seen' => ['a', 'b']], $provider->mailbox_state);
+        $this->assertStringContainsString('Could not connect', (string) $provider->bounces_error);
     }
 
     public function test_a_complaint_from_a_feedback_loop_unsubscribes_and_suppresses(): void
@@ -250,27 +309,42 @@ class BounceMailboxTest extends TestCase
 
     public function test_imap_reads_only_what_arrived_after_the_last_read_and_marks_bounces_as_read(): void
     {
+        $send = $this->send('ada@example.com');
         $old = new FakeMessage(3, [], $this->dsn('ada@example.com'));
-        $bounce = new FakeMessage(4, [], $this->dsn('ada@example.com'));
+        $bounce = new FakeMessage(4, [], $this->dsn('ada@example.com', returnedHeaders: "X-Newsletter-Send: {$send->id}\r\n"));
         $reply = new FakeMessage(5, [], "From: ada@example.com\r\nSubject: Hello\r\n\r\nHi\r\n");
         $fake = new FakeMailbox(folders: [new FakeFolder('inbox', messages: [$old, $bounce, $reply])]);
+        $provider = MailProvider::factory()->bouncesByMailbox(['after' => 'seen'])->create();
+        $provider->forceFill(['mailbox_state' => ['uidvalidity' => 0, 'last_uid' => 3]])->save();
 
-        $mailbox = new ImapMailbox(['after' => 'seen'], $fake);
-        $read = iterator_to_array($mailbox->newMessages(['uidvalidity' => 0, 'last_uid' => 3], 10), false);
+        BounceMailboxReader::openWith(fn (array $settings): Mailbox => new ImapMailbox($settings, $fake));
+        $this->app->call([new ProcessMailboxBounces($provider->id), 'handle']);
 
-        $this->assertSame(['4', '5'], array_map(fn (MailboxMessage $message): string => $message->id, $read));
-        $mailbox->handled($read[0]);
-
+        $this->assertDatabaseHas('bounces', ['message_send_id' => $send->id, 'type' => 'hard']);
+        $this->assertFalse($old->isSeen(), 'read before: not looked at again');
         $this->assertTrue($bounce->isSeen());
         $this->assertFalse($reply->isSeen());
-        $this->assertSame(['uidvalidity' => 0, 'last_uid' => 5], $mailbox->state());
+        $this->assertSame(['uidvalidity' => 0, 'last_uid' => 5], $provider->refresh()->mailbox_state);
     }
 
-    public function test_pop3_reads_new_messages_and_deletes_the_bounces_when_the_session_ends(): void
+    public function test_imap_gives_only_the_headers_until_the_whole_message_is_asked_for(): void
+    {
+        $fake = new FakeMailbox(folders: [new FakeFolder('inbox', messages: [new FakeMessage(9, [], "From: ada@example.com\r\nSubject: Hello\r\n\r\nA private reply.\r\n")])]);
+        $mailbox = new ImapMailbox(['after' => 'seen'], $fake);
+
+        $listed = iterator_to_array($mailbox->newMessages(['uidvalidity' => 0, 'last_uid' => 0], 10), false);
+
+        $this->assertSame("From: ada@example.com\r\nSubject: Hello", $listed[0]->headers);
+        $this->assertStringContainsString('A private reply.', (string) $mailbox->source($listed[0]));
+        $this->assertNull((new ImapMailbox([], $fake))->state(), 'not read yet: nothing to remember');
+    }
+
+    public function test_pop3_reads_headers_first_and_deletes_the_bounces_when_the_session_ends(): void
     {
         [$client, $server] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
-        $bounce = $this->dsn('ada@example.com');
-        $dotted = preg_replace('/^\./m', '..', ".hidden line\r\n");
+        $send = $this->send('ada@example.com');
+        $bounce = rtrim($this->dsn('ada@example.com', returnedHeaders: "X-Newsletter-Send: {$send->id}\r\n"), "\r\n");
+        $bounceHeaders = (string) preg_split('/\r\n\r\n/', $bounce, 2)[0];
 
         fwrite($server, implode("\r\n", [
             '+OK POP3 ready',
@@ -278,25 +352,56 @@ class BounceMailboxTest extends TestCase
             '+OK logged in',
             '+OK unique ids', '1 uid-old', '2 uid-bounce', '3 uid-reply', '.',
             '+OK sizes', '1 100', '2 '.strlen($bounce), '3 80', '.',
-            '+OK message follows', rtrim($bounce, "\r\n"), '.',
-            '+OK message follows', 'From: ada@example.com', 'Subject: Hello', '', rtrim((string) $dotted, "\r\n"), '.',
+            '+OK headers follow', $bounceHeaders, '', '.',
+            '+OK message follows', $bounce, '..a line that starts with a dot', '.',
+            '+OK headers follow', 'From: ada@example.com', 'Subject: Hello', '', '.',
             '+OK marked for deletion',
             '+OK bye',
         ])."\r\n");
 
-        $mailbox = new Pop3Mailbox(['username' => 'bounces', 'password' => 'p4ss', 'after' => 'delete'], $client);
-        $read = iterator_to_array($mailbox->newMessages(['seen' => ['uid-old', 'uid-gone']], 10), false);
+        $provider = MailProvider::factory()->bouncesByMailbox(['protocol' => 'pop3', 'after' => 'delete'])->create();
+        $provider->forceFill(['mailbox_state' => ['seen' => ['uid-old', 'uid-gone']]])->save();
 
-        $this->assertSame(['uid-bounce', 'uid-reply'], array_map(fn (MailboxMessage $message): string => $message->id, $read));
-        $this->assertStringContainsString('Final-Recipient: rfc822; ada@example.com', $read[0]->source);
-        $this->assertStringContainsString("\r\n.hidden line", $read[1]->source, 'dot-stuffing is undone');
+        BounceMailboxReader::openWith(fn (array $settings): Mailbox => new Pop3Mailbox(['username' => 'bounces', 'password' => 'p4ss'] + $settings, $client));
+        $this->app->call([new ProcessMailboxBounces($provider->id), 'handle']);
 
-        $mailbox->handled($read[0]);
-        $this->assertSame(['seen' => ['uid-old', 'uid-bounce', 'uid-reply']], $mailbox->state());
-        $mailbox->close();
+        $this->assertDatabaseHas('bounces', ['message_send_id' => $send->id, 'type' => 'hard']);
+        $this->assertSame(['seen' => ['uid-old', 'uid-bounce', 'uid-reply']], $provider->refresh()->mailbox_state, 'what has gone from the mailbox is forgotten');
 
         $commands = explode("\r\n", trim((string) stream_get_contents($server)));
-        $this->assertSame(['USER bounces', 'PASS p4ss', 'UIDL', 'LIST', 'RETR 2', 'RETR 3', 'DELE 2', 'QUIT'], $commands);
+        $this->assertSame(['USER bounces', 'PASS p4ss', 'UIDL', 'LIST', 'TOP 2 0', 'RETR 2', 'TOP 3 0', 'DELE 2', 'QUIT'], $commands, 'the reply is never downloaded');
+    }
+
+    public function test_pop3_undoes_dot_stuffing_and_falls_back_when_the_server_has_no_top(): void
+    {
+        [$client, $server] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+        fwrite($server, implode("\r\n", [
+            '+OK POP3 ready', '+OK', '+OK',
+            '+OK', '1 uid-1', '.',
+            '+OK', '1 60', '.',
+            '-ERR unknown command',
+            '+OK', 'From: MAILER-DAEMON@example.net', 'Subject: Returned mail', '', '..hidden line', '.',
+            '+OK bye',
+        ])."\r\n");
+
+        $mailbox = new Pop3Mailbox(['username' => 'u', 'password' => 'p', 'after' => 'keep'], $client);
+        $listed = iterator_to_array($mailbox->newMessages(['seen' => []], 10), false);
+
+        $this->assertSame("From: MAILER-DAEMON@example.net\r\nSubject: Returned mail", $listed[0]->headers);
+        $this->assertStringEndsWith("\r\n.hidden line", (string) $mailbox->source($listed[0]));
+        $mailbox->close();
+
+        $this->assertSame(['USER u', 'PASS p', 'UIDL', 'LIST', 'TOP 1 0', 'RETR 1', 'QUIT'], explode("\r\n", trim((string) stream_get_contents($server))));
+    }
+
+    public function test_the_mailbox_of_the_environment_keeps_the_meaning_of_its_old_settings(): void
+    {
+        config(['newsletter.imap' => ['enabled' => true, 'host' => 'imap.example.org', 'port' => 993, 'encryption' => 'tls', 'username' => 'bounces', 'password' => 'secret']]);
+        $this->assertSame(['imap', 'ssl', true, 'INBOX', 'seen'], array_values(array_intersect_key(BounceMailboxReader::environmentSettings(), array_flip(['protocol', 'encryption', 'validate_cert', 'folder', 'after']))));
+
+        config(['newsletter.imap.encryption' => 'starttls', 'newsletter.imap.protocol' => 'pop3', 'newsletter.imap.validate_cert' => false]);
+        $this->assertSame(['pop3', 'starttls', false], array_values(array_intersect_key(BounceMailboxReader::environmentSettings(), array_flip(['protocol', 'encryption', 'validate_cert']))));
     }
 
     public function test_the_detector_links_a_bounce_to_the_latest_send_or_to_the_tracking_link_of_the_returned_email(): void

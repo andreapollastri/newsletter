@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Jobs\ProcessMailboxBounces;
+use App\Jobs\ProcessPendingEmails;
 use App\Models\MailProvider;
 use App\Models\MessageSend;
 use App\Models\User;
@@ -87,6 +88,7 @@ class MailProvidersSettingsTest extends TestCase
         $this->assertSame('smtp-password', $smtp->settings['password']);
         $this->assertSame('imap-password', $smtp->bounce_settings['password']);
         $this->assertSame('Bounces', $smtp->bounce_settings['move_to']);
+        $this->assertTrue($smtp->bounce_settings['validate_cert']);
         $this->assertSame(587, $smtp->settings['port']);
         $this->assertStringNotContainsString('smtp-password', (string) DB::table('mail_providers')->where('id', $smtp->id)->value('settings'));
         $this->assertSame('whsec_c2VjcmV0', $resend->webhookSecret());
@@ -97,6 +99,7 @@ class MailProvidersSettingsTest extends TestCase
             ->missing('providers.0.settings.password')
             ->where('providers.0.saved_secrets', ['password'])
             ->missing('providers.0.bounce.password')
+            ->where('providers.0.bounce.validate_cert', 'yes')
             ->where('providers.0.mailbox_password_saved', true)
             ->where('providers.1.webhook_url', $resend->webhookUrl())
             ->where('providers.1.webhook_secret_saved', true)
@@ -115,6 +118,46 @@ class MailProvidersSettingsTest extends TestCase
         $this->assertSame('Renamed', $provider->name);
         $this->assertSame('smtp-password', $provider->settings['password']);
         $this->assertSame('imap-password', $provider->bounce_settings['password']);
+    }
+
+    public function test_what_was_read_of_a_mailbox_is_forgotten_only_when_the_mailbox_changes(): void
+    {
+        $this->administrator();
+        $this->post('/settings/sending/providers', $this->smtp());
+        $provider = MailProvider::query()->sole();
+        $provider->forceFill(['mailbox_state' => ['uidvalidity' => 7, 'last_uid' => 120]])->save();
+
+        $this->put("/settings/sending/providers/{$provider->id}", $this->smtp(['credits' => 500, 'bounce' => ['password' => '', 'after' => 'delete']]))->assertSessionHasNoErrors();
+        $this->assertSame(['uidvalidity' => 7, 'last_uid' => 120], $provider->refresh()->mailbox_state);
+
+        $this->put("/settings/sending/providers/{$provider->id}", $this->smtp(['bounce' => ['password' => '', 'username' => 'other@example.test']]))->assertSessionHasNoErrors();
+        $this->assertNull($provider->refresh()->mailbox_state);
+    }
+
+    public function test_a_server_with_a_self_signed_certificate_can_be_used(): void
+    {
+        $this->administrator();
+
+        $this->post('/settings/sending/providers', $this->smtp(['settings' => ['verify_peer' => 'no'], 'bounce' => ['validate_cert' => 'no']]))->assertSessionHasNoErrors();
+
+        $provider = MailProvider::query()->sole();
+        $this->assertFalse($provider->mailerConfig()['verify_peer']);
+        $this->assertFalse($provider->bounce_settings['validate_cert']);
+        $this->assertTrue(MailProvider::factory()->smtp()->make()->mailerConfig()['verify_peer']);
+    }
+
+    public function test_a_change_that_may_let_waiting_emails_leave_queues_them_again_at_once(): void
+    {
+        Queue::fake();
+        $this->administrator();
+        $provider = MailProvider::factory()->paused()->create();
+
+        $this->post("/settings/sending/providers/{$provider->id}/resume");
+        Queue::assertNotPushed(ProcessPendingEmails::class);
+
+        ProcessPendingEmails::expectWaitingSends();
+        $this->post("/settings/sending/providers/{$provider->id}/resume");
+        Queue::assertPushed(ProcessPendingEmails::class, fn (ProcessPendingEmails $job): bool => $job->now);
     }
 
     public function test_the_fields_of_each_service_are_checked(): void
@@ -192,11 +235,16 @@ class MailProvidersSettingsTest extends TestCase
                 return [new MailboxMessage('1', '')];
             }
 
+            public function source(MailboxMessage $message): ?string
+            {
+                return null;
+            }
+
             public function handled(MailboxMessage $message): void {}
 
-            public function state(): array
+            public function state(): ?array
             {
-                return [];
+                return null;
             }
 
             public function count(): int
@@ -209,6 +257,19 @@ class MailProvidersSettingsTest extends TestCase
 
         $this->post("/settings/sending/providers/{$provider->id}/mailbox")->assertSessionHas('success', 'The mailbox answers: it holds 42 messages. Its bounces are being read now.');
         Queue::assertPushed(ProcessMailboxBounces::class, fn (ProcessMailboxBounces $job): bool => $job->providerId === $provider->id);
+    }
+
+    public function test_the_page_of_a_message_says_which_providers_carried_it_only_to_who_manages_them(): void
+    {
+        $provider = MailProvider::factory()->create(['name' => 'Resend']);
+        $send = MessageSend::factory()->sent()->create(['mail_provider_id' => $provider->id]);
+        MessageSend::factory()->sent()->create(['message_id' => $send->message_id]);
+
+        $this->administrator();
+        $this->get("/messages/{$send->message_id}")->assertInertia(fn (Assert $page) => $page->where('providers', [['name' => 'Resend', 'sent' => 1]]));
+
+        $this->actingAs(User::factory()->manager()->create());
+        $this->get("/messages/{$send->message_id}")->assertInertia(fn (Assert $page) => $page->where('providers', []));
     }
 
     public function test_removing_a_provider_keeps_the_emails_it_sent(): void

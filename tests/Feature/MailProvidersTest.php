@@ -11,11 +11,14 @@ use App\Models\MailProvider;
 use App\Models\Message;
 use App\Models\MessageSend;
 use App\Models\Subscriber;
+use App\Models\User;
 use App\Services\MailProviders;
-use App\Services\MessageCompletionService;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Queue\TimeoutExceededException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\Mailer\Envelope;
@@ -151,6 +154,8 @@ class MailProvidersTest extends TestCase
 
     public function test_taking_turns_spreads_the_emails(): void
     {
+        // The cache of a real installation: a store that does not increment what is not there yet.
+        config(['cache.default' => 'database']);
         Settings::set('sending.strategy', MailProviders::ROUND_ROBIN);
         $first = $this->provider('First');
         $second = $this->provider('Second');
@@ -161,6 +166,53 @@ class MailProvidersTest extends TestCase
 
         $this->assertSame(2, $this->sentThrough($first));
         $this->assertSame(2, $this->sentThrough($second));
+    }
+
+    public function test_sends_that_failed_while_the_providers_went_down_wait_with_the_others(): void
+    {
+        User::factory()->create();
+        Settings::set('sending.pause_after', 1);
+        $only = $this->provider('SMTP', [], $this->failing());
+
+        $send = $this->sendTo('ada@example.com');
+        $this->assertNotNull($send->failed_at, 'the provider failed: the queue will try the send again');
+        $this->assertTrue($only->refresh()->isPaused());
+
+        // The retry finds no provider: the send is no longer failed, it waits.
+        $this->app->call([new SendNewsletterEmail($send->id), 'handle']);
+
+        $send->refresh();
+        $this->assertNull($send->failed_at);
+        $this->assertNull($send->sent_at);
+        $this->assertStringContainsString('Connection could not be established', (string) $send->error_message);
+
+        $notices = DB::table('notifications')->pluck('data')->map(fn (string $data): string => json_decode($data, true)['title'])->unique()->values()->all();
+        $this->assertEqualsCanonicalizing(['Mail provider paused', 'Sending is waiting'], $notices);
+    }
+
+    public function test_a_provider_that_cannot_even_be_set_up_counts_as_failed(): void
+    {
+        $broken = MailProvider::factory()->create(['name' => 'Broken', 'driver' => 'smtp', 'position' => 1, 'settings' => ['host' => '', 'port' => 587]]);
+        $backup = $this->provider('Backup');
+
+        $send = $this->sendTo('ada@example.com');
+
+        $this->assertSame($backup->id, $send->mail_provider_id);
+        $this->assertSame(1, $broken->refresh()->consecutive_failures);
+        $this->assertSame(0, $broken->credits_used);
+    }
+
+    public function test_the_job_fails_its_send_when_it_is_over_but_not_one_that_only_ran_out_of_attempts(): void
+    {
+        $send = MessageSend::factory()->create(['message_id' => $this->message->id]);
+        $job = new SendNewsletterEmail($send->id);
+
+        $job->failed(new MaxAttemptsExceededException('App\\Jobs\\SendNewsletterEmail has been attempted too many times.'));
+        $this->assertNull($send->refresh()->failed_at, 'queued before 3.3 and released three times for the rate limits: still pending');
+
+        $job->failed(new TimeoutExceededException('App\\Jobs\\SendNewsletterEmail has timed out.'));
+        $this->assertNotNull($send->refresh()->failed_at);
+        $this->assertSame([0, 3], [$job->tries, $job->maxExceptions]);
     }
 
     public function test_an_address_refused_by_the_server_is_a_bounce_and_no_other_provider_is_tried(): void
@@ -200,6 +252,10 @@ class MailProvidersTest extends TestCase
         $this->assertNull(RecipientRejected::detect($rcpt('550 Recipient address rejected: Access denied')));
         $this->assertNull(RecipientRejected::detect($rcpt('452 4.2.2 Mailbox full')));
         $this->assertNull(RecipientRejected::detect(new TransportException('Expected response code "235" but got code "535", with message "535 5.7.8 Authentication failed".')));
+
+        // Postmark refuses a recipient it has seen bounce; any other refusal of its API is its own business.
+        $this->assertInstanceOf(RecipientRejected::class, RecipientRejected::detect(new TransportException('Unable to send an email: You tried to send to recipient(s) that have been marked as inactive. Found inactive addresses: ada@example.com. (code 406).')));
+        $this->assertNull(RecipientRejected::detect(new TransportException('Unable to send an email: The \'From\' address you supplied is not a Sender Signature on your account. (code 400).')));
     }
 
     public function test_with_no_provider_available_the_email_waits_without_failing(): void
@@ -212,12 +268,14 @@ class MailProvidersTest extends TestCase
         $this->assertNull($send->sent_at);
         $this->assertNull($send->failed_at);
 
-        (new ProcessPendingEmails)->handle(app(MessageCompletionService::class), app(MailProviders::class));
+        $this->app->call([new ProcessPendingEmails, 'handle']);
         Queue::assertNothingPushed();
 
-        // Tomorrow the credits start again, and the waiting sends are queued.
+        // Tomorrow the credits start again, and the waiting sends are queued — once.
         $this->travel(1)->days();
-        (new ProcessPendingEmails)->handle(app(MessageCompletionService::class), app(MailProviders::class));
+        $this->app->call([new ProcessPendingEmails, 'handle']);
+        $this->app->call([new ProcessPendingEmails(now: true), 'handle']);
+        Queue::assertPushed(SendNewsletterEmail::class, 1);
         Queue::assertPushed(SendNewsletterEmail::class, fn (SendNewsletterEmail $job): bool => $job->messageSendId === $send->id);
     }
 
@@ -245,7 +303,7 @@ class MailProvidersTest extends TestCase
     {
         $environment = new ArrayTransport;
         Mail::extend('recording', fn (): ArrayTransport => $environment);
-        config(['mail.mailers.recording' => ['transport' => 'recording'], 'newsletter.environment_mailer' => 'recording', 'mail.default' => MailProviders::MAILER]);
+        config(['mail.mailers.recording' => ['transport' => 'recording'], MailProviders::ENVIRONMENT_DEFAULT => 'recording', 'mail.default' => MailProviders::MAILER]);
         $this->provider('SES', [], $this->failing());
 
         Mail::to('ada@example.com')->send(new SignInCode('123456', 10));

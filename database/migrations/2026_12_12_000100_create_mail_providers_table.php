@@ -52,13 +52,17 @@ return new class extends Migration
 
         Schema::table('message_sends', function (Blueprint $table): void {
             $table->foreignId('mail_provider_id')->nullable()->constrained('mail_providers')->nullOnDelete();
+            // How many emails each provider carried lately, without reading the whole table.
+            $table->index(['mail_provider_id', 'sent_at']);
         });
     }
 
     public function down(): void
     {
         Schema::table('message_sends', function (Blueprint $table): void {
-            $table->dropConstrainedForeignId('mail_provider_id');
+            $table->dropForeign(['mail_provider_id']);
+            $table->dropIndex(['mail_provider_id', 'sent_at']);
+            $table->dropColumn('mail_provider_id');
         });
 
         Schema::dropIfExists('mail_providers');

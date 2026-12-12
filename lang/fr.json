@@ -1731,7 +1731,6 @@
     "Leave it as it is": "Le laisser tel quel",
     "Folder to move bounces to": "Dossier où déplacer les rebonds",
     "Created if it does not exist.": "Créé s'il n'existe pas.",
-    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. The first read looks back one week; after that only new messages are read.": "Utilisez la boîte où arrivent les rebonds : le Return-Path de vos e-mails, tel que le fournisseur le définit. La première lecture remonte d'une semaine ; ensuite, seuls les nouveaux messages sont lus.",
     "No limit.": "Aucune limite.",
     ":count emails in the last 30 days.": ":count e-mails ces 30 derniers jours.",
     ":used of :credits credits used": ":used crédits utilisés sur :credits",
@@ -1758,7 +1757,6 @@
     "Paused after failing several times in a row; tried again": "En pause après plusieurs échecs consécutifs ; nouvel essai",
     "Last failure": "Dernier échec",
     "How providers are used": "Comment les fournisseurs sont utilisés",
-    "When a provider fails, the same email is tried at once on the next one: nothing is lost and nothing leaves twice.": "Quand un fournisseur échoue, le même e-mail est aussitôt essayé sur le suivant : rien n'est perdu et rien ne part deux fois.",
     "When a provider keeps failing": "Quand un fournisseur échoue sans cesse",
     "A paused provider is skipped, so that the next emails do not wait for it; after the pause it is tried again.": "Un fournisseur en pause est ignoré, pour que les e-mails suivants ne l'attendent pas ; après la pause, il est de nouveau essayé.",
     "after": "après",
@@ -1863,5 +1861,16 @@
     "folder": "dossier",
     "Test email through :provider": "E-mail de test via :provider",
     "It works": "Ça marche",
-    ":provider took this email on :date: newsletters can leave through it.": ":provider a pris en charge cet e-mail le :date : les newsletters peuvent partir par lui."
+    ":provider took this email on :date: newsletters can leave through it.": ":provider a pris en charge cet e-mail le :date : les newsletters peuvent partir par lui.",
+    "Certificate of the server": "Certificat du serveur",
+    "Checked (recommended)": "Vérifié (recommandé)",
+    "Not checked: for a self-signed certificate": "Non vérifié : pour un certificat auto-signé",
+    "Use the mailbox the bounces go to: the Return-Path of your emails, as the provider sets it. Of each new message only the headers are read; the body is downloaded only when they say it is a bounce. The first read looks back one week.": "Utilisez la boîte où arrivent les rebonds : le Return-Path de vos e-mails, tel que le fournisseur le définit. De chaque nouveau message, seuls les en-têtes sont lus ; le corps n'est téléchargé que s'ils indiquent un rebond. La première lecture remonte d'une semaine.",
+    "When a provider fails, the same email is tried at once on the next one, and when none can send the emails wait: nothing is lost.": "Quand un fournisseur échoue, le même e-mail est aussitôt essayé sur le suivant, et quand aucun ne peut envoyer les e-mails attendent : rien n'est perdu.",
+    "Sent through": "Envoyé via",
+    "The mail providers that carried this message. Only who manages the providers sees this.": "Les fournisseurs d'envoi qui ont acheminé ce message. Seules les personnes qui gèrent les fournisseurs voient ceci.",
+    "Sending is waiting": "L'envoi est en attente",
+    "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.": "Aucun fournisseur d'envoi ne peut envoyer pour le moment — tous en pause ou sans crédits. Les e-mails attendent et partent tout seuls dès que l'un d'eux est de nouveau disponible.",
+    "Mail provider paused": "Fournisseur d'envoi en pause",
+    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider a échoué :count fois de suite et est mis de côté pendant :minutes minutes ; les autres fournisseurs prennent le relais entre-temps. Sa dernière réponse : :error"
 }
