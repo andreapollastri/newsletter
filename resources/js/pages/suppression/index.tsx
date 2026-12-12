@@ -8,7 +8,8 @@ import { Field } from '@/components/field';
 import { Page } from '@/components/page';
 import { ToneBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -31,7 +32,53 @@ const reasons: Record<string, string> = {
     manual: msg('Added by hand'),
 };
 
-function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+const comingBackHints: Record<string, string> = {
+    erased: msg('They asked to be forgotten; a new subscription of theirs is a new choice.'),
+    complaint: msg('They marked an email as spam; subscribing again shows they changed their mind.'),
+    manual: msg('You put the address here: leave it out to keep it blocked until you remove it.'),
+};
+
+function ComingBack({ reasons: allowed }: { reasons: string[] }) {
+    const form = useForm({ reasons: allowed });
+
+    const toggle = (reason: string, checked: boolean) => form.setData('reasons', checked ? [...form.data.reasons, reason] : form.data.reasons.filter((current) => current !== reason));
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.put('/suppression/coming-back', { preserveScroll: true });
+            }}
+        >
+            <Card>
+                <CardHeader>
+                    <CardTitle>{t('Coming back')}</CardTitle>
+                    <CardDescription>
+                        {t('Somebody on the list who fills in the sign-up form again receives the confirmation email; following its link takes the address off the list. Choose for which reasons that works. For the others no email is sent — the form answers as usual, without telling anything — and only you can remove the address.')}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-3">
+                    {Object.entries(reasons).map(([reason, label]) => (
+                        <label key={reason} htmlFor={`coming-back-${reason}`} className="flex cursor-pointer items-start gap-3">
+                            <Checkbox id={`coming-back-${reason}`} className="mt-0.5" checked={form.data.reasons.includes(reason)} onCheckedChange={(checked) => toggle(reason, checked === true)} />
+                            <span className="grid gap-0.5">
+                                <span className="text-sm font-medium">{t(label)}</span>
+                                <span className="text-sm text-muted-foreground">{t(comingBackHints[reason])}</span>
+                            </span>
+                        </label>
+                    ))}
+                </CardContent>
+                <CardFooter className="justify-end">
+                    <Button type="submit" variant="outline" disabled={form.processing || !form.isDirty}>
+                        {t('Save')}
+                    </Button>
+                </CardFooter>
+            </Card>
+        </form>
+    );
+}
+
+function AddDialog({ open, onOpenChange, comingBack }: { open: boolean; onOpenChange: (open: boolean) => void; comingBack: string[] }) {
     const form = useForm({ email: '', reason: 'manual', note: '' });
 
     const submit = (event: FormEvent) => {
@@ -45,7 +92,11 @@ function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
                 <form onSubmit={submit} className="grid gap-5">
                     <DialogHeader>
                         <DialogTitle>{t('Add an address')}</DialogTitle>
-                        <DialogDescription>{t('It can no longer be added or imported. If it is a subscriber, they are unsubscribed. Only the person can come back, by subscribing and confirming again.')}</DialogDescription>
+                        <DialogDescription>
+                            {comingBack.includes(form.data.reason)
+                                ? t('It can no longer be added or imported. If it is a subscriber, they are unsubscribed. Only the person can come back, by subscribing and confirming again.')
+                                : t('It can no longer be added or imported. If it is a subscriber, they are unsubscribed. Not even the person can come back by subscribing again: only you can remove it.')}
+                        </DialogDescription>
                     </DialogHeader>
                     <Field label={t('Email')} htmlFor="suppress-email" error={form.errors.email}>
                         <Input id="suppress-email" type="email" required autoFocus maxLength={255} value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} />
@@ -78,7 +129,15 @@ function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
     );
 }
 
-export default function SuppressionIndex({ entries, check }: { entries: Paginated<Entry>; check: { email: string; suppressed: boolean; fingerprint: string } | null }) {
+export default function SuppressionIndex({
+    entries,
+    check,
+    comingBack,
+}: {
+    entries: Paginated<Entry>;
+    check: { email: string; suppressed: boolean; can_come_back: boolean; fingerprint: string } | null;
+    comingBack: string[];
+}) {
     const [adding, setAdding] = useState(false);
     const [removing, setRemoving] = useState<Entry | null>(null);
     const [query, setQuery] = useState(check?.email ?? '');
@@ -118,6 +177,7 @@ export default function SuppressionIndex({ entries, check }: { entries: Paginate
                             {check.suppressed ? <ToneBadge tone="danger">{t('on the list')}</ToneBadge> : <ToneBadge tone="success">{t('not on the list')}</ToneBadge>}
                             <span className="font-medium">{check.email}</span>
                             <span className="font-mono text-xs text-muted-foreground">{check.fingerprint}</span>
+                            {check.suppressed && <span className="text-muted-foreground">{check.can_come_back ? t('The person can come back by subscribing and confirming.') : t('Blocked until you remove it.')}</span>}
                         </p>
                     )}
                 </CardContent>
@@ -156,7 +216,9 @@ export default function SuppressionIndex({ entries, check }: { entries: Paginate
             </Card>
             <TablePagination page={entries} />
 
-            {adding && <AddDialog open onOpenChange={setAdding} />}
+            <ComingBack reasons={comingBack} />
+
+            {adding && <AddDialog open onOpenChange={setAdding} comingBack={comingBack} />}
             <Confirm
                 open={removing !== null}
                 onOpenChange={(open) => !open && setRemoving(null)}

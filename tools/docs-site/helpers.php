@@ -9,7 +9,7 @@ function nav_sections(): array
         'Start' => ['/docs/', '/docs/requirements/', '/docs/installation/', '/docs/configuration/', '/docs/quick-start/'],
         'Audience' => ['/docs/audience/'],
         'Content' => ['/docs/writing-messages/', '/docs/version-history/'],
-        'Sending' => ['/docs/sending-newsletters/', '/docs/automations/', '/docs/delivery-events/', '/docs/rate-limiting/', '/docs/testing-tags/'],
+        'Sending' => ['/docs/sending-newsletters/', '/docs/mail-providers/', '/docs/automations/', '/docs/delivery-events/', '/docs/rate-limiting/', '/docs/testing-tags/'],
         'Reports' => ['/docs/reports/'],
         'People and security' => ['/docs/people-roles-permissions/', '/docs/sign-in-security/', '/docs/single-sign-on/'],
         'Privacy' => ['/docs/privacy-gdpr/'],

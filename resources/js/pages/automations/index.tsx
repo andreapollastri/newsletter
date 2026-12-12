@@ -17,6 +17,7 @@ interface AutomationRow {
     trigger: string;
     tag: string | null;
     event: string | null;
+    inactive_days: number | null;
     steps: number;
     emails: number;
     inside: number;
@@ -69,7 +70,9 @@ export default function AutomationsIndex({ automations, can }: { automations: Au
                                             ? t('Starts when somebody receives the tag :tag', { tag: automation.tag ?? '—' })
                                             : automation.trigger === 'event'
                                               ? t('Starts when the event :event arrives', { event: automation.event ?? '—' })
-                                              : t('Starts when somebody confirms their subscription')}
+                                              : automation.trigger === 'inactive'
+                                                ? t('Starts when somebody has not opened anything for :days days', { days: automation.inactive_days ?? '—' })
+                                                : t('Starts when somebody confirms their subscription')}
                                     </p>
                                 </TableCell>
                                 <TableCell>

@@ -41,6 +41,7 @@ class AutomationController extends Controller
                 'trigger' => $automation->trigger,
                 'tag' => $automation->triggerTag?->name,
                 'event' => $automation->trigger_event,
+                'inactive_days' => $automation->trigger_inactive_days,
                 'steps' => count($automation->steps),
                 'emails' => count($automation->messageIds()),
                 'inside' => (int) ($people->get($automation->id)?->firstWhere('status', AutomationRun::RUNNING)?->people ?? 0),
@@ -56,7 +57,7 @@ class AutomationController extends Controller
         abort_unless($request->user()->can('automations.manage'), 403);
 
         return Inertia::render('automations/edit', $this->options($request) + [
-            'automation' => ['id' => null, 'name' => '', 'status' => Automation::DRAFT, 'trigger' => 'subscribed', 'trigger_tag_id' => null, 'trigger_event' => null, 'webhook_email_path' => null, 'steps' => [], 'activated_at' => null],
+            'automation' => ['id' => null, 'name' => '', 'status' => Automation::DRAFT, 'trigger' => 'subscribed', 'trigger_tag_id' => null, 'trigger_event' => null, 'trigger_inactive_days' => null, 'trigger_inactive_emails' => null, 'webhook_email_path' => null, 'steps' => [], 'activated_at' => null],
             'statistics' => null,
             'connections' => null,
             'deliveries' => [],
@@ -85,6 +86,8 @@ class AutomationController extends Controller
                 'trigger' => $automation->trigger,
                 'trigger_tag_id' => $automation->trigger_tag_id,
                 'trigger_event' => $automation->trigger_event,
+                'trigger_inactive_days' => $automation->trigger_inactive_days,
+                'trigger_inactive_emails' => $automation->trigger_inactive_emails,
                 'webhook_email_path' => $automation->webhook_email_path,
                 'steps' => $automation->steps,
                 'activated_at' => $automation->activated_at?->toIso8601String(),
@@ -136,6 +139,7 @@ class AutomationController extends Controller
 
     /**
      * Switches the automation on: from this moment whoever confirms, or receives the tag, enters it.
+     * One for inactive people lets in also who is inactive already.
      */
     public function activate(Request $request, Automation $automation): RedirectResponse
     {
@@ -147,7 +151,9 @@ class AutomationController extends Controller
 
         $automation->update(['status' => Automation::ACTIVE, 'activated_at' => now()]);
 
-        return back()->with('success', __('The automation is on. People who arrive from now on enter it.'));
+        return back()->with('success', $automation->trigger === 'inactive'
+            ? __('The automation is on. People who stopped opening enter it, a few hundred a minute.')
+            : __('The automation is on. People who arrive from now on enter it.'));
     }
 
     /**
@@ -195,11 +201,13 @@ class AutomationController extends Controller
             'trigger' => ['required', Rule::in(Automation::TRIGGERS)],
             'trigger_tag_id' => ['nullable', 'required_if:trigger,tag_added', 'uuid', Rule::exists('tags', 'id')],
             'trigger_event' => ['nullable', 'required_if:trigger,event', 'string', 'max:60'],
+            'trigger_inactive_days' => ['nullable', 'required_if:trigger,inactive', 'integer'],
+            'trigger_inactive_emails' => ['nullable', 'integer'],
             'webhook_email_path' => ['nullable', 'string', 'max:120'],
             'steps' => ['required', 'array'],
         ]);
 
-        return ['name' => $data['name'], 'steps' => AutomationRunner::normalise($data['steps'])] + AutomationRunner::normaliseTrigger($data);
+        return ['name' => $data['name'], 'steps' => AutomationRunner::normalise($data['steps'], $data['trigger'])] + AutomationRunner::normaliseTrigger($data);
     }
 
     /**

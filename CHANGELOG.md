@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.3.0] - 2026-12-12
+
+### Added
+
+- **Several mail providers, in order, with credits and fallback.** A new page, **Administration → Mail providers**, holds the services newsletters leave through — SMTP, Amazon SES (API v1 and v2), Resend, Mailgun, Postmark, Brevo, Cloudflare, sendmail, and a log provider for testing — with credentials encrypted with `APP_KEY`. Each one can have **credits** (in total, a day or a month, in the organisation's time zone): when they run out the next provider takes over. When a provider **fails** (expired key, server down, its own quota, a setting that makes no sense) the same email is tried at once on the next one; after a few failures in a row it is **paused** for a while and tried again later. Providers are used **in order** or **taking turns**. An address refused by the server (`550 5.1.1` to `RCPT TO`, or a recipient Postmark marked as inactive) is recorded as a bounce instead of moving on to the next provider. Optional: the mailer of `.env` as **last resort**, and the providers **for the emails of the application** too (always with `.env` behind them, so that nobody is locked out). **Send me a test email** checks a provider on its own. With no provider, everything leaves through `.env` as before.
+- **Emails wait when no provider can send** — all paused or out of credits — without failing, those that had failed while the providers were going down included. They leave by themselves within five minutes of a pause ending or the credits starting again, and at once when a provider is resumed, changed or added. The page says how many are waiting and until when; the bell menu says **Sending is waiting** and **Mail provider paused**.
+- **Which provider carried what.** Every send remembers the provider it left through, and the page of a message shows how many emails each one carried (to who manages the providers; never in a shared report).
+- **Bounces per provider**: by **webhook**, with an address of its own for each provider and the secret saved with it (SES, Resend, Mailgun, Postmark and — new — **Brevo**), or **from a mailbox over IMAP or POP3**. Only bounces and complaints are taken from the mailbox — delivery status notifications (RFC 3464), feedback-loop complaints (ARF) and the usual notices of mail servers — and then marked as read, deleted, moved to a folder or left alone; every other message stays exactly as it was. **Only the headers are read**: a body is downloaded when the headers say it may be a bounce, never otherwise, nor above 5 MB. Only what arrived since the previous read is looked at. The bounce is linked to its send by the `X-Newsletter-Send` header of the returned email.
+- **Self-signed certificates**: the check can be switched off for an SMTP provider and for a bounce mailbox (`NEWSLETTER_IMAP_VALIDATE_CERT` for the one of `.env`).
+- **Automations: wait for an open or a click** (#34). A new step waits until the person opens — or clicks in — an earlier email of the sequence, for a while at most; *if they do* and *if not, when the time is over*, the person goes on or stops there.
+- **Automations for people who stopped opening** (#35). A new start, *somebody stops opening the emails*: no open and no click for a number of days while receiving at least a number of emails. Unlike the other starts it also lets in who was inactive already when it is switched on. A new step, **take off the list**, unsubscribes the person with *inactive* as the reason. People who asked not to be tracked never count as inactive; such an automation cannot be switched on while tracking is off, and lets nobody in while it is off or when not one open or click was recorded in the whole period.
+- **Suppression list → Coming back** (#33): somebody on the list who signs up again receives the confirmation email, and following it takes the address off the list (now recorded in the audit log as `suppression.lifted`). You choose for which reasons that works; for the others nothing is sent, the form answers as for anybody, and only you can remove the address.
+- `newsletter:process-pending --force` queues every pending send again, now; a send already on its way is not sent twice.
+- `NEWSLETTER_IMAP_PROTOCOL`, `NEWSLETTER_IMAP_AFTER`, `NEWSLETTER_IMAP_MOVE_TO`, `NEWSLETTER_IMAP_VALIDATE_CERT` for the bounce mailbox of the environment.
+
+### Changed
+
+- **A send has one job at a time, and waiting for a sending limit is not a failure.** A send held back by the limits a minute, an hour or a day goes back to the queue as many times as it takes; only real failures are counted, and after three the send is marked as failed, with what each provider answered.
+- **The pass over pending sends** (`newsletter:process-pending`, every five minutes) queues again what has no job once an hour, and at once when emails were waiting for a provider — instead of queueing every pending send again each time.
+- **Queue workers follow the settings.** What is changed in **Mail providers** reaches the workers within half a minute, without restarting them.
+- **Bounce mailboxes need nothing installed.** `webklex/laravel-imap` is no longer needed: IMAP goes through `directorytree/imapengine`, POP3 through a client of the application, both in pure PHP. The mailbox of `.env` keeps working as before, and now reads only bounces and complaints, and only what is new (the first time, the last week).
+- The mail drivers are installed with the application: `symfony/mailgun-mailer`, `symfony/postmark-mailer`, `symfony/brevo-mailer`, `symfony/http-client`, `resend/resend-php`, `aws/aws-sdk-php`.
+- An automation for inactive people may consist of tags only.
+
+### Fixed
+
+- **A send that went back to the queue three times for a sending limit was given up** and stayed pending: with a limit switched on and a list larger than it, part of a message could never leave.
+- The job that queues the pending sends again went to a queue no worker listened to (`newsletter-admin`), so it never ran: it now goes to the queue of the sending.
+- The webhook route of Resend broke as soon as the Resend SDK was installed (`resend` was taken for its class).
+
+### Docs
+
+- Mail providers, bounces by webhook and by mailbox, the new starts and steps of automations, coming back from the suppression list; `UPGRADING.md` from 3.2.x.
+
+---
+
 ## [3.2.0] - 2026-12-05
 
 ### Added

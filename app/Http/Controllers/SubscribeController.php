@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Audit\Audit;
 use App\Enums\SubscriberStatus;
 use App\Mail\SubscriptionConfirmation;
 use App\Models\MessageSend;
@@ -59,6 +60,12 @@ class SubscribeController extends Controller
             return view('subscribe.pending');
         }
 
+        // On the suppression list for a reason the person cannot lift: nothing is sent, and the answer
+        // is the one everybody gets, so that the form does not tell who is on the list.
+        if (! $this->privacy->canComeBack($data['email'])) {
+            return view('subscribe.pending');
+        }
+
         $locale = $data['locale'] ?? app()->getLocale();
         $topics = Tag::publicTopics()->whereIn('id', $data['topics'] ?? [])->modelKeys();
         $existing = Subscriber::where('email', $data['email'])->first();
@@ -109,7 +116,8 @@ class SubscribeController extends Controller
             ->where('status', SubscriberStatus::Pending)
             ->first();
 
-        if (! $subscriber) {
+        // The address was put on the list for good after the link was sent: the link no longer works.
+        if (! $subscriber || ! $this->privacy->canComeBack($subscriber->email)) {
             return view('subscribe.invalid-token');
         }
 
@@ -120,7 +128,11 @@ class SubscribeController extends Controller
         ]);
 
         // Asking again and confirming is the person's own choice: it lifts an earlier "never again".
-        $this->privacy->lift($subscriber->email);
+        $lifted = $this->privacy->lift($subscriber->email);
+
+        if ($lifted !== null) {
+            Audit::action('suppression.lifted', $subscriber, ['fingerprint' => substr($lifted->email_hash, 0, 12), 'reason' => $lifted->reason, 'by' => 'double opt-in']);
+        }
 
         return view('subscribe.confirmed', ['subscriber' => $subscriber]);
     }

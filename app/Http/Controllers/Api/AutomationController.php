@@ -29,11 +29,13 @@ class AutomationController extends Controller
         path: '/api/v1/automations', operationId: 'automationsStore', summary: 'Create an automation (as a draft)', tags: ['Automations'],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['name', 'trigger', 'steps'], properties: [
             new OA\Property(property: 'name', type: 'string'),
-            new OA\Property(property: 'trigger', type: 'string', enum: ['subscribed', 'tag_added', 'event']),
+            new OA\Property(property: 'trigger', type: 'string', enum: ['subscribed', 'tag_added', 'event', 'inactive']),
             new OA\Property(property: 'trigger_tag_id', type: 'string', format: 'uuid', nullable: true, description: 'Required when trigger is tag_added.'),
             new OA\Property(property: 'trigger_event', type: 'string', nullable: true, example: 'purchase', description: 'Required when trigger is event: the name of the event that lets people in (see POST /api/v1/events).'),
+            new OA\Property(property: 'trigger_inactive_days', type: 'integer', nullable: true, example: 90, description: 'Required when trigger is inactive: days (7–730) without an open or a click. People inactive when the automation is switched on enter it too.'),
+            new OA\Property(property: 'trigger_inactive_emails', type: 'integer', nullable: true, example: 3, description: 'With trigger inactive: emails (1–100) the person must have received in those days; 3 when left out.'),
             new OA\Property(property: 'webhook_email_path', type: 'string', nullable: true, example: 'customer.email', description: 'Where the email is in what is posted to the incoming webhook of the automation; "email" when left out.'),
-            new OA\Property(property: 'steps', type: 'array', description: '{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id} · {type: webhook, url}. At least one send or webhook step.', items: new OA\Items(type: 'object')),
+            new OA\Property(property: 'steps', type: 'array', description: '{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: wait_for, event: open|click, message_id (an earlier email; the last one when left out), amount, unit: hours|days, then: continue|stop, otherwise: continue|stop} · {type: tag, action: add|remove, tag_id} · {type: webhook, url} · {type: unsubscribe}. At least one send, webhook or unsubscribe step; with trigger inactive a tag step is enough.', items: new OA\Items(type: 'object')),
         ])),
         responses: [new OA\Response(response: 201, description: 'Created'), new OA\Response(response: 422, description: 'Validation error')],
     )]
@@ -143,11 +145,13 @@ class AutomationController extends Controller
             'trigger' => ['required', Rule::in(Automation::TRIGGERS)],
             'trigger_tag_id' => ['nullable', 'required_if:trigger,tag_added', 'uuid', Rule::exists('tags', 'id')],
             'trigger_event' => ['nullable', 'required_if:trigger,event', 'string', 'max:60'],
+            'trigger_inactive_days' => ['nullable', 'required_if:trigger,inactive', 'integer'],
+            'trigger_inactive_emails' => ['nullable', 'integer'],
             'webhook_email_path' => ['nullable', 'string', 'max:120'],
             'steps' => ['required', 'array'],
         ]);
 
-        return ['name' => $data['name'], 'steps' => AutomationRunner::normalise($data['steps'])] + AutomationRunner::normaliseTrigger($data);
+        return ['name' => $data['name'], 'steps' => AutomationRunner::normalise($data['steps'], $data['trigger'])] + AutomationRunner::normaliseTrigger($data);
     }
 
     /**
@@ -162,6 +166,8 @@ class AutomationController extends Controller
             'trigger' => $automation->trigger,
             'trigger_tag_id' => $automation->trigger_tag_id,
             'trigger_event' => $automation->trigger_event,
+            'trigger_inactive_days' => $automation->trigger_inactive_days,
+            'trigger_inactive_emails' => $automation->trigger_inactive_emails,
             'webhook_email_path' => $automation->trigger === 'event' ? $automation->emailPath() : null,
             // Secrets, for who can change automations: the address events can be posted to without a token, and what signs outgoing calls.
             'webhook_url' => $automation->trigger === 'event' && request()->user()->can('automations.manage') ? $automation->webhookUrl() : null,

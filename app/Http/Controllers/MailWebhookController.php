@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MailProvider;
 use App\Services\DeliveryEvents;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,6 +17,10 @@ use Throwable;
  * secret is configured, checks that the call really comes from the provider, and answers 2xx for
  * anything it understood — including events about emails it does not know — so that the provider
  * does not keep repeating them.
+ *
+ * There are two kinds of address: /webhooks/mail/{driver}, with the secret in the environment
+ * (config/newsletter.php), and /webhooks/mail/{driver}/{token}, one for each provider saved in
+ * Administration → Mail providers, with the secret saved there. The token in the address is a secret too.
  */
 class MailWebhookController extends Controller
 {
@@ -28,7 +33,36 @@ class MailWebhookController extends Controller
      */
     public function resend(Request $request): Response
     {
-        $secret = (string) config('newsletter.webhooks.resend.secret');
+        return $this->receiveResend($request, (string) config('newsletter.webhooks.resend.secret'));
+    }
+
+    /**
+     * The address of one provider of Administration → Mail providers: its secret is the one saved with it.
+     */
+    public function provider(Request $request, string $driver, string $token): Response
+    {
+        $provider = MailProvider::query()
+            ->where('webhook_token', $token)
+            ->where('driver', $driver)
+            ->where('bounces', MailProvider::BOUNCES_WEBHOOK)
+            ->first();
+
+        abort_if($provider === null, 404);
+
+        $secret = (string) $provider->webhookSecret();
+
+        return match ($driver) {
+            'resend' => $this->receiveResend($request, $secret),
+            'postmark' => $this->receivePostmark($request, $secret, optional: true),
+            'mailgun' => $this->receiveMailgun($request, $secret),
+            'ses', 'ses-v2' => $this->receiveSes($request, $secret),
+            'brevo' => $this->receiveBrevo($request),
+            default => abort(404),
+        };
+    }
+
+    private function receiveResend(Request $request, string $secret): Response
+    {
         abort_if($secret === '', 404);
 
         $id = (string) $request->header('svix-id');
@@ -61,11 +95,20 @@ class MailWebhookController extends Controller
      */
     public function postmark(Request $request): Response
     {
-        $token = (string) config('newsletter.webhooks.postmark.token');
-        abort_if($token === '', 404);
+        return $this->receivePostmark($request, (string) config('newsletter.webhooks.postmark.token'));
+    }
 
-        $given = (string) ($request->header('X-Webhook-Token') ?? $request->getPassword());
-        abort_unless($given !== '' && hash_equals($token, $given), 401);
+    /**
+     * @param  bool  $optional  the address of a saved provider is a secret already: the token is an extra
+     */
+    private function receivePostmark(Request $request, string $token, bool $optional = false): Response
+    {
+        abort_if($token === '' && ! $optional, 404);
+
+        if ($token !== '') {
+            $given = (string) ($request->header('X-Webhook-Token') ?? $request->getPassword());
+            abort_unless($given !== '' && hash_equals($token, $given), 401);
+        }
 
         $send = $this->events->find($request->input('MessageID'));
 
@@ -93,7 +136,11 @@ class MailWebhookController extends Controller
      */
     public function mailgun(Request $request): Response
     {
-        $signingKey = (string) config('newsletter.webhooks.mailgun.signing_key');
+        return $this->receiveMailgun($request, (string) config('newsletter.webhooks.mailgun.signing_key'));
+    }
+
+    private function receiveMailgun(Request $request, string $signingKey): Response
+    {
         abort_if($signingKey === '', 404);
 
         $timestamp = (string) $request->input('signature.timestamp');
@@ -129,7 +176,11 @@ class MailWebhookController extends Controller
      */
     public function ses(Request $request): Response
     {
-        $topic = (string) config('newsletter.webhooks.ses.topic_arn');
+        return $this->receiveSes($request, (string) config('newsletter.webhooks.ses.topic_arn'));
+    }
+
+    private function receiveSes(Request $request, string $topic): Response
+    {
         abort_if($topic === '', 404);
 
         $message = json_decode($request->getContent(), true);
@@ -156,6 +207,34 @@ class MailWebhookController extends Controller
                     ($event['bounce']['bounceType'] ?? null) === 'Permanent',
                     trim(($event['bounce']['bounceSubType'] ?? '').' '.($event['bounce']['bouncedRecipients'][0]['diagnosticCode'] ?? '')),
                 ),
+                default => null,
+            };
+        }
+
+        return response()->noContent();
+    }
+
+    /**
+     * Brevo does not sign its calls: the address of the provider, which only Brevo knows, is the
+     * proof. One call may carry one event or a list of them.
+     */
+    private function receiveBrevo(Request $request): Response
+    {
+        $events = $request->json()->all();
+        $events = array_is_list($events) ? $events : [$events];
+
+        foreach (array_slice($events, 0, 100) as $event) {
+            if (! is_array($event) || ($send = $this->events->find($event['message-id'] ?? null)) === null) {
+                continue;
+            }
+
+            $reason = (string) ($event['reason'] ?? '');
+
+            match ($event['event'] ?? null) {
+                'delivered' => $this->events->delivered($send, $this->time($event['ts_event'] ?? $event['date'] ?? null)),
+                'hard_bounce', 'invalid_email' => $this->events->bounced($send, true, $reason),
+                'soft_bounce' => $this->events->bounced($send, false, $reason),
+                'spam', 'complaint' => $this->events->complained($send),
                 default => null,
             };
         }

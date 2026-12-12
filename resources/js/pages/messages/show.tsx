@@ -134,9 +134,11 @@ export default function MessageShow({
     can,
     variants,
     test,
+    providers,
 }: {
     variants: Variant[];
     test: Test | null;
+    providers: Array<{ name: string; sent: number }>;
     message: MessageRow & { template: string | null; created_at: string | null };
     report: Report;
     sends: Paginated<SendRow>;
@@ -481,7 +483,7 @@ export default function MessageShow({
                             <BarList
                                 colour="var(--chart-5)"
                                 rows={report.unsubscribe_reasons.map((row) => ({
-                                    label: row.reason === null ? t('No reason given') : row.reason === 'complaint' ? t('Marked as spam') : (reasons[row.reason] ?? row.reason),
+                                    label: row.reason === null ? t('No reason given') : row.reason === 'complaint' ? t('Marked as spam') : row.reason === 'inactive' ? t('Inactive for too long') : (reasons[row.reason] ?? row.reason),
                                     value: row.count,
                                 }))}
                                 empty={t('Nobody unsubscribed from this message.')}
@@ -489,6 +491,18 @@ export default function MessageShow({
                         </CardContent>
                     </Card>
                 </div>
+            )}
+
+            {providers.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('Sent through')}</CardTitle>
+                        <CardDescription>{t('The mail providers that carried this message. Only who manages the providers sees this.')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <BarList colour="var(--chart-1)" rows={providers.map((provider) => ({ label: provider.name, value: provider.sent }))} />
+                    </CardContent>
+                </Card>
             )}
 
             {report.domains.length > 0 && (

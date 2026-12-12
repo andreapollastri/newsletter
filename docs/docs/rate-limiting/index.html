@@ -39,7 +39,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.2.0</span></a>
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.3.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -59,7 +59,7 @@
           <h5>Content</h5>
       <ul><li><a href="/docs/writing-messages/">Writing messages</a></li><li><a href="/docs/version-history/">Version history</a></li></ul>
           <h5>Sending</h5>
-      <ul><li><a href="/docs/sending-newsletters/">Sending</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/">Delivery events</a></li><li><a href="/docs/rate-limiting/" aria-current="page">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
+      <ul><li><a href="/docs/sending-newsletters/">Sending</a></li><li><a href="/docs/mail-providers/">Mail providers</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/">Delivery events</a></li><li><a href="/docs/rate-limiting/" aria-current="page">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
           <h5>Reports</h5>
       <ul><li><a href="/docs/reports/">Reports</a></li></ul>
           <h5>People and security</h5>
@@ -81,7 +81,7 @@
     <article class="prose">
 <p>Configure how many emails the queue may send using rolling windows (stored in the app cache). Set a variable to <strong><code>0</code></strong> to turn off that cap; the other caps still apply.</p>
 <div class="table-wrap"><table><thead><tr><th>Env variable</th><th>Window</th><th>Typical use</th></tr></thead><tbody><tr><td><code>NEWSLETTER_RATE_LIMIT_PER_MINUTE</code></td><td>~1 min</td><td>Burst control; low values cause jobs to <code>release()</code> often (short delays).</td></tr><tr><td><code>NEWSLETTER_RATE_LIMIT_PER_HOUR</code></td><td>~1 h</td><td>Provider hourly quotas.</td></tr><tr><td><code>NEWSLETTER_RATE_LIMIT_PER_DAY</code></td><td>~24 h</td><td>Daily provider caps.</td></tr></tbody></table></div>
-<p><strong>How sending works:</strong> for each queued send, <code>SendNewsletterEmail</code> checks <strong>daily</strong>, then <strong>hourly</strong>, then <strong>per-minute</strong> (<code>App\Services\EmailRateLimiter</code>). The send proceeds only if it fits under every enabled limit; otherwise the job is <strong>released</strong> with a delay and no quota is consumed for that attempt.</p>
+<p><strong>How sending works:</strong> for each queued send, <code>SendNewsletterEmail</code> checks <strong>daily</strong>, then <strong>hourly</strong>, then <strong>per-minute</strong> (<code>App\Services\EmailRateLimiter</code>). The send proceeds only if it fits under every enabled limit; otherwise the job is <strong>released</strong> with a delay and no quota is consumed for that attempt. Going back to the queue is not a failure: a send is released as many times as it takes, so a list of any size gets through any limit. Only real failures are counted — after three the send is marked as failed.</p>
 <p><strong>Throughput:</strong> in practice the <strong>tightest</strong> of your enabled limits dominates (e.g. high hourly but low per-minute still throttles bursts).</p>
 <p><strong>Estimated time:</strong> while a message is in <strong>Sending</strong>, the UI uses the same three env-driven values to approximate completion (<code>Message::getEstimatedSendTime()</code>).</p>
 <p><strong>Example</strong> (adjust to your SMTP limits):</p>

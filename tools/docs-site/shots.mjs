@@ -127,6 +127,7 @@ const screens = {
     audit: ['/audit-log', () => ({}), {}],
     'api-tokens': ['/api-tokens', () => ({}), {}],
     sso: ['/settings/sso', () => ({}), {}],
+    'mail-providers': ['/settings/sending', (p) => ({ add: button(p, /Add a provider/), order: text(p, 'In order') }), { themes: true }],
     swagger: ['/api/documentation', () => ({}), {}],
 };
 

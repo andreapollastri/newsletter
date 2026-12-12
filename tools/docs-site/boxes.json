@@ -334,5 +334,20 @@
     ]
   },
   "search": {},
-  "unsubscribe": {}
+  "unsubscribe": {},
+  "mail-providers": {
+    "add": [
+      0.339,
+      0.187,
+      0.102,
+      0.04
+    ],
+    "order": [
+      0.385,
+      1.196,
+      0.428,
+      0.022
+    ]
+  },
+  "mail-providers-dark": {}
 }

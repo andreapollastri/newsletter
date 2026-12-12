@@ -182,6 +182,7 @@ class ReportExporter
         return match (true) {
             $reason === null => __('No reason given'),
             $reason === 'complaint' => __('Marked as spam'),
+            $reason === 'inactive' => __('Inactive for too long'),
             default => Subscriber::unsubscribeReasons()[$reason] ?? $reason,
         };
     }

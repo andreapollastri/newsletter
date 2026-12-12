@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Clock, Copy, Mail, Pause, Play, RefreshCw, Tag as TagIcon, Trash2, UserPlus, Webhook, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Clock, Copy, Mail, MailOpen, Pause, Play, RefreshCw, Tag as TagIcon, Trash2, UserMinus, UserPlus, Webhook, X } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Confirm } from '@/components/confirm';
 import { Field } from '@/components/field';
@@ -15,19 +15,25 @@ import { useViewer } from '@/hooks/use-viewer';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
+type Outcome = 'continue' | 'stop';
+
 type Step =
     | { type: 'send'; message_id: string | null }
     | { type: 'wait'; amount: number; unit: 'hours' | 'days' }
+    | { type: 'wait_for'; event: 'open' | 'click'; message_id: string | null; amount: number; unit: 'hours' | 'days'; then: Outcome; otherwise: Outcome }
     | { type: 'tag'; action: 'add' | 'remove'; tag_id: string | null }
-    | { type: 'webhook'; url: string };
+    | { type: 'webhook'; url: string }
+    | { type: 'unsubscribe' };
 
 interface Automation {
     id: number | null;
     name: string;
     status: string;
-    trigger: 'subscribed' | 'tag_added' | 'event';
+    trigger: 'subscribed' | 'tag_added' | 'event' | 'inactive';
     trigger_tag_id: string | null;
     trigger_event: string | null;
+    trigger_inactive_days: number | null;
+    trigger_inactive_emails: number | null;
     webhook_email_path: string | null;
     steps: Step[];
     activated_at: string | null;
@@ -94,13 +100,15 @@ function Copyable({ value, label, secret = false }: { value: string; label: stri
 }
 
 /** One stop of the sequence: an icon on the line, the card beside it. */
-function Stop({ icon, tone, last, children }: { icon: ReactNode; tone: 'start' | 'send' | 'wait' | 'tag' | 'webhook'; last?: boolean; children: ReactNode }) {
+function Stop({ icon, tone, last, children }: { icon: ReactNode; tone: 'start' | Step['type']; last?: boolean; children: ReactNode }) {
     const tones = {
         start: 'bg-foreground text-background',
         send: 'bg-chart-1/15 text-chart-1',
         wait: 'bg-muted text-muted-foreground',
+        wait_for: 'bg-chart-3/15 text-chart-3',
         tag: 'bg-chart-2/15 text-chart-2',
         webhook: 'bg-chart-4/15 text-chart-4',
+        unsubscribe: 'bg-destructive/12 text-destructive',
     };
 
     return (
@@ -122,6 +130,8 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
         trigger: automation.trigger,
         trigger_tag_id: automation.trigger_tag_id,
         trigger_event: automation.trigger_event ?? '',
+        trigger_inactive_days: automation.trigger_inactive_days ?? 90,
+        trigger_inactive_emails: automation.trigger_inactive_emails ?? 3,
         webhook_email_path: automation.webhook_email_path ?? '',
         steps: automation.steps,
     });
@@ -141,6 +151,24 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
         setSteps(next);
     };
     const used = (index: number) => steps.flatMap((step, position) => (step.type === 'send' && position !== index && step.message_id ? [step.message_id] : []));
+    const sentBefore = (index: number) => steps.slice(0, index).flatMap((step) => (step.type === 'send' && step.message_id ? [step.message_id] : []));
+    const subject = (id: string) => messages.find((message) => message.id === id)?.subject ?? t('Email');
+    const icons: Record<Step['type'], ReactNode> = {
+        send: <Mail className="size-4" />,
+        wait: <Clock className="size-4" />,
+        wait_for: <MailOpen className="size-4" />,
+        tag: <TagIcon className="size-4" />,
+        webhook: <Webhook className="size-4" />,
+        unsubscribe: <UserMinus className="size-4" />,
+    };
+    const titles: Record<Step['type'], string> = {
+        send: t('Send an email'),
+        wait: t('Wait'),
+        wait_for: t('Wait for an open or a click'),
+        tag: t('Change a tag'),
+        webhook: t('Call a webhook'),
+        unsubscribe: t('Take off the list'),
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -219,6 +247,7 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                                             <SelectItem value="subscribed">{t('somebody confirms their subscription')}</SelectItem>
                                             <SelectItem value="tag_added">{t('somebody receives a tag')}</SelectItem>
                                             <SelectItem value="event">{t('an event arrives from another system')}</SelectItem>
+                                            <SelectItem value="inactive">{t('somebody stops opening the emails')}</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     {form.data.trigger === 'event' && (
@@ -249,9 +278,38 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                                         </Select>
                                     )}
                                 </div>
-                                {(errors.trigger_tag_id || errors.trigger_event || errors.webhook_email_path) && (
+                                {form.data.trigger === 'inactive' && (
+                                    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                                        <span>{t('no open and no click for')}</span>
+                                        <Input
+                                            type="number"
+                                            min={7}
+                                            max={730}
+                                            disabled={locked}
+                                            className="w-24"
+                                            aria-label={t('Days without opens or clicks')}
+                                            aria-invalid={Boolean(errors.trigger_inactive_days)}
+                                            value={form.data.trigger_inactive_days}
+                                            onChange={(event) => form.setData('trigger_inactive_days', Number(event.target.value))}
+                                        />
+                                        <span>{t('days, while receiving at least')}</span>
+                                        <Input
+                                            type="number"
+                                            min={1}
+                                            max={100}
+                                            disabled={locked}
+                                            className="w-20"
+                                            aria-label={t('Emails received')}
+                                            aria-invalid={Boolean(errors.trigger_inactive_emails)}
+                                            value={form.data.trigger_inactive_emails}
+                                            onChange={(event) => form.setData('trigger_inactive_emails', Number(event.target.value))}
+                                        />
+                                        <span>{t('emails')}</span>
+                                    </div>
+                                )}
+                                {(errors.trigger_tag_id || errors.trigger_event || errors.webhook_email_path || errors.trigger_inactive_days || errors.trigger_inactive_emails) && (
                                     <p className="mt-2 text-sm font-medium text-destructive" role="alert">
-                                        {errors.trigger_tag_id ?? errors.trigger_event ?? errors.webhook_email_path}
+                                        {errors.trigger_tag_id ?? errors.trigger_event ?? errors.webhook_email_path ?? errors.trigger_inactive_days ?? errors.trigger_inactive_emails}
                                     </p>
                                 )}
                                 {form.data.trigger === 'event' && (
@@ -292,7 +350,11 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                                         </div>
                                     </div>
                                 )}
-                                <p className="mt-2 text-xs text-muted-foreground">{t('Only people who arrive after the automation is switched on enter it, and each person goes through it once.')}</p>
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    {form.data.trigger === 'inactive'
+                                        ? t('People already inactive when the automation is switched on enter it too, and each person goes through it once. People who asked not to be tracked never enter: nothing could tell whether they read.')
+                                        : t('Only people who arrive after the automation is switched on enter it, and each person goes through it once.')}
+                                </p>
                             </Stop>
 
                             {steps.map((step, index) => {
@@ -304,12 +366,10 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                                         key={index}
                                         tone={step.type}
                                         last={index === steps.length - 1 && locked}
-                                        icon={step.type === 'send' ? <Mail className="size-4" /> : step.type === 'wait' ? <Clock className="size-4" /> : step.type === 'tag' ? <TagIcon className="size-4" /> : <Webhook className="size-4" />}
+                                        icon={icons[step.type]}
                                     >
                                         <div className="flex items-start justify-between gap-3">
-                                            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                                {step.type === 'send' ? t('Send an email') : step.type === 'wait' ? t('Wait') : step.type === 'tag' ? t('Change a tag') : t('Call a webhook')}
-                                            </p>
+                                            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{titles[step.type]}</p>
                                             {!locked && (
                                                 <div className="-mt-1.5 -mr-1.5 flex">
                                                     <Button type="button" variant="ghost" size="icon" className="size-7" disabled={index === 0} aria-label={t('Move up')} onClick={() => move(index, -1)}>
@@ -391,6 +451,84 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                                             </div>
                                         )}
 
+                                        {step.type === 'wait_for' && (
+                                            <div className="mt-2 grid gap-3">
+                                                <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
+                                                    <Select value={step.event} disabled={locked} onValueChange={(value) => change(index, { event: value as 'open' | 'click' })}>
+                                                        <SelectTrigger className="w-full sm:w-44" aria-label={t('What to wait for')}>
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="open">{t('until they open')}</SelectItem>
+                                                            <SelectItem value="click">{t('until they click in')}</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <Select value={step.message_id ?? ''} disabled={locked} onValueChange={(value) => change(index, { message_id: value })}>
+                                                        <SelectTrigger className="w-full" aria-label={t('Email')} aria-invalid={sentBefore(index).length === 0}>
+                                                            <SelectValue placeholder={sentBefore(index).length === 0 ? t('Put an email before this step') : t('Choose an email')} />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {sentBefore(index).map((id) => (
+                                                                <SelectItem key={id} value={id}>
+                                                                    {subject(id)}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="text-sm text-muted-foreground">{t('for at most')}</span>
+                                                    <Input
+                                                        type="number"
+                                                        min={1}
+                                                        max={365}
+                                                        disabled={locked}
+                                                        className="w-24"
+                                                        aria-label={t('How long')}
+                                                        value={step.amount}
+                                                        onChange={(event) => change(index, { amount: Number(event.target.value) })}
+                                                    />
+                                                    <Select value={step.unit} disabled={locked} onValueChange={(value) => change(index, { unit: value as 'hours' | 'days' })}>
+                                                        <SelectTrigger className="w-32" aria-label={t('Unit')}>
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="hours">{t('hours')}</SelectItem>
+                                                            <SelectItem value="days">{t('days')}</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    {waiting > 0 && <span className="text-xs text-muted-foreground tabular-nums">{t(':count waiting here', { count: viewer.number(waiting) })}</span>}
+                                                </div>
+                                                <div className="grid gap-2 sm:grid-cols-2">
+                                                    {(
+                                                        [
+                                                            ['then', step.event === 'click' ? t('If they click') : t('If they open')],
+                                                            ['otherwise', t('If not, when the time is over')],
+                                                        ] as Array<['then' | 'otherwise', string]>
+                                                    ).map(([key, label]) => (
+                                                        <div key={key} className="grid gap-1">
+                                                            <span className="text-xs text-muted-foreground">{label}</span>
+                                                            <Select value={step[key]} disabled={locked} onValueChange={(value) => change(index, { [key]: value as Outcome })}>
+                                                                <SelectTrigger className="w-full" aria-label={label}>
+                                                                    <SelectValue />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="continue">{t('go on with the next steps')}</SelectItem>
+                                                                    <SelectItem value="stop">{t('stop here: the automation is over for them')}</SelectItem>
+                                                                </SelectContent>
+                                                            </Select>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {step.type === 'unsubscribe' && (
+                                            <p className="mt-2 text-sm text-pretty text-muted-foreground">
+                                                {t('The person is unsubscribed, with "inactive" as the reason, and receives nothing more. Only tags and webhooks can follow.')}
+                                            </p>
+                                        )}
+
                                         {step.type === 'webhook' && (
                                             <div className="mt-2 grid gap-2">
                                                 <Input
@@ -467,6 +605,21 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                                         <Button type="button" variant="outline" size="sm" onClick={() => setSteps([...steps, { type: 'webhook', url: '' }])}>
                                             <Webhook className="size-4" />
                                             {t('Webhook')}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                setSteps([...steps, { type: 'wait_for', event: 'open', message_id: sentBefore(steps.length).at(-1) ?? null, amount: 3, unit: 'days', then: 'continue', otherwise: 'continue' }])
+                                            }
+                                        >
+                                            <MailOpen className="size-4" />
+                                            {t('Wait for an open')}
+                                        </Button>
+                                        <Button type="button" variant="outline" size="sm" onClick={() => setSteps([...steps, { type: 'unsubscribe' }])}>
+                                            <UserMinus className="size-4" />
+                                            {t('Take off the list')}
                                         </Button>
                                     </div>
                                 </li>

@@ -34,6 +34,44 @@ class ProcessPendingEmailsJobTest extends TestCase
         });
     }
 
+    public function test_a_send_with_a_job_on_its_way_is_not_queued_twice_and_the_pass_runs_once_an_hour(): void
+    {
+        Queue::fake([SendNewsletterEmail::class]);
+        MessageSend::factory()->create();
+
+        $this->app->call([new ProcessPendingEmails, 'handle']);
+        Queue::assertPushed(SendNewsletterEmail::class, 1);
+
+        // Within the hour nothing is looked at.
+        MessageSend::factory()->create();
+        $this->app->call([new ProcessPendingEmails, 'handle']);
+        Queue::assertPushed(SendNewsletterEmail::class, 1);
+
+        // After it, only the send that has no job yet is queued.
+        $this->travel(61)->minutes();
+        $this->app->call([new ProcessPendingEmails, 'handle']);
+        Queue::assertPushed(SendNewsletterEmail::class, 2);
+
+        // Asked to queue everything again — a queue emptied by hand — it does.
+        $this->app->call([new ProcessPendingEmails(now: true, releaseLocks: true), 'handle']);
+        Queue::assertPushed(SendNewsletterEmail::class, 4);
+    }
+
+    public function test_the_command_queues_the_pass_and_can_force_it(): void
+    {
+        Queue::fake();
+
+        $this->artisan('newsletter:process-pending')->assertSuccessful();
+        Queue::assertNothingPushed();
+
+        MessageSend::factory()->create();
+        $this->artisan('newsletter:process-pending')->assertSuccessful();
+        Queue::assertPushed(ProcessPendingEmails::class, fn (ProcessPendingEmails $job): bool => ! $job->now && ! $job->releaseLocks);
+
+        $this->artisan('newsletter:process-pending --force')->assertSuccessful();
+        Queue::assertPushed(ProcessPendingEmails::class, fn (ProcessPendingEmails $job): bool => $job->now && $job->releaseLocks);
+    }
+
     public function test_it_completes_messages_with_no_pending_sends(): void
     {
         Queue::fake([SendNewsletterEmail::class]);

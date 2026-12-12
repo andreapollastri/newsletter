@@ -1,4 +1,4 @@
-# Newsletter 3.2.0 — the documentation
+# Newsletter 3.3.0 — the documentation
 
 Source: https://newsletter.web.ap.it/
 
@@ -8,7 +8,7 @@ URL: https://newsletter.web.ap.it/
 
 Newsletter is an open-source, self-hosted Laravel app for email newsletters: segments, a block editor, automations, A/B tests, reports to download and share, a privacy toolkit for the GDPR, a REST API and an MCP server.
 
-v3.2.0Events and webhooks for automations, categories people choose, records in search
+v3.3.0Events and webhooks for automations, categories people choose, records in search
  Send newsletters.Keep the list.
 
  Newsletter is a Laravel app for email newsletters: segments and custom fields, a block editor, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.
@@ -29,7 +29,9 @@ Amazon SES
 Postmark
 Resend
 Mailgun
-any Laravel mailer
+Brevo
+Cloudflare
+several at once
 
  Why
  A newsletter tool you own,
@@ -135,7 +137,9 @@ What is Newsletter? A coffee roaster’s growing list, written in blocks, segmen
 
  Pause, resume, stop — and nobody receives a message twice
 
- Bounces and complaints — from your provider’s webhooks, or a mailbox
+ Several providers — in your order, with their credits, and the next one takes over when one fails
+
+ Bounces and complaints — from each provider’s webhooks, or an IMAP or POP3 mailbox
 
  One-click unsubscribe — the headers Gmail and Yahoo ask for
 
@@ -176,7 +180,7 @@ Sent to 213 people: 41.9% opened it, 11.9% clicked,
  ReportsPDF, Excel, share links, by email
  Six languagesAnd every date in your time zone
  Self-updatesNightly, with backup and rollback
- Provider webhooksResend, Postmark, Mailgun, SES
+ Mail providersSES, Resend, Mailgun, Postmark, Brevo, SMTP — with fallback
 
 Security · GDPR · ownershipA list you own,
 and can defend.
@@ -186,6 +190,7 @@ Your subscribers are personal data, and your list is worth more than any plan. K
 Subscribers, consents, messages and statistics live in your database. No per-contact price, no export to beg for.
  Self-hosted, MIT licence
  Any Laravel mail driver: SES, Resend, SMTP…
+ No lock-in: switch providers, or use several
  Import and export, safely
 
  GDPR, built in
@@ -262,7 +267,7 @@ Yes. Newsletter is open source under the MIT license. Install it on as many serv
 What do I need to run it?
 A server with PHP 8.4, Composer, Node 22 and a database Laravel supports (MySQL, MariaDB, PostgreSQL or SQLite), a queue worker and a cron entry for the scheduler. And a mail provider: any that Laravel can send through. Cipi sets the server up with one command.
 Which mail providers work?
-Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun and others. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun and Amazon SES, or from a mailbox read over IMAP. The four webhooks are tested against the providers’ documentation; they have not been tried with the live services yet.
+Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun, Brevo, Cloudflare, sendmail. Use several at once, in the order you choose and with the credits each one has: when one runs out or fails, the next takes over with the same email, so nothing is lost. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun, Amazon SES and Brevo, or from a mailbox read over IMAP or POP3. The webhooks are tested against the providers’ documentation; they have not been tried with the live services yet.
 I run version 2. What happens to my data?
 It stays where it is. An installation of 2.3 upgrades in place — by itself, if automatic updates are on: dates become UTC, roles become permissions, the old panel is removed. The upgrade guide says what changes and what to check.
 Is it compliant with the GDPR?
@@ -311,7 +316,7 @@ Sign-inPasswords, two-factor authentication (authenticator app or codes by email
 REST APIVersioned (/api/v1), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit
 MCP serverAn endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages
 Languages & time zonesItalian, English, German, French, Spanish, Portuguese; dates stored in UTC and shown in each person's zone
-OperationsNightly self-update with backup and roll-back, demo data, optional IMAP bounce processing
+OperationsNightly self-update with backup and roll-back, demo data, several mail providers in order with credits and fallback, bounces by webhook or from an IMAP/POP3 mailbox
 
 ---
 
@@ -366,7 +371,7 @@ Add the scheduler to cron (see Scheduled Tasks): it sends scheduled messages and
 
 URL: https://newsletter.web.ap.it/docs/configuration/
 
-Mail, limits, bounce detection and the API documentation, in .env.
+Mail, limits, bounce mailboxes and the API documentation, in .env.
 
 Mail
 
@@ -396,34 +401,37 @@ NEWSLETTER_WEBHOOKS_KEEP_DAYSDays the events received and the log of webhook cal
 
 See Rate limiting for behaviour and tuning.
 
-Newsletters go out through any Laravel mail driver — SMTP, Amazon SES, Postmark, Resend, Mailgun, a failover or round-robin mailer — on Laravel's default queue. The secrets of the providers' webhooks are in Delivery Events.
+Newsletters go out through any Laravel mail driver — SMTP, Amazon SES, Postmark, Resend, Mailgun, Brevo, Cloudflare, sendmail — on Laravel's default queue. Set one in .env as above, or save several in Administration → Mail providers, with their order, their credits and a fallback from one to the next: see Mail Providers. The secrets of the providers' webhooks are in Delivery Events.
 
-IMAP (Bounce Detection)
+IMAP / POP3 (Bounce Detection)
 
-Bounce detection is optional and disabled by default. It requires an extra Composer package that is not shipped with the app:
-
-Terminal
-composer require webklex/laravel-imap
-
-Then enable and configure IMAP:
+Bounce detection is optional and disabled by default. Each provider of Administration → Mail providers can have its own bounce mailbox (IMAP or POP3), set in the interface. For an installation configured in .env only, there is one more:
 
 .env
 NEWSLETTER_IMAP_ENABLED=true
+NEWSLETTER_IMAP_PROTOCOL=imap # or pop3
 NEWSLETTER_IMAP_HOST=imap.yourdomain.com
 NEWSLETTER_IMAP_PORT=993
 NEWSLETTER_IMAP_USERNAME=your-username
 NEWSLETTER_IMAP_PASSWORD=your-password
-NEWSLETTER_IMAP_ENCRYPTION=ssl
+NEWSLETTER_IMAP_ENCRYPTION=ssl # ssl, starttls or none
 NEWSLETTER_IMAP_FOLDER=INBOX
+NEWSLETTER_IMAP_AFTER=seen # seen, delete, move or keep (POP3: delete or keep)
+NEWSLETTER_IMAP_MOVE_TO= # the folder for "move"
 
-When disabled, missing credentials, or without webklex/laravel-imap, newsletter:process-bounces exits cleanly and does nothing.
+NEWSLETTER_IMAP_VALIDATE_CERT=false accepts a self-signed certificate (your own mail server). newsletter:process-bounces (every 15 minutes) reads every mailbox. Nothing to install: IMAP goes through directorytree/imapengine, POP3 through a client of the application, both in pure PHP — no ext-imap.
+
+Only bounces and complaints are taken. A reply, an out-of-office, a bounce of somebody else's email: the message is left exactly as it was, unread if it was unread. What was recorded is marked as read, deleted, moved or left alone, as you chose.
+Only the headers are read. The body of a message is downloaded when its headers say it may be a bounce — a report (multipart/report), a message from MAILER-DAEMON or postmaster, an empty return path, the usual subject — and never otherwise, nor for a message of more than 5 MB. Whatever else arrives in that mailbox stays unread by the application.
+Only what arrived since the previous read is looked at (IMAP UID, POP3 UIDL). The first read goes back one week; a read lasts well under a minute and goes on the next time.
+Complaints sent by the feedback loops of mailbox providers (ARF, report-type=feedback-report) unsubscribe the person and suppress the address, as a complaint by webhook does.
 
 How reports are interpreted:
 
 Delivery-status notifications (RFC 3464) — when the report carries Final-Recipient / Action / Status fields (Postfix, Exim, Gmail, Exchange…), only recipients with Action: failed bounce. 5.x.x status codes are hard bounces, 4.x.x are soft.
 Delay warnings (Action: delayed, "Delayed Mail (still being retried)", "Delivery Status Notification (Delay)") are ignored: the MTA is still retrying.
-Other reports fall back to keyword detection; your own MAIL_FROM_ADDRESS and IMAP username are never treated as bounced recipients.
-The bounce is linked to the original send (tracking URL in the returned message, also when quoted-printable encoded) or to the subscriber's latest send, and any opens/clicks recorded for that send are discarded (mail clients load the tracking pixel of the returned copy).
+Other reports fall back to keyword detection, and only when they come from a mail server (MAILER-DAEMON, postmaster, an empty return path) or carry the usual subject; your own MAIL_FROM_ADDRESS and the mailbox username are never treated as bounced recipients.
+The bounce is linked to the original send — by the X-Newsletter-Send header of the returned email, by its tracking URL (also when quoted-printable encoded), or else the subscriber's latest send — and any opens/clicks recorded for that send are discarded (mail clients load the tracking pixel of the returned copy). A permanent bounce takes the person off the list; a temporary one is recorded and the person stays.
 
 API Documentation (Swagger)
 
@@ -661,6 +669,45 @@ Turn on A/B test in the composer and write up to three more subjects. A test gro
 
 ---
 
+# Mail providers
+
+URL: https://newsletter.web.ap.it/docs/mail-providers/
+
+Several providers in your order, with their credits, a fallback when one fails, and bounces by webhook or mailbox.
+
+Administration → Mail providers holds the services newsletters leave through — as many as you like, of any kind Laravel's mailer knows:
+
+ServiceWhat it needsBounces
+SMTPserver, port, encryption (STARTTLS when offered, always, or SSL/TLS from the start), username, password; the certificate check can be switched off for a self-signed oneIMAP or POP3 mailbox
+Amazon SES (API v1 or v2)access key, secret, region (eu-south-1 is Milan), configuration setwebhook (SNS) or mailbox
+ResendAPI keywebhook (Svix) or mailbox
+Mailgundomain, API key, region (US or EU)webhook or mailbox
+Postmarkserver token, message stream (Postmark wants newsletters on a broadcast stream)webhook or mailbox
+BrevoAPI keywebhook or mailbox
+Cloudflareaccount ID, API tokenmailbox
+Sendmailthe commandmailbox
+Log— (writes emails to the log, for testing)—
+
+Credentials are stored encrypted with APP_KEY and never shown again; Send me a test email checks a provider on its own.
+
+Order, credits and fallback. Providers are tried in their order (arrows on the page):
+
+Credits — a number of emails, in total, a day or a month (days and months start in the organisation's time zone). When a provider has none left, the next one takes over: with 1,000 credits on SMTP, 300 on Resend and 100 on Mailgun, the first 1,000 emails leave through SMTP, the next 300 through Resend, then Mailgun. Start the count again after buying more. Without a number there is no limit.
+Fallback — when a provider fails (expired key, server down, its own quota reached, a setting that makes no sense), the same email is tried at once on the next one: with SES first and SMTP behind it, SMTP takes over while SES does not answer. After a few failures in a row (3 by default) the provider is paused for a while (15 minutes by default), so that the next emails do not wait for it, then tried again; Resume now brings it back at once. Its last error is shown on the page, and a notice in the bell menu says it was paused.
+An address refused by the server (550 5.1.1 user unknown to RCPT TO, or Postmark refusing a recipient it marked as inactive) is a bounce, not a failure: nobody else is tried, the send fails and the person is marked as bounced. Refusals about relaying, authentication, policy or limits are failures of the provider, and the next one is tried.
+Taking turns instead of in order spreads the emails over the providers (still skipping those out of credits or failing).
+When none can send — all paused or out of credits — emails wait, without failing: also those that had failed while the providers were going down. Sending starts again by itself within five minutes of a pause ending or the credits starting again, and at once when you resume a provider, start its count again, change it or add one. The page says how many are waiting and until when, and a notice in the bell menu says that sending is waiting.
+Last resort (optional): the mailer of .env (NEWSLETTER_MAILER, else MAIL_MAILER) when every provider has failed or is out of credits.
+Also for the emails of the application (optional): confirmations, sign-in codes, invitations and reports leave through the providers too — always with the mailer of .env behind them, so that nobody is locked out when the credits run out. Without the option they keep using MAIL_MAILER.
+
+Each send remembers the provider it left through: the page of a message shows how many emails each provider carried (to who manages the providers; never in a shared report). A provider can also only read bounces (switch off Newsletters leave through it). What is changed on this page reaches the queue workers within half a minute, without restarting them.
+
+Bounces per provider: not collected, by webhook — each provider gets an address of its own, /webhooks/mail/{service}/{secret}, checked with the signing secret saved with it (see Delivery Events) — or from a mailbox over IMAP or POP3 (see IMAP / POP3).
+
+With no provider saved, nothing changes: newsletters leave through the mailer of .env as before.
+
+---
+
 # Automations
 
 URL: https://newsletter.web.ap.it/docs/automations/
@@ -669,8 +716,9 @@ Sequences each person goes through on their own clock.
 
 Campaigns → Automations are sequences each person goes through on their own clock.
 
-It starts when somebody confirms their subscription, when they receive a tag, or when an event arrives from another system (see below). Only people who arrive after the automation is switched on enter it, and each person goes through it once — however they arrived: the public form, an import, the API, a webhook.
-Steps: send an email, wait (hours or days), give or take away a tag, call a webhook. An automation needs at least one email or one webhook.
+It starts when somebody confirms their subscription, when they receive a tag, when an event arrives from another system (see below), or when somebody stops opening the emails: no open and no click for a number of days (7–730) while receiving at least a number of emails (3 by default). Only people who arrive after the automation is switched on enter it — except for the inactive ones, who enter also when they were inactive already — and each person goes through it once, however they arrived: the public form, an import, the API, a webhook. People who asked not to be tracked never count as inactive. Silence must mean something: such an automation cannot be switched on while opens and clicks are not recorded, and lets nobody in while they are off or when not one open or click was recorded in the whole period — otherwise everybody would look inactive.
+Steps: send an email, wait (hours or days), wait for an open or a click of an earlier email (for a while at most; if they do and if not, when the time is over, the person goes on or stops there), give or take away a tag, call a webhook, take off the list (unsubscribed, with inactive as the reason; only tags and webhooks can follow). An automation needs at least one email, one webhook or one taking off the list — for inactive people a tag is enough.
+A re-engagement series, for example: stops opening for 120 days → email "Still interested?" → wait for an open, 7 days at most — if they open: stop here → take off the list.
 Emails are ordinary draft messages: write them under Messages, then choose them in the automation. From then on such a message stays a draft that cannot be sent to a whole audience or deleted by mistake. Tracking, unsubscribing, rate limits and the message report work as for any other message.
 Switching it on checks that every email has a subject and content. Steps can be changed only while the automation is paused; people stay where they are in the meantime.
 Whoever unsubscribes, bounces or is erased leaves the automation. Whoever is taking a break (see the preference centre) continues when the break is over.
@@ -749,7 +797,9 @@ What happens after a message leaves — delivered, bounced, marked as spam — r
 
 Provider webhooks
 
-Point your mail provider's webhook to the application and set its secret in .env:
+Each provider of Administration → Mail providers set to report by webhook has its own address, shown on the page with what to choose at the provider: /webhooks/mail/{ses|ses-v2|resend|postmark|mailgun|brevo}/{secret}. The calls are checked with the secret saved with the provider (Svix signature for Resend, signing key for Mailgun, topic and SNS signature for SES, optional token for Postmark); for Brevo, which does not sign, the secret address is the proof. New webhook address replaces it.
+
+For a provider set in .env, point its webhook to the application and set its secret in .env:
 
 ProviderAddressVariableHow a call is verified
 Resend/webhooks/mail/resendNEWSLETTER_RESEND_WEBHOOK_SECRETSvix signature
@@ -761,9 +811,9 @@ A webhook whose secret is not set answers 404. A permanent bounce marks the subs
 
  The four webhooks are covered by tests built from each provider's documentation. They have not been tried against the live services yet: check the first events in Audit log and in the message report.
 
-IMAP
+IMAP / POP3
 
-Without webhooks, bounces can be read from a mailbox: see IMAP (Bounce Detection).
+Without webhooks, bounces can be read from a mailbox: see IMAP / POP3 (Bounce Detection).
 
 ---
 
@@ -780,7 +830,7 @@ NEWSLETTER_RATE_LIMIT_PER_MINUTE~1 minBurst control; low values cause jobs to re
 NEWSLETTER_RATE_LIMIT_PER_HOUR~1 hProvider hourly quotas.
 NEWSLETTER_RATE_LIMIT_PER_DAY~24 hDaily provider caps.
 
-How sending works: for each queued send, SendNewsletterEmail checks daily, then hourly, then per-minute (App\Services\EmailRateLimiter). The send proceeds only if it fits under every enabled limit; otherwise the job is released with a delay and no quota is consumed for that attempt.
+How sending works: for each queued send, SendNewsletterEmail checks daily, then hourly, then per-minute (App\Services\EmailRateLimiter). The send proceeds only if it fits under every enabled limit; otherwise the job is released with a delay and no quota is consumed for that attempt. Going back to the queue is not a failure: a send is released as many times as it takes, so a list of any size gets through any limit. Only real failures are counted — after three the send is marked as failed.
 
 Throughput: in practice the tightest of your enabled limits dominates (e.g. high hourly but low per-minute still throttles bursts).
 
@@ -946,6 +996,7 @@ Consent, the preference centre, tracking, retention, and a person’s rights.
 
 Proof of consent. The public form uses a double opt-in and keeps both steps: when and from where the person asked, when and from where they confirmed. People added by hand, by an import or through the API get a consent the organisation vouches for, marked as such. Every withdrawal is recorded with its source (unsubscribe link, a person, the API, a bounce).
 Suppression list. Addresses that must never be added or imported again: people who were erased, who complained, or that you put there. Only a keyed hash of each address is stored, so the list can be checked but not read. The interface, the CSV import and the API refuse suppressed addresses; only the person can come back, by subscribing and confirming again.
+Coming back. Somebody on the list who fills in the sign-up form again receives the confirmation email, and following its link takes the address off the list (recorded in the audit log as suppression.lifted). Under Suppression list → Coming back you choose for which reasons that works — asked to be erased, complained, added by hand; all three by default. For the others no email is sent, the form answers as for anybody (it never tells who is on the list), a link sent earlier stops working, and only somebody with the suppression permission can remove the address.
 Right of access and portability. Download everything we hold on a subscriber's page gives one JSON file: profile, tags, consents, messages received with opens and clicks, bounces.
 Right to erasure. Erase personal data removes name, address, tags, consents, bounces, the IP addresses and user agents of opens and clicks, and what the audit log said about the person. The numbers of past messages stay, tied to nobody.
 One-click unsubscribe (RFC 8058) in every message.
@@ -1129,7 +1180,8 @@ RouteMethodDescription
 /hooks/automations/{secret}POSTIncoming webhook of an automation: records its event (no CSRF token, 600/min per address, returns 202)
 /view/{send}GETWeb copy of a message (signed link)
 /senders/{sender}/verify/{token}GETConfirms a sender address
-/webhooks/mail/{provider}POSTDelivery events from Resend, Postmark, Mailgun, Amazon SES
+/webhooks/mail/{provider}POSTDelivery events from Resend, Postmark, Mailgun, Amazon SES (secret in .env)
+/webhooks/mail/{provider}/{secret}POSTDelivery events for one provider of Mail providers, Brevo included
 /r/{token}GETA shared report, and its PDF at /r/{token}/pdf
 
 ---
@@ -1169,8 +1221,8 @@ Terminal
 
 TaskScheduleDescription
 newsletter:send-scheduledEvery minuteSends messages with scheduled date in the past
-newsletter:process-pendingEvery 5 minutesRe-queues stuck pending sends and completes finished messages
-newsletter:process-bouncesEvery 15 minutesProcesses bounced emails via IMAP (when enabled + package installed)
+newsletter:process-pendingEvery 5 minutesQueues again the pending sends that have no job — at once when they were waiting for a mail provider, otherwise once an hour — and completes finished messages
+newsletter:process-bouncesEvery 15 minutesReads the bounce mailboxes (IMAP or POP3) of the mail providers and of .env
 newsletter:run-automationsEvery minuteLets new people into the active automations and moves on whoever's wait is over
 newsletter:decide-ab-testsEvery 5 minutesSends the winning subject of finished A/B tests to the rest of the audience
 newsletter:send-reportsDaily at 07:00Emails the scheduled reports that are due
@@ -1193,8 +1245,8 @@ URL: https://newsletter.web.ap.it/docs/artisan-commands/
 CommandDescription
 newsletter:seed-dataSeed a realistic demo dataset (--subscribers=, --force)
 newsletter:send-scheduledManually trigger scheduled message sending
-newsletter:process-pendingProcess pending emails in the queue
-newsletter:process-bouncesProcess bounced emails from IMAP
+newsletter:process-pendingQueue again the pending sends that have no job (--force: all of them, now)
+newsletter:process-bouncesRead the bounce mailboxes (IMAP or POP3)
 newsletter:rate-limitsDisplay current rate limit status
 newsletter:make-userCreate a person from the command line (the first Administrator)
 newsletter:run-automationsMove the automations now
@@ -1308,12 +1360,13 @@ wget -O - https://raw.githubusercontent.com/andreapollastri/cipi/refs/heads/late
 
 URL: https://newsletter.web.ap.it/docs/troubleshooting/
 
-Emails not sending Ensure the queue worker is running: ./start-worker.sh or php artisan queue:workManually process pending: php artisan newsletter:process-…
+Emails not sending Ensure the queue worker is running: ./start-worker.sh or php artisan queue:workLook at Administration → Mail providers: a provider that …
 
 Emails not sending
 
 Ensure the queue worker is running: ./start-worker.sh or php artisan queue:work
-Manually process pending: php artisan newsletter:process-pending
+Look at Administration → Mail providers: a provider that is paused shows its last error, and a banner says when emails are waiting for credits or for a provider to come back
+Queue every pending send again: php artisan newsletter:process-pending --force (a send already on its way is not sent twice)
 Check the jobs table: php artisan tinker --execute="DB::table('jobs')->count()"
 
 Test email delivery
@@ -1367,7 +1420,7 @@ By hand, it is the usual sequence:
 
 Terminal
 php artisan down
-git fetch --tags && git checkout 3.2.0
+git fetch --tags && git checkout 3.3.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -1424,6 +1477,18 @@ Public sign-up stays on if the installation has subscribers (see above); the Adm
 The public pages take the look of the brand kit.
 Last access on the Users page starts to fill in as people use the application.
 
+From 3.2.x to 3.3.0
+
+Nothing to do: the update migrates by itself (two migrations, both additive) and composer install brings the mail drivers. Nothing changes in how emails leave until you add a provider in Administration → Mail providers: with none, everything goes through the mailer of .env as before. What you will notice:
+
+Mail providers is a new page of the Administrators. The mailer of .env can stay behind the providers as the last resort (a switch on that page), and the emails of the application — password reset, codes, notices — keep going through .env unless you say otherwise.
+The bounce mailbox of .env (NEWSLETTER_IMAP_*) keeps working with the same values and needs nothing installed any more: webklex/laravel-imap can be removed if you had added it. It now reads only bounces and complaints, only the messages that arrived since the previous read, and — the first time — only those of the last week. NEWSLETTER_IMAP_ENCRYPTION=tls still means TLS from the start (port 993); starttls is there for port 143. A self-signed certificate needs NEWSLETTER_IMAP_VALIDATE_CERT=false.
+Webhooks of the providers set up in .env (/webhooks/mail/{provider}) answer as before. A provider added on the page gets an address of its own, with its secret in it.
+Queue workers: restart them after the update, as after every update (php artisan queue:restart; the updater does it). From then on they pick up what is changed in Mail providers within half a minute, without a restart.
+A send held back by a sending limit is no longer given up. In 3.2 a send that went back to the queue three times was dropped and stayed pending, because the pass that should have queued it again went to a queue no worker listened to. Sends left pending that way leave by themselves with the first pass after the update — if a message stayed in Sending for that reason and should no longer go out, pause it before updating. Now a send goes back as many times as it takes; only real failures are counted, three at most. Each send has one job at a time, so newsletter:process-pending queues again what has no job once an hour — at once when emails were waiting for a provider — and newsletter:process-pending --force does it for everything, now.
+Automations already there are unchanged. Somebody stops opening the emails and take off the list are new and do nothing until you build an automation with them; read what they say about tracking before switching one on.
+Suppression list → Coming back starts with the behaviour of 3.2: whoever is on the list — erased, complained, added by hand — comes off it by signing up again and confirming. On that page you can now leave some reasons out; for those nothing is sent and only you can remove the address.
+
 From 3.1.x to 3.2.0
 
 Nothing to do: no migrations. What you will notice:
@@ -1454,6 +1519,40 @@ Every release, newest first.
 All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
+
+[3.3.0] - 2026-12-12
+
+Added
+
+Several mail providers, in order, with credits and fallback. A new page, Administration → Mail providers, holds the services newsletters leave through — SMTP, Amazon SES (API v1 and v2), Resend, Mailgun, Postmark, Brevo, Cloudflare, sendmail, and a log provider for testing — with credentials encrypted with APP_KEY. Each one can have credits (in total, a day or a month, in the organisation's time zone): when they run out the next provider takes over. When a provider fails (expired key, server down, its own quota, a setting that makes no sense) the same email is tried at once on the next one; after a few failures in a row it is paused for a while and tried again later. Providers are used in order or taking turns. An address refused by the server (550 5.1.1 to RCPT TO, or a recipient Postmark marked as inactive) is recorded as a bounce instead of moving on to the next provider. Optional: the mailer of .env as last resort, and the providers for the emails of the application too (always with .env behind them, so that nobody is locked out). Send me a test email checks a provider on its own. With no provider, everything leaves through .env as before.
+Emails wait when no provider can send — all paused or out of credits — without failing, those that had failed while the providers were going down included. They leave by themselves within five minutes of a pause ending or the credits starting again, and at once when a provider is resumed, changed or added. The page says how many are waiting and until when; the bell menu says Sending is waiting and Mail provider paused.
+Which provider carried what. Every send remembers the provider it left through, and the page of a message shows how many emails each one carried (to who manages the providers; never in a shared report).
+Bounces per provider: by webhook, with an address of its own for each provider and the secret saved with it (SES, Resend, Mailgun, Postmark and — new — Brevo), or from a mailbox over IMAP or POP3. Only bounces and complaints are taken from the mailbox — delivery status notifications (RFC 3464), feedback-loop complaints (ARF) and the usual notices of mail servers — and then marked as read, deleted, moved to a folder or left alone; every other message stays exactly as it was. Only the headers are read: a body is downloaded when the headers say it may be a bounce, never otherwise, nor above 5 MB. Only what arrived since the previous read is looked at. The bounce is linked to its send by the X-Newsletter-Send header of the returned email.
+Self-signed certificates: the check can be switched off for an SMTP provider and for a bounce mailbox (NEWSLETTER_IMAP_VALIDATE_CERT for the one of .env).
+Automations: wait for an open or a click (#34). A new step waits until the person opens — or clicks in — an earlier email of the sequence, for a while at most; if they do and if not, when the time is over, the person goes on or stops there.
+Automations for people who stopped opening (#35). A new start, somebody stops opening the emails: no open and no click for a number of days while receiving at least a number of emails. Unlike the other starts it also lets in who was inactive already when it is switched on. A new step, take off the list, unsubscribes the person with inactive as the reason. People who asked not to be tracked never count as inactive; such an automation cannot be switched on while tracking is off, and lets nobody in while it is off or when not one open or click was recorded in the whole period.
+Suppression list → Coming back (#33): somebody on the list who signs up again receives the confirmation email, and following it takes the address off the list (now recorded in the audit log as suppression.lifted). You choose for which reasons that works; for the others nothing is sent, the form answers as for anybody, and only you can remove the address.
+newsletter:process-pending --force queues every pending send again, now; a send already on its way is not sent twice.
+NEWSLETTER_IMAP_PROTOCOL, NEWSLETTER_IMAP_AFTER, NEWSLETTER_IMAP_MOVE_TO, NEWSLETTER_IMAP_VALIDATE_CERT for the bounce mailbox of the environment.
+
+Changed
+
+A send has one job at a time, and waiting for a sending limit is not a failure. A send held back by the limits a minute, an hour or a day goes back to the queue as many times as it takes; only real failures are counted, and after three the send is marked as failed, with what each provider answered.
+The pass over pending sends (newsletter:process-pending, every five minutes) queues again what has no job once an hour, and at once when emails were waiting for a provider — instead of queueing every pending send again each time.
+Queue workers follow the settings. What is changed in Mail providers reaches the workers within half a minute, without restarting them.
+Bounce mailboxes need nothing installed. webklex/laravel-imap is no longer needed: IMAP goes through directorytree/imapengine, POP3 through a client of the application, both in pure PHP. The mailbox of .env keeps working as before, and now reads only bounces and complaints, and only what is new (the first time, the last week).
+The mail drivers are installed with the application: symfony/mailgun-mailer, symfony/postmark-mailer, symfony/brevo-mailer, symfony/http-client, resend/resend-php, aws/aws-sdk-php.
+An automation for inactive people may consist of tags only.
+
+Fixed
+
+A send that went back to the queue three times for a sending limit was given up and stayed pending: with a limit switched on and a list larger than it, part of a message could never leave.
+The job that queues the pending sends again went to a queue no worker listened to (newsletter-admin), so it never ran: it now goes to the queue of the sending.
+The webhook route of Resend broke as soon as the Resend SDK was installed (resend was taken for its class).
+
+Docs
+
+Mail providers, bounces by webhook and by mailbox, the new starts and steps of automations, coming back from the suppression list; UPGRADING.md from 3.2.x.
 
 [3.2.0] - 2026-12-05
 

@@ -174,7 +174,29 @@ class MessageController extends Controller
             'shares' => $canExport ? $shares->shares(ReportShare::MESSAGE, $message) : [],
             'reasons' => Subscriber::unsubscribeReasons(),
             'can' => ['export' => $canExport],
+            // Which mail providers carried it: for who manages them, and never in a shared report.
+            'providers' => $request->user()->can('settings.manage') ? $this->providersOf($message) : [],
         ]);
+    }
+
+    /**
+     * How many emails of the message left through each provider of Administration → Mail providers.
+     *
+     * @return list<array{name: string, sent: int}>
+     */
+    private function providersOf(Message $message): array
+    {
+        return MessageSend::query()
+            ->where('message_id', $message->id)
+            ->whereNotNull('sent_at')
+            ->whereNotNull('mail_provider_id')
+            ->join('mail_providers', 'mail_providers.id', '=', 'message_sends.mail_provider_id')
+            ->selectRaw('mail_providers.name as name, count(*) as sent')
+            ->groupBy('mail_providers.id', 'mail_providers.name')
+            ->orderByDesc('sent')
+            ->get()
+            ->map(fn (MessageSend $row): array => ['name' => (string) $row->getAttribute('name'), 'sent' => (int) $row->getAttribute('sent')])
+            ->all();
     }
 
     public function edit(Request $request, Message $message): Response|RedirectResponse
