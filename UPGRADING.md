@@ -20,7 +20,7 @@ By hand, it is the usual sequence:
 
 ```bash
 php artisan down
-git fetch --tags && git checkout 3.2.0
+git fetch --tags && git checkout 3.3.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -77,6 +77,18 @@ Nothing to do: the update migrates by itself. What you will notice:
 - **Public sign-up** stays on if the installation has subscribers (see above); the Administrators get a notice.
 - The **public pages** take the look of the brand kit.
 - **Last access** on the Users page starts to fill in as people use the application.
+
+## From 3.2.x to 3.3.0
+
+Nothing to do: the update migrates by itself (two migrations, both additive) and `composer install` brings the mail drivers. Nothing changes in how emails leave until you add a provider in **Administration → Mail providers**: with none, everything goes through the mailer of `.env` as before. What you will notice:
+
+- **Mail providers** is a new page of the Administrators. The mailer of `.env` can stay behind the providers as the last resort (a switch on that page), and the emails of the application — password reset, codes, notices — keep going through `.env` unless you say otherwise.
+- **The bounce mailbox of `.env`** (`NEWSLETTER_IMAP_*`) keeps working with the same values and needs nothing installed any more: `webklex/laravel-imap` can be removed if you had added it. It now reads only bounces and complaints, only the messages that arrived since the previous read, and — the first time — only those of the last week. `NEWSLETTER_IMAP_ENCRYPTION=tls` still means TLS from the start (port 993); `starttls` is there for port 143. A self-signed certificate needs `NEWSLETTER_IMAP_VALIDATE_CERT=false`.
+- **Webhooks of the providers** set up in `.env` (`/webhooks/mail/{provider}`) answer as before. A provider added on the page gets an address of its own, with its secret in it.
+- **Queue workers**: restart them after the update, as after every update (`php artisan queue:restart`; the updater does it). From then on they pick up what is changed in **Mail providers** within half a minute, without a restart.
+- **A send held back by a sending limit is no longer given up.** In 3.2 a send that went back to the queue three times was dropped and stayed pending, because the pass that should have queued it again went to a queue no worker listened to. Sends left pending that way leave by themselves with the first pass after the update — if a message stayed in *Sending* for that reason and should no longer go out, pause it before updating. Now a send goes back as many times as it takes; only real failures are counted, three at most. Each send has one job at a time, so `newsletter:process-pending` queues again what has no job once an hour — at once when emails were waiting for a provider — and `newsletter:process-pending --force` does it for everything, now.
+- **Automations** already there are unchanged. *Somebody stops opening the emails* and *take off the list* are new and do nothing until you build an automation with them; read what they say about tracking before switching one on.
+- **Suppression list → Coming back** starts with the behaviour of 3.2: whoever is on the list — erased, complained, added by hand — comes off it by signing up again and confirming. On that page you can now leave some reasons out; for those nothing is sent and only you can remove the address.
 
 ## From 3.1.x to 3.2.0
 

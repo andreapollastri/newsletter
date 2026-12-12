@@ -39,7 +39,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.2.0</span></a>
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.3.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -59,7 +59,7 @@
           <h5>Content</h5>
       <ul><li><a href="/docs/writing-messages/">Writing messages</a></li><li><a href="/docs/version-history/">Version history</a></li></ul>
           <h5>Sending</h5>
-      <ul><li><a href="/docs/sending-newsletters/">Sending</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/" aria-current="page">Delivery events</a></li><li><a href="/docs/rate-limiting/">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
+      <ul><li><a href="/docs/sending-newsletters/">Sending</a></li><li><a href="/docs/mail-providers/">Mail providers</a></li><li><a href="/docs/automations/">Automations</a></li><li><a href="/docs/delivery-events/" aria-current="page">Delivery events</a></li><li><a href="/docs/rate-limiting/">Rate limiting</a></li><li><a href="/docs/testing-tags/">Testing tags</a></li></ul>
           <h5>Reports</h5>
       <ul><li><a href="/docs/reports/">Reports</a></li></ul>
           <h5>People and security</h5>
@@ -81,18 +81,19 @@
     <article class="prose">
 <p>What happens after a message leaves — delivered, bounced, marked as spam — reaches the application in two ways.</p>
 <h2 id="provider-webhooks">Provider webhooks<a class="anchor" href="#provider-webhooks" aria-label="Link to this section">#</a></h2>
-<p>Point your mail provider&#039;s webhook to the application and set its secret in <code>.env</code>:</p>
+<p>Each provider of <strong>Administration → Mail providers</strong> set to report <em>by webhook</em> has its own address, shown on the page with what to choose at the provider: <code>/webhooks/mail/{ses|ses-v2|resend|postmark|mailgun|brevo}/{secret}</code>. The calls are checked with the secret saved with the provider (Svix signature for Resend, signing key for Mailgun, topic and SNS signature for SES, optional token for Postmark); for Brevo, which does not sign, the secret address is the proof. <strong>New webhook address</strong> replaces it.</p>
+<p>For a provider set in <code>.env</code>, point its webhook to the application and set its secret in <code>.env</code>:</p>
 <div class="table-wrap"><table><thead><tr><th>Provider</th><th>Address</th><th>Variable</th><th>How a call is verified</th></tr></thead><tbody><tr><td>Resend</td><td><code>/webhooks/mail/resend</code></td><td><code>NEWSLETTER_RESEND_WEBHOOK_SECRET</code></td><td>Svix signature</td></tr><tr><td>Postmark</td><td><code>/webhooks/mail/postmark</code></td><td><code>NEWSLETTER_POSTMARK_WEBHOOK_TOKEN</code></td><td>Token in the address or header</td></tr><tr><td>Mailgun</td><td><code>/webhooks/mail/mailgun</code></td><td><code>NEWSLETTER_MAILGUN_WEBHOOK_SIGNING_KEY</code></td><td>HMAC signature, single-use token</td></tr><tr><td>Amazon SES (SNS)</td><td><code>/webhooks/mail/ses</code></td><td><code>NEWSLETTER_SES_TOPIC_ARN</code></td><td>SNS signature and certificate</td></tr></tbody></table></div>
 <p>A webhook whose secret is not set answers <code>404</code>. A permanent bounce marks the subscriber as bounced; a complaint unsubscribes the person and puts the address on the suppression list.</p>
 <div class="callout note"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><div><p>The four webhooks are covered by tests built from each provider&#039;s documentation. They have not been tried against the live services yet: check the first events in <strong>Audit log</strong> and in the message report.</p></div></div>
-<h2 id="imap">IMAP<a class="anchor" href="#imap" aria-label="Link to this section">#</a></h2>
-<p>Without webhooks, bounces can be read from a mailbox: see <a href="/docs/configuration/#imap-bounce-detection">IMAP (Bounce Detection)</a>.</p>    </article>
+<h2 id="imap-pop3">IMAP / POP3<a class="anchor" href="#imap-pop3" aria-label="Link to this section">#</a></h2>
+<p>Without webhooks, bounces can be read from a mailbox: see <a href="/docs/configuration/#imap-pop3-bounce-detection">IMAP / POP3 (Bounce Detection)</a>.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/automations/"><small>← Previous</small>Automations</a>      <a class="next" href="/docs/rate-limiting/"><small>Next →</small>Rate limiting</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class=""><a href="#provider-webhooks">Provider webhooks</a></li><li class=""><a href="#imap">IMAP</a></li></ul>
+      <ul><li class=""><a href="#provider-webhooks">Provider webhooks</a></li><li class=""><a href="#imap-pop3">IMAP / POP3</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/newsletter/edit/main/README.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>

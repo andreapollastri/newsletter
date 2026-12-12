@@ -9,7 +9,7 @@ Install: `git clone https://github.com/andreapollastri/newsletter.git && cd news
 - [Overview](https://newsletter.web.ap.it/docs/): Everything Newsletter does, and where each part is explained.
 - [Requirements](https://newsletter.web.ap.it/docs/requirements/): PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …
 - [Installation](https://newsletter.web.ap.it/docs/installation/): From an empty folder to the first sign-in.
-- [Configuration](https://newsletter.web.ap.it/docs/configuration/): Mail, limits, bounce detection and the API documentation, in .env.
+- [Configuration](https://newsletter.web.ap.it/docs/configuration/): Mail, limits, bounce mailboxes and the API documentation, in .env.
 - [Quick start](https://newsletter.web.ap.it/docs/quick-start/): Demo data, a worker, and you are in.
 
 ## Audience
@@ -24,6 +24,7 @@ Install: `git clone https://github.com/andreapollastri/newsletter.git && cd news
 ## Sending
 
 - [Sending](https://newsletter.web.ap.it/docs/sending-newsletters/): Now or later, to whom, and what happens on the way.
+- [Mail providers](https://newsletter.web.ap.it/docs/mail-providers/): Several providers in your order, with their credits, a fallback when one fails, and bounces by webhook or mailbox.
 - [Automations](https://newsletter.web.ap.it/docs/automations/): Sequences each person goes through on their own clock.
 - [Delivery events](https://newsletter.web.ap.it/docs/delivery-events/): Deliveries, bounces and complaints, from your mail provider back to Newsletter.
 - [Rate limiting](https://newsletter.web.ap.it/docs/rate-limiting/): Configure how many emails the queue may send using rolling windows (stored in the app cache). Set a variable to 0 to turn off that cap; the other caps stil…
@@ -56,7 +57,7 @@ Install: `git clone https://github.com/andreapollastri/newsletter.git && cd news
 - [Artisan commands](https://newsletter.web.ap.it/docs/artisan-commands/): 
 - [Updates](https://newsletter.web.ap.it/docs/updates/): Newsletter keeps itself up to date, with a backup and a way back.
 - [Production](https://newsletter.web.ap.it/docs/production/): Once your app is ready, deploy it to any Ubuntu VPS with cipi.sh — an open-source CLI built exclusively for Laravel. Full app isolation — own Linux user, P…
-- [Troubleshooting](https://newsletter.web.ap.it/docs/troubleshooting/): Emails not sending Ensure the queue worker is running: ./start-worker.sh or php artisan queue:workManually process pending: php artisan newsletter:process-…
+- [Troubleshooting](https://newsletter.web.ap.it/docs/troubleshooting/): Emails not sending Ensure the queue worker is running: ./start-worker.sh or php artisan queue:workLook at Administration → Mail providers: a provider that …
 
 ## Version 3
 
