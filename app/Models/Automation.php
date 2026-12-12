@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MessageStatus;
 use App\Support\NewsletterHtml;
+use App\Support\Tracking;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +25,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property ?string $webhook_token
  * @property ?string $webhook_email_path
  * @property ?string $signing_secret
+ * @property ?int $trigger_inactive_days
+ * @property ?int $trigger_inactive_emails
  * @property list<array<string, mixed>> $steps
  * @property ?Carbon $activated_at
  */
@@ -37,10 +40,13 @@ class Automation extends Model
 
     public const string PAUSED = 'paused';
 
-    /** What starts a run: a confirmed subscription, a tag given to somebody, or an event arriving from another system. */
-    public const array TRIGGERS = ['subscribed', 'tag_added', 'event'];
+    /**
+     * What starts a run: a confirmed subscription, a tag given to somebody, an event arriving from
+     * another system, or somebody who stopped opening the emails.
+     */
+    public const array TRIGGERS = ['subscribed', 'tag_added', 'event', 'inactive'];
 
-    protected $fillable = ['name', 'status', 'trigger', 'trigger_tag_id', 'trigger_event', 'webhook_email_path', 'steps', 'activated_at', 'created_by'];
+    protected $fillable = ['name', 'status', 'trigger', 'trigger_tag_id', 'trigger_event', 'trigger_inactive_days', 'trigger_inactive_emails', 'webhook_email_path', 'steps', 'activated_at', 'created_by'];
 
     /** Secrets: never part of what is serialised or written to the audit log. */
     protected $hidden = ['webhook_token', 'signing_secret'];
@@ -58,7 +64,7 @@ class Automation extends Model
      */
     protected function casts(): array
     {
-        return ['steps' => 'array', 'activated_at' => 'datetime'];
+        return ['steps' => 'array', 'activated_at' => 'datetime', 'trigger_inactive_days' => 'integer', 'trigger_inactive_emails' => 'integer'];
     }
 
     /**
@@ -126,6 +132,11 @@ class Automation extends Model
      */
     public function problemBeforeActivation(): ?string
     {
+        // Without opens and clicks, everybody looks inactive.
+        if ($this->trigger === 'inactive' && Tracking::mode() === 'off') {
+            return __('Opens and clicks are not recorded (Settings → Privacy): everybody would look inactive. Switch tracking on first.');
+        }
+
         foreach ($this->messageIds() as $messageId) {
             $message = Message::query()->with('template')->find($messageId);
 
@@ -172,6 +183,6 @@ class Automation extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->useLogName('automations')->logOnly(['name', 'status', 'trigger', 'trigger_tag_id', 'trigger_event', 'steps'])->logOnlyDirty()->dontLogEmptyChanges();
+        return LogOptions::defaults()->useLogName('automations')->logOnly(['name', 'status', 'trigger', 'trigger_tag_id', 'trigger_event', 'trigger_inactive_days', 'trigger_inactive_emails', 'steps'])->logOnlyDirty()->dontLogEmptyChanges();
     }
 }

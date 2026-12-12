@@ -481,7 +481,7 @@ export default function MessageShow({
                             <BarList
                                 colour="var(--chart-5)"
                                 rows={report.unsubscribe_reasons.map((row) => ({
-                                    label: row.reason === null ? t('No reason given') : row.reason === 'complaint' ? t('Marked as spam') : (reasons[row.reason] ?? row.reason),
+                                    label: row.reason === null ? t('No reason given') : row.reason === 'complaint' ? t('Marked as spam') : row.reason === 'inactive' ? t('Inactive for too long') : (reasons[row.reason] ?? row.reason),
                                     value: row.count,
                                 }))}
                                 empty={t('Nobody unsubscribed from this message.')}

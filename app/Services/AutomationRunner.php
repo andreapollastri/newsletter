@@ -15,6 +15,7 @@ use App\Models\Tag;
 use App\Models\WebhookDelivery;
 use App\Support\WebhookTarget;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,6 +26,10 @@ use Illuminate\Validation\ValidationException;
  * difference how they got there — the public form, an import, the API, a webhook. Emails are ordinary
  * sends of an ordinary message: tracking, unsubscribing, rate limits and reports apply as to any
  * other. Calls to other systems are queued jobs (CallWebhook), each with its line in the log.
+ *
+ * A "wait for an open or a click" step waits until the person opens (or clicks in) an earlier email
+ * of the sequence, for a while at most; what follows depends on whether they did. People who have
+ * stopped opening can be let in too ("inactive"), and taken off the list by a step.
  */
 class AutomationRunner
 {
@@ -33,11 +38,12 @@ class AutomationRunner
     public const int MAX_STEPS = 30;
 
     /**
-     * Steps as the builder sends them, checked and put in the shape that is stored.
+     * Steps as the builder sends them, checked and put in the shape that is stored. For people who
+     * stopped opening, giving or taking a tag is enough on its own: it marks them for later.
      *
      * @return list<array<string, mixed>>
      */
-    public static function normalise(mixed $steps): array
+    public static function normalise(mixed $steps, ?string $trigger = null): array
     {
         $fail = fn (string $message): never => throw ValidationException::withMessages(['steps' => $message]);
 
@@ -67,16 +73,52 @@ class AutomationRunner
                     'type' => 'webhook',
                     'url' => ($problem = WebhookTarget::problem($step['url'] ?? null)) === null ? $step['url'] : $fail($problem),
                 ],
+                'wait_for' => [
+                    'type' => 'wait_for',
+                    'event' => ($step['event'] ?? 'open') === 'click' ? 'click' : 'open',
+                    'message_id' => is_string($step['message_id'] ?? null) && $step['message_id'] !== '' ? $step['message_id'] : null,
+                    'amount' => ($amount = (int) ($step['amount'] ?? 0)) >= 1 && $amount <= 365 ? $amount : $fail(__('A wait lasts between 1 and 365 hours or days.')),
+                    'unit' => ($step['unit'] ?? 'days') === 'hours' ? 'hours' : 'days',
+                    'then' => ($step['then'] ?? 'continue') === 'stop' ? 'stop' : 'continue',
+                    'otherwise' => ($step['otherwise'] ?? 'continue') === 'stop' ? 'stop' : 'continue',
+                ],
+                'unsubscribe' => ['type' => 'unsubscribe'],
                 default => $fail(__('A step is not valid.')),
             };
         }, array_values($steps));
 
-        if (array_intersect(['send', 'webhook'], array_column($clean, 'type')) === []) {
+        if (array_intersect(['send', 'webhook', 'unsubscribe', ...($trigger === 'inactive' ? ['tag'] : [])], array_column($clean, 'type')) === []) {
             $fail(__('An automation that sends no email and calls no webhook does nothing: add one.'));
         }
 
-        if (end($clean)['type'] === 'wait') {
+        if (in_array(end($clean)['type'], ['wait', 'wait_for'], true)) {
             $fail(__('The last step cannot be a wait: nothing comes after it.'));
+        }
+
+        // A wait for an open or a click looks at an email sent before it: the one chosen, or the last one.
+        $sentSoFar = [];
+
+        foreach ($clean as $index => $step) {
+            if ($step['type'] === 'send') {
+                $sentSoFar[] = $step['message_id'];
+            }
+
+            if ($step['type'] === 'wait_for') {
+                $step['message_id'] ??= end($sentSoFar) ?: null;
+
+                if ($step['message_id'] === null || ! in_array($step['message_id'], $sentSoFar, true)) {
+                    $fail(__('A wait for an open or a click looks at an email sent by an earlier step: put one before it.'));
+                }
+
+                $clean[$index] = $step;
+            }
+        }
+
+        // Once somebody is off the list nothing can be sent to them, and there is nothing to wait for.
+        $off = array_search('unsubscribe', array_column($clean, 'type'), true);
+
+        if ($off !== false && array_intersect(['send', 'wait', 'wait_for'], array_column(array_slice($clean, $off + 1), 'type')) !== []) {
+            $fail(__('After taking somebody off the list only tags and webhooks can follow.'));
         }
 
         if (count($sent = array_column(array_filter($clean, fn (array $step): bool => $step['type'] === 'send'), 'message_id')) !== count(array_unique($sent))) {
@@ -89,14 +131,26 @@ class AutomationRunner
     /**
      * What starts the automation, checked and in the shape that is stored. `$data` holds `trigger`
      * and what goes with it: `trigger_tag_id` for a tag, `trigger_event` (and optionally
-     * `webhook_email_path`) for an event.
+     * `webhook_email_path`) for an event, `trigger_inactive_days` (and optionally
+     * `trigger_inactive_emails`) for people who stopped opening.
      *
      * @param  array<string, mixed>  $data
-     * @return array{trigger: string, trigger_tag_id: ?string, trigger_event: ?string, webhook_email_path: ?string}
+     * @return array{trigger: string, trigger_tag_id: ?string, trigger_event: ?string, webhook_email_path: ?string, trigger_inactive_days: ?int, trigger_inactive_emails: ?int}
      */
     public static function normaliseTrigger(array $data): array
     {
         $trigger = $data['trigger'];
+        $days = $trigger === 'inactive' ? (int) ($data['trigger_inactive_days'] ?? 0) : null;
+        $emails = $trigger === 'inactive' ? (int) ($data['trigger_inactive_emails'] ?? 3) : null;
+
+        if ($trigger === 'inactive' && ($days < 7 || $days > 730)) {
+            throw ValidationException::withMessages(['trigger_inactive_days' => __('Count between 7 and 730 days without opens or clicks.')]);
+        }
+
+        if ($trigger === 'inactive' && ($emails < 1 || $emails > 100)) {
+            throw ValidationException::withMessages(['trigger_inactive_emails' => __('Between 1 and 100 emails received in that time.')]);
+        }
+
         $event = $trigger === 'event' ? SubscriberEvents::name($data['trigger_event'] ?? null) : null;
         $path = $trigger === 'event' ? trim((string) ($data['webhook_email_path'] ?? '')) : '';
 
@@ -113,6 +167,8 @@ class AutomationRunner
             'trigger_tag_id' => $trigger === 'tag_added' ? $data['trigger_tag_id'] : null,
             'trigger_event' => $event,
             'webhook_email_path' => $path === '' || $path === 'email' ? null : $path,
+            'trigger_inactive_days' => $days,
+            'trigger_inactive_emails' => $emails,
         ];
     }
 
@@ -128,6 +184,7 @@ class AutomationRunner
 
         foreach (Automation::query()->where('status', Automation::ACTIVE)->get() as $automation) {
             $entered += $this->enrol($automation);
+            $this->wakeWhoEngaged($automation);
         }
 
         AutomationRun::query()
@@ -160,6 +217,7 @@ class AutomationRunner
             ->where(fn (Builder $query) => match ($automation->trigger) {
                 'tag_added' => $query->whereHas('tags', fn (Builder $tag) => $tag->where('tags.id', $automation->trigger_tag_id)->where('subscriber_tag.created_at', '>=', $since)),
                 'event' => $query->whereIn('id', (clone $events)->select('subscriber_id')),
+                'inactive' => $this->inactive($query, (int) $automation->trigger_inactive_days, (int) ($automation->trigger_inactive_emails ?: 1)),
                 default => $query->where('confirmed_at', '>=', $since),
             })
             ->limit(self::BATCH)
@@ -178,6 +236,78 @@ class AutomationRunner
         }
 
         return $entrants->count();
+    }
+
+    /**
+     * People who stopped opening: on the list for at least `$days` days, sent at least `$emails`
+     * emails in that time, and not one open or click in it. Unlike the other starts, this one also
+     * lets in who was already inactive when the automation was switched on. People who asked not to
+     * be tracked are left out: nothing could ever tell they read.
+     *
+     * @param  Builder<Subscriber>  $query
+     * @return Builder<Subscriber>
+     */
+    private function inactive(Builder $query, int $days, int $emails): Builder
+    {
+        $since = now()->subDays($days);
+
+        $engaged = fn (string $table, string $column) => fn (QueryBuilder $engagement) => $engagement->selectRaw('1')
+            ->from($table)
+            ->join('message_sends', 'message_sends.id', '=', "{$table}.message_send_id")
+            ->whereColumn('message_sends.subscriber_id', 'subscribers.id')
+            ->where("{$table}.{$column}", '>=', $since);
+
+        return $query
+            ->where('do_not_track', false)
+            ->whereRaw('coalesce(confirmed_at, created_at) <= ?', [$since])
+            ->whereRaw('(select count(*) from message_sends where message_sends.subscriber_id = subscribers.id and message_sends.sent_at >= ?) >= ?', [$since, $emails])
+            ->whereNotExists($engaged('message_opens', 'opened_at'))
+            ->whereNotExists($engaged('message_clicks', 'clicked_at'));
+    }
+
+    /**
+     * People waiting at a "wait for an open or a click" step who have done it: they move on at
+     * the next pass instead of at the end of the wait.
+     */
+    private function wakeWhoEngaged(Automation $automation): void
+    {
+        foreach ($automation->steps ?? [] as $index => $step) {
+            if ($step['type'] !== 'wait_for') {
+                continue;
+            }
+
+            AutomationRun::query()
+                ->where('automation_id', $automation->id)
+                ->where('status', AutomationRun::RUNNING)
+                ->where('step', $index + 1)
+                ->whereNotNull('wait_until')
+                ->where('next_run_at', '>', now())
+                ->whereExists(fn (QueryBuilder $send) => $send->selectRaw('1')
+                    ->from('message_sends')
+                    ->whereColumn('message_sends.subscriber_id', 'automation_runs.subscriber_id')
+                    ->where('message_sends.message_id', $step['message_id'])
+                    ->where(fn (QueryBuilder $done) => $step['event'] === 'click'
+                        ? $done->where('message_sends.clicks_count', '>', 0)
+                        : $done->where('message_sends.opens_count', '>', 0)->orWhere('message_sends.clicks_count', '>', 0)))
+                ->update(['next_run_at' => now()]);
+        }
+    }
+
+    /**
+     * Whether the person did what a "wait for" step waits for. A click counts as an open: nobody
+     * clicks in an email they did not open, whatever the pixel says.
+     *
+     * @param  array<string, mixed>  $step
+     */
+    private function engaged(Subscriber $subscriber, array $step): bool
+    {
+        return MessageSend::query()
+            ->where('message_id', $step['message_id'])
+            ->where('subscriber_id', $subscriber->id)
+            ->where(fn (Builder $done) => $step['event'] === 'click'
+                ? $done->where('clicks_count', '>', 0)
+                : $done->where('opens_count', '>', 0)->orWhere('clicks_count', '>', 0))
+            ->exists();
     }
 
     /**
@@ -201,6 +331,26 @@ class AutomationRunner
             return;
         }
 
+        // Back at a "wait for an open or a click": it happened, or the time is over, or neither yet.
+        if ($run->wait_until !== null) {
+            $waiting = $steps[$run->step - 1] ?? null;
+            $done = $waiting !== null && $waiting['type'] === 'wait_for' && $this->engaged($subscriber, $waiting);
+
+            if ($waiting !== null && $waiting['type'] === 'wait_for' && ! $done && $run->wait_until->isFuture()) {
+                $run->update(['next_run_at' => $run->wait_until]);
+
+                return;
+            }
+
+            $run->update(['wait_until' => null]);
+
+            if ($waiting !== null && $waiting['type'] === 'wait_for' && ($done ? $waiting['then'] : $waiting['otherwise']) === 'stop') {
+                $run->update(['status' => AutomationRun::DONE, 'next_run_at' => null]);
+
+                return;
+            }
+        }
+
         for ($index = $run->step; $index < count($steps); $index++) {
             $step = $steps[$index];
 
@@ -208,6 +358,32 @@ class AutomationRunner
                 $run->update(['step' => $index + 1, 'next_run_at' => $step['unit'] === 'hours' ? now()->addHours($step['amount']) : now()->addDays($step['amount'])]);
 
                 return;
+            }
+
+            if ($step['type'] === 'wait_for') {
+                // Done already — the email was opened before the person got here: no need to wait.
+                if ($this->engaged($subscriber, $step)) {
+                    if ($step['then'] === 'stop') {
+                        $run->update(['step' => $index + 1, 'status' => AutomationRun::DONE, 'next_run_at' => null]);
+
+                        return;
+                    }
+
+                    continue;
+                }
+
+                $until = $step['unit'] === 'hours' ? now()->addHours($step['amount']) : now()->addDays($step['amount']);
+                $run->update(['step' => $index + 1, 'wait_until' => $until, 'next_run_at' => $until]);
+
+                return;
+            }
+
+            if ($step['type'] === 'unsubscribe' && $subscriber->status === SubscriberStatus::Confirmed) {
+                SubscriberPrivacy::from('automation', fn () => $subscriber->update([
+                    'status' => SubscriberStatus::Unsubscribed,
+                    'unsubscribed_at' => now(),
+                    'unsubscribe_reason' => 'inactive',
+                ]));
             }
 
             if ($step['type'] === 'tag') {

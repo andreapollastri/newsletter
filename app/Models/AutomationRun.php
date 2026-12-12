@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $step
  * @property string $status
  * @property ?Carbon $next_run_at
+ * @property ?Carbon $wait_until set while the person waits for an open or a click
  */
 class AutomationRun extends Model
 {
@@ -26,14 +27,14 @@ class AutomationRun extends Model
     /** The person left the list, or the automation, before the end. */
     public const string EXITED = 'exited';
 
-    protected $fillable = ['automation_id', 'subscriber_id', 'subscriber_event_id', 'step', 'status', 'next_run_at'];
+    protected $fillable = ['automation_id', 'subscriber_id', 'subscriber_event_id', 'step', 'status', 'next_run_at', 'wait_until'];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['next_run_at' => 'datetime'];
+        return ['next_run_at' => 'datetime', 'wait_until' => 'datetime'];
     }
 
     /**

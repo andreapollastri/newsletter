@@ -60,6 +60,7 @@ const revocationSources: Record<string, string> = {
     bounce: msg('after the address bounced'),
     complaint: msg('after a complaint'),
     manual: msg('when the address was put on the suppression list'),
+    automation: msg('by an automation, for inactivity'),
     legacy: msg('before version 3'),
     system: msg('by the system'),
 };
@@ -345,7 +346,8 @@ export default function SubscriberShow({ subscriber, tags, fields, sends, consen
                                 <div className="flex items-start justify-between gap-4">
                                     <dt className="text-muted-foreground">{t('Reason')}</dt>
                                     <dd className="text-right">
-                                        {reasons[subscriber.unsubscribe_reason] ?? (subscriber.unsubscribe_reason === 'complaint' ? t('Marked as spam') : subscriber.unsubscribe_reason)}
+                                        {reasons[subscriber.unsubscribe_reason] ??
+                                            (subscriber.unsubscribe_reason === 'complaint' ? t('Marked as spam') : subscriber.unsubscribe_reason === 'inactive' ? t('Inactive for too long') : subscriber.unsubscribe_reason)}
                                         {subscriber.unsubscribe_comment && <p className="text-xs text-muted-foreground">“{subscriber.unsubscribe_comment}”</p>}
                                     </dd>
                                 </div>

@@ -53,7 +53,8 @@
                                         "enum": [
                                             "subscribed",
                                             "tag_added",
-                                            "event"
+                                            "event",
+                                            "inactive"
                                         ]
                                     },
                                     "trigger_tag_id": {
@@ -68,6 +69,18 @@
                                         "example": "purchase",
                                         "nullable": true
                                     },
+                                    "trigger_inactive_days": {
+                                        "description": "Required when trigger is inactive: days (7–730) without an open or a click. People inactive when the automation is switched on enter it too.",
+                                        "type": "integer",
+                                        "example": 90,
+                                        "nullable": true
+                                    },
+                                    "trigger_inactive_emails": {
+                                        "description": "With trigger inactive: emails (1–100) the person must have received in those days; 3 when left out.",
+                                        "type": "integer",
+                                        "example": 3,
+                                        "nullable": true
+                                    },
                                     "webhook_email_path": {
                                         "description": "Where the email is in what is posted to the incoming webhook of the automation; \"email\" when left out.",
                                         "type": "string",
@@ -75,7 +88,7 @@
                                         "nullable": true
                                     },
                                     "steps": {
-                                        "description": "{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: tag, action: add|remove, tag_id} · {type: webhook, url}. At least one send or webhook step.",
+                                        "description": "{type: send, message_id} · {type: wait, amount, unit: hours|days} · {type: wait_for, event: open|click, message_id (an earlier email; the last one when left out), amount, unit: hours|days, then: continue|stop, otherwise: continue|stop} · {type: tag, action: add|remove, tag_id} · {type: webhook, url} · {type: unsubscribe}. At least one send, webhook or unsubscribe step; with trigger inactive a tag step is enough.",
                                         "type": "array",
                                         "items": {
                                             "type": "object"
