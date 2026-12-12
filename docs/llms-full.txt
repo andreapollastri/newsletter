@@ -31,17 +31,6 @@ Resend
 Mailgun
 any Laravel mailer
 
-WatchNewsletter, in a minute
-Hand-drawn explainers and a demo of the real panel. Sound on.
-
-What is Newsletter? A complete newsletter system on your own server: blocks, segments, automations, A/B tests and reports, sent through your mail driver.
-
-Write, send, automate, measure The real panel: a message in blocks, the checklist before sending, an automation, the reports and the audience.
-
-A list you can defend Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.
-
-One account, every door A second factor for everyone, single sign-on with your organisation’s account, roles with permissions and an audit log.
-
  Why
  A newsletter tool you own,
 for the list you built.
@@ -65,6 +54,11 @@ for the list you built.
  Reports you can hand over
 
  Every message has a report: as a PDF or an Excel file, by a link that expires, or by email every week.
+
+WatchNewsletter, in a minute
+A hand-drawn explainer, then the real panel at work. Pick one, sound on.
+
+What is Newsletter? A coffee roaster’s growing list, written in blocks, segmented, automated and measured — with no price per contact.
 
  01 — Writing
  Write in blocks, see the email as you go
@@ -207,8 +201,6 @@ Every person with the role they need, and every change on the record.
  Passkeys, two factors, single sign-on
  A hashed suppression list, an audit log
 
-A list you can defend Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.
-
 Built forOne newsletter system,
 four ways to use it
 No per-contact pricing, so it grows with you instead of billing you.
@@ -296,8 +288,7 @@ URL: https://newsletter.web.ap.it/docs/
 
 Everything Newsletter does, and where each part is explained.
 
-What is Newsletter? A complete newsletter system on your own server: blocks, segments, automations, A/B tests and reports, sent through your mail driver.
- Install itClone, set up, build: a few minutes on a server with PHP 8.4.
+Install itClone, set up, build: a few minutes on a server with PHP 8.4.
  Write a messageBlocks or rich text, a brand kit, templates, merge tags.
  AutomateA welcome series, a follow-up: emails, waits and tags.
  IntegrateThe REST API and the MCP server for AI clients.
@@ -534,7 +525,6 @@ URL: https://newsletter.web.ap.it/docs/writing-messages/
 
 The simple editor, blocks, the brand kit, pictures, merge tags and templates.
 
-Write, send, automate, measure The real panel: a message in blocks, the checklist before sending, an automation, the reports and the audience.
 A message belongs to a campaign, uses a template and has a subject, an optional preheader (the line mail programs show after the subject) and its content. The content takes the place of {{body}} in the template.
 
 Simple editor or blocks
@@ -924,7 +914,6 @@ URL: https://newsletter.web.ap.it/docs/single-sign-on/
 
 Single sign-on (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for Microsoft Entra ID, Google, Okta, Keycloak, Auth…
 
-One account, every door A second factor for everyone, single sign-on with your organisation’s account, roles with permissions and an audit log.
 Single sign-on (Administrators) connects any OpenID Connect provider. Presets fill in the usual values for Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Checkin; any other provider works from its issuer address.
 
 Add a provider and copy its callback address (https://your-app/auth/sso/{name}/callback) into the provider.
@@ -955,7 +944,6 @@ URL: https://newsletter.web.ap.it/docs/privacy-gdpr/
 
 Consent, the preference centre, tracking, retention, and a person’s rights.
 
-A list you can defend Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.
 Proof of consent. The public form uses a double opt-in and keeps both steps: when and from where the person asked, when and from where they confirmed. People added by hand, by an import or through the API get a consent the organisation vouches for, marked as such. Every withdrawal is recorded with its source (unsubscribe link, a person, the API, a bounce).
 Suppression list. Addresses that must never be added or imported again: people who were erased, who complained, or that you put there. Only a keyed hash of each address is stored, so the list can be checked but not read. The interface, the CSV import and the API refuse suppressed addresses; only the person can come back, by subscribing and confirming again.
 Right of access and portability. Download everything we hold on a subscriber's page gives one JSON file: profile, tags, consents, messages received with opens and clicks, bounces.

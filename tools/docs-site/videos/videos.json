@@ -2,8 +2,8 @@
   "what-is-newsletter": {
     "title": "What is Newsletter?",
     "kind": "explainer",
-    "summary": "A complete newsletter system on your own server: blocks, segments, automations, A/B tests and reports, sent through your mail driver.",
-    "transcript": "Meet Newsletter, a complete newsletter system for Laravel, on your own server. With a mailing SaaS your subscribers live on someone else's servers, at their price per contact and under their rules. With Newsletter you write in blocks, heading, text, picture, button, columns, and see the email as it arrives, on a phone too, with an HTML and MJML editor for templates. Segments describe the right people by rules, automations send emails, waits and tags on each person's own clock, and A/B tests pick the better subject. Everything goes out on your queue through any Laravel mail driver, Amazon SES, Resend, Postmark, Mailgun or any SMTP, and opens, clicks and bounces come back as reports you can download, share and schedule. Double opt-in, one-click unsubscribe, export and erasure, six languages, roles, passkeys, single sign-on, a REST API and an MCP server for AI clients are built in. Send newsletters, keep the list.",
+    "summary": "A coffee roaster’s growing list, written in blocks, segmented, automated and measured — with no price per contact.",
+    "transcript": "Meet Newsletter: newsletters, automations and reports, with the list on your own server. Acme Coffee's list grows to 25,000 subscribers, and with a mailing SaaS the bill grows with it, priced per contact, with the list on someone else's servers. With Newsletter you write in blocks, heading, text, picture, button and columns, and see the email as it will arrive, with your brand kit set once. A segment describes who should get it, Pro customers in Milan, and follows the rules. A welcome series runs on each person's own clock: someone confirms, a welcome email, a two-day wait, brewing tips. Everything goes out through your own provider, Amazon SES, Postmark or any SMTP, and opens and clicks come back as reports. The list is yours, the GDPR is built in, and there is no price per contact. Send newsletters, keep the list.",
     "poster": 3.6,
     "music": {
       "style": "bright",
@@ -12,23 +12,26 @@
     "pages": [
       "/docs/"
     ],
-    "seconds": 53.6
+    "seconds": 60.4,
+    "thumb": 18.4
   },
   "demo-panel": {
-    "title": "Write, send, automate, measure",
+    "title": "Write, target, automate, measure",
     "kind": "demo",
     "label": "Demo · Web panel",
-    "summary": "The real panel: a message in blocks, the checklist before sending, an automation, the reports and the audience.",
-    "transcript": "The block editor with the email beside it; the checklist, the audience and the preview before sending; an automation of emails, waits and tags; the reports of a campaign, downloaded, shared and scheduled; and the audience, with segments, custom fields and the timeline of a person.",
+    "summary": "The real panel in about a minute: a message in blocks, the checks before sending, a welcome series and the reports.",
+    "transcript": "A message in blocks with the email drawn beside it, a heading with a merge tag, the block menu and the phone preview; the checklist, the audience and the email as it arrives; a welcome series with its wait and where everybody is; the reports against the period before, downloaded or shared with an expiring link, and one message from sent to clicked.",
     "poster": 3.0,
     "music": {
       "style": "calm",
       "seed": 47
     },
     "pages": [
-      "/docs/writing-messages/"
+      "/docs/writing-messages/",
+      "/docs/automations/"
     ],
-    "seconds": 93.0
+    "seconds": 67.0,
+    "thumb": 12
   },
   "privacy-gdpr": {
     "title": "A list you can defend",
@@ -43,21 +46,7 @@
     "pages": [
       "/docs/privacy-gdpr/"
     ],
-    "seconds": 45.4
-  },
-  "access": {
-    "title": "One account, every door",
-    "kind": "explainer",
-    "summary": "A second factor for everyone, single sign-on with your organisation’s account, roles with permissions and an audit log.",
-    "transcript": "Sign-in and security in Newsletter. A password, then a second factor of each person's choice: an authenticator app, a passkey or a code by email. Single sign-on with the account of your organisation through Checkin, Entra ID, Google, Okta, Keycloak or any OpenID Connect provider, with PKCE and verified ID tokens, roles from the provider and accounts created at the first sign-in. Administrators, managers, editors, analysts and the roles you build from the permission matrix, and an audit log of who did what, from where and when, kept as long as the GDPR asks and then deleted.",
-    "poster": 3.3,
-    "music": {
-      "style": "airy",
-      "seed": 37
-    },
-    "pages": [
-      "/docs/single-sign-on/"
-    ],
-    "seconds": 36.2
+    "seconds": 45.4,
+    "thumb": 9
   }
 }

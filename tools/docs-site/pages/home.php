@@ -48,7 +48,6 @@ return [
   </div>
 </section>
 
-<?= mk_videos(['Watch', 'Newsletter, <span class="mark">in a minute</span>', 'Hand-drawn explainers and a demo of the real panel. Sound on.'], 'what-is-newsletter', ['demo-panel', 'privacy-gdpr', 'access']) ?>
 
 <section class="section section-alt">
   <div class="wrap">
@@ -76,6 +75,8 @@ return [
     </div>
   </div>
 </section>
+
+<?= mk_videos(['Watch', 'Newsletter, <span class="mark">in a minute</span>', 'A hand-drawn explainer, then the real panel at work. Pick one, sound on.'], ['what-is-newsletter', 'demo-panel']) ?>
 
 <section class="section">
   <div class="wrap">
