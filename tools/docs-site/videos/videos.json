@@ -1,0 +1,52 @@
+{
+  "what-is-newsletter": {
+    "title": "What is Newsletter?",
+    "kind": "explainer",
+    "summary": "A coffee roaster’s growing list, written in blocks, segmented, automated and measured — with no price per contact.",
+    "transcript": "Meet Newsletter: newsletters, automations and reports, with the list on your own server. Acme Coffee's list grows to 25,000 subscribers, and with a mailing SaaS the bill grows with it, priced per contact, with the list on someone else's servers. With Newsletter you write in blocks, heading, text, picture, button and columns, and see the email as it will arrive, with your brand kit set once. A segment describes who should get it, Pro customers in Milan, and follows the rules. A welcome series runs on each person's own clock: someone confirms, a welcome email, a two-day wait, brewing tips. Everything goes out through your own provider, Amazon SES, Postmark or any SMTP, and opens and clicks come back as reports. The list is yours, the GDPR is built in, and there is no price per contact. Send newsletters, keep the list.",
+    "poster": 3.6,
+    "music": {
+      "style": "bright",
+      "seed": 43
+    },
+    "pages": [
+      "/docs/"
+    ],
+    "seconds": 60.4,
+    "thumb": 18.4
+  },
+  "demo-panel": {
+    "title": "Write, target, automate, measure",
+    "kind": "demo",
+    "label": "Demo · Web panel",
+    "summary": "The real panel in about a minute: a message in blocks, the checks before sending, a welcome series and the reports.",
+    "transcript": "A message in blocks with the email drawn beside it, a heading with a merge tag, the block menu and the phone preview; the checklist, the audience and the email as it arrives; a welcome series with its wait and where everybody is; the reports against the period before, downloaded or shared with an expiring link, and one message from sent to clicked.",
+    "poster": 3.0,
+    "music": {
+      "style": "calm",
+      "seed": 47
+    },
+    "pages": [
+      "/docs/writing-messages/",
+      "/docs/automations/"
+    ],
+    "seconds": 67.0,
+    "thumb": 12
+  },
+  "privacy-gdpr": {
+    "title": "A list you can defend",
+    "kind": "explainer",
+    "summary": "Proof of consent, a preference centre, rights in one click, tracking you choose, retention you set: the GDPR toolkit, built in.",
+    "transcript": "Privacy and the GDPR in Newsletter. The public form uses a double opt-in and keeps both steps, when and from where the person asked and confirmed, as proof of consent. A preference centre in their language lets people choose their categories, take a break or leave, and every message carries a one-click unsubscribe. On a subscriber's page, Download everything we hold gives one JSON file, and Erase personal data removes the person while the numbers stay, tied to nobody; the suppression list keeps only a keyed hash of each address. Tracking can be full, without request details, or off, and the retention you choose is applied every night, all on your own server. Your list, your server, your rules.",
+    "poster": 3.3,
+    "music": {
+      "style": "steady",
+      "seed": 53
+    },
+    "pages": [
+      "/docs/privacy-gdpr/"
+    ],
+    "seconds": 45.4,
+    "thumb": 9
+  }
+}

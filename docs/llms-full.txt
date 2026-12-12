@@ -55,6 +55,11 @@ for the list you built.
 
  Every message has a report: as a PDF or an Excel file, by a link that expires, or by email every week.
 
+WatchNewsletter, in a minute
+A hand-drawn explainer, then the real panel at work. Pick one, sound on.
+
+What is Newsletter? A coffee roaster’s growing list, written in blocks, segmented, automated and measured — with no price per contact.
+
  01 — Writing
  Write in blocks, see the email as you go
 
@@ -172,6 +177,67 @@ Sent to 213 people: 41.9% opened it, 11.9% clicked,
  Six languagesAnd every date in your time zone
  Self-updatesNightly, with backup and rollback
  Provider webhooksResend, Postmark, Mailgun, SES
+
+Security · GDPR · ownershipA list you own,
+and can defend.
+Your subscribers are personal data, and your list is worth more than any plan. Keep both on your server, with consent you can prove and rights you can honour in one click.
+
+ You own the list
+Subscribers, consents, messages and statistics live in your database. No per-contact price, no export to beg for.
+ Self-hosted, MIT licence
+ Any Laravel mail driver: SES, Resend, SMTP…
+ Import and export, safely
+
+ GDPR, built in
+The toolkit a data protection officer asks for, not a checkbox.
+ Double opt-in with proof of consent
+ One-click unsubscribe and a preference centre
+ Access, portability and erasure per person
+ Tracking full, without details, or off
+
+ Secure by default
+Every person with the role they need, and every change on the record.
+ Roles and a permission matrix
+ Passkeys, two factors, single sign-on
+ A hashed suppression list, an audit log
+
+Built forOne newsletter system,
+four ways to use it
+No per-contact pricing, so it grows with you instead of billing you.
+
+ ForDevelopers
+A Laravel app you can read, extend and integrate.
+ REST API with OpenAPI
+ MCP server for AI clients
+ The standard Laravel queue and mailer
+
+ ForAgencies
+Newsletters for your clients, with the right people writing, sending and reading.
+ Editors who cannot send, analysts who only read
+ Brand kits and templates
+ Reports to download, share and schedule
+
+ ForHosting providers
+Offer newsletters to your customers on your own infrastructure, without a SaaS in between.
+ One install per customer or brand
+ Their own sending domain and driver
+ Six languages, every time zone
+
+ ForSysadmins & DPOs
+A system you can run boringly and answer for in an audit.
+ Retention applied every night
+ Audit log, single sign-on
+ Self-updates and scheduled tasks
+
+Works withPart of a family of tools
+you host yourself
+Deploy it in minutes, sign in with the accounts you already have.
+
+ Cipi
+Newsletter is a Laravel app: Cipi deploys it on your own VPS with zero downtime, HTTPS, the queue worker and the scheduler. The guide is in Production.
+Take it to production Checkin
+Single sign-on with Checkin, the family’s own login portal, among the presets — roles read from its claims.
+Single sign-on
 
  Quickstart
  Five steps, a few minutes

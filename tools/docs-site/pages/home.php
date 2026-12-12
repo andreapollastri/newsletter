@@ -48,6 +48,7 @@ return [
   </div>
 </section>
 
+
 <section class="section section-alt">
   <div class="wrap">
     <div class="section-head reveal">
@@ -74,6 +75,8 @@ return [
     </div>
   </div>
 </section>
+
+<?= mk_videos(['Watch', 'Newsletter, <span class="mark">in a minute</span>', 'A hand-drawn explainer, then the real panel at work. Pick one, sound on.'], ['what-is-newsletter', 'demo-panel']) ?>
 
 <section class="section">
   <div class="wrap">
@@ -247,6 +250,24 @@ return [
     </div>
   </div>
 </section>
+
+<?= mk_trust(['Security · GDPR · ownership', 'A list you own,<br>and can defend.', 'Your subscribers are personal data, and your list is worth more than any plan. Keep both on your server, with consent you can prove and rights you can honour in one click.'], [
+    ['server', 'You own the list', 'Subscribers, consents, messages and statistics live in your database. No per-contact price, no export to beg for.', ['Self-hosted, MIT licence', 'Any Laravel mail driver: SES, Resend, SMTP…', 'Import and export, safely']],
+    ['scale', 'GDPR, built in', 'The toolkit a data protection officer asks for, not a checkbox.', ['Double opt-in with proof of consent', 'One-click unsubscribe and a preference centre', 'Access, portability and erasure per person', 'Tracking full, without details, or off']],
+    ['shield', 'Secure by default', 'Every person with the role they need, and every change on the record.', ['Roles and a permission matrix', 'Passkeys, two factors, single sign-on', 'A hashed suppression list, an audit log']],
+], 'privacy-gdpr') ?>
+
+<?= mk_audiences(['Built for', 'One newsletter system,<br>four ways to use it', 'No per-contact pricing, so it grows with you instead of billing you.'], [
+    ['code', 'Developers', 'A Laravel app you can read, extend and integrate.', ['REST API with OpenAPI', 'MCP server for AI clients', 'The standard Laravel queue and mailer']],
+    ['building', 'Agencies', 'Newsletters for your clients, with the right people writing, sending and reading.', ['Editors who cannot send, analysts who only read', 'Brand kits and templates', 'Reports to download, share and schedule']],
+    ['cloud', 'Hosting providers', 'Offer newsletters to your customers on your own infrastructure, without a SaaS in between.', ['One install per customer or brand', 'Their own sending domain and driver', 'Six languages, every time zone']],
+    ['server', 'Sysadmins & DPOs', 'A system you can run boringly and answer for in an audit.', ['Retention applied every night', 'Audit log, single sign-on', 'Self-updates and scheduled tasks']],
+]) ?>
+
+<?= mk_family(['Works with', 'Part of a family of tools<br>you host yourself', 'Deploy it in minutes, sign in with the accounts you already have.'], [
+    ['Cipi', 'https://cipi.sh/', 'Newsletter is a Laravel app: Cipi deploys it on your own VPS with zero downtime, HTTPS, the queue worker and the scheduler. The guide is in Production.', 'Take it to production'],
+    ['Checkin', 'https://github.com/andreapollastri/checkin', 'Single sign-on with Checkin, the family’s own login portal, among the presets — roles read from its claims.', 'Single sign-on'],
+]) ?>
 
 <section class="section section-alt" id="quickstart">
   <div class="wrap">
