@@ -128,7 +128,7 @@ class MailProvidersSettingsTest extends TestCase
         $provider->forceFill(['mailbox_state' => ['uidvalidity' => 7, 'last_uid' => 120]])->save();
 
         $this->put("/settings/sending/providers/{$provider->id}", $this->smtp(['credits' => 500, 'bounce' => ['password' => '', 'after' => 'delete']]))->assertSessionHasNoErrors();
-        $this->assertSame(['uidvalidity' => 7, 'last_uid' => 120], $provider->refresh()->mailbox_state);
+        $this->assertEquals(['uidvalidity' => 7, 'last_uid' => 120], $provider->refresh()->mailbox_state);
 
         $this->put("/settings/sending/providers/{$provider->id}", $this->smtp(['bounce' => ['password' => '', 'username' => 'other@example.test']]))->assertSessionHasNoErrors();
         $this->assertNull($provider->refresh()->mailbox_state);

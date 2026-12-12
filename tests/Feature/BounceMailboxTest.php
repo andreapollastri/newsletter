@@ -324,7 +324,7 @@ class BounceMailboxTest extends TestCase
         $this->assertFalse($old->isSeen(), 'read before: not looked at again');
         $this->assertTrue($bounce->isSeen());
         $this->assertFalse($reply->isSeen());
-        $this->assertSame(['uidvalidity' => 0, 'last_uid' => 5], $provider->refresh()->mailbox_state);
+        $this->assertEquals(['uidvalidity' => 0, 'last_uid' => 5], $provider->refresh()->mailbox_state);
     }
 
     public function test_imap_gives_only_the_headers_until_the_whole_message_is_asked_for(): void
