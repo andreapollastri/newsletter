@@ -19,6 +19,8 @@ class Suppression extends Model
 
     public const string MANUAL = 'manual';
 
+    public const array REASONS = [self::ERASED, self::COMPLAINT, self::MANUAL];
+
     protected $fillable = ['email_hash', 'reason', 'note', 'added_by'];
 
     /**

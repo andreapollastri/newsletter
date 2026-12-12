@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Subscriber;
 use App\Models\Suppression;
 use App\Services\SubscriberPrivacy;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -38,9 +39,33 @@ class SuppressionController extends Controller
             'check' => $check === '' ? null : [
                 'email' => $check,
                 'suppressed' => $privacy->isSuppressed($check),
+                'can_come_back' => $privacy->canComeBack($check),
                 'fingerprint' => substr($privacy->hash($check), 0, 12),
             ],
+            'comingBack' => SubscriberPrivacy::reasonsLiftedByConfirming(),
         ]);
+    }
+
+    /**
+     * Which addresses on the list their owner can bring back by subscribing again and confirming.
+     */
+    public function policy(Request $request): RedirectResponse
+    {
+        $this->authorizeManagement($request);
+
+        $reasons = array_values(array_intersect(Suppression::REASONS, $request->validate([
+            'reasons' => ['present', 'array'],
+            'reasons.*' => ['string', Rule::in(Suppression::REASONS)],
+        ])['reasons']));
+
+        $before = SubscriberPrivacy::reasonsLiftedByConfirming();
+
+        if ($before !== $reasons) {
+            Settings::set(SubscriberPrivacy::COMING_BACK, $reasons);
+            Audit::action('settings.updated', null, ['old' => [SubscriberPrivacy::COMING_BACK => $before], 'new' => [SubscriberPrivacy::COMING_BACK => $reasons]]);
+        }
+
+        return back()->with('success', __('Settings saved.'));
     }
 
     public function store(Request $request, SubscriberPrivacy $privacy): RedirectResponse

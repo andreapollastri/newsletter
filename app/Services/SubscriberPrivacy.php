@@ -27,6 +27,24 @@ class SubscriberPrivacy
     /** How the consent being recorded was given, when the caller knows better than the request does. */
     private static ?string $source = null;
 
+    /** The reasons of suppression a person lifts by subscribing again and confirming (Suppression list → Coming back). */
+    public const string COMING_BACK = 'privacy.suppression_lifted_by';
+
+    /**
+     * Suppressed addresses whose owner can come back by themselves: they subscribe again, receive
+     * the confirmation email, and following its link lifts the block. By default every reason —
+     * it is the person's own choice. For the reasons left out, nothing is sent and only somebody of
+     * the organisation can take the address off the list.
+     *
+     * @return list<string>
+     */
+    public static function reasonsLiftedByConfirming(): array
+    {
+        $reasons = Settings::get(self::COMING_BACK);
+
+        return is_array($reasons) ? array_values(array_intersect(Suppression::REASONS, $reasons)) : Suppression::REASONS;
+    }
+
     /**
      * Runs `$callback` recording every consent it causes as coming from `$source` (`import`, `form`…).
      *
@@ -160,6 +178,22 @@ class SubscriberPrivacy
         return Suppression::query()->where('email_hash', $this->hash($email))->exists();
     }
 
+    public function suppression(string $email): ?Suppression
+    {
+        return Suppression::query()->where('email_hash', $this->hash($email))->first();
+    }
+
+    /**
+     * Whether the person may subscribe again with this address: it is not on the list, or it is
+     * there for a reason they can lift by confirming.
+     */
+    public function canComeBack(string $email): bool
+    {
+        $entry = $this->suppression($email);
+
+        return $entry === null || in_array($entry->reason, self::reasonsLiftedByConfirming(), true);
+    }
+
     public function suppress(string $email, string $reason, ?User $by = null, ?string $note = null): Suppression
     {
         return Suppression::query()->firstOrCreate(
@@ -170,10 +204,14 @@ class SubscriberPrivacy
 
     /**
      * The person asked again, with a confirmed double opt-in: their own choice lifts the block.
+     * The entry, if there was one, is returned.
      */
-    public function lift(string $email): void
+    public function lift(string $email): ?Suppression
     {
-        Suppression::query()->where('email_hash', $this->hash($email))->delete();
+        $entry = $this->suppression($email);
+        $entry?->delete();
+
+        return $entry;
     }
 
     /**
