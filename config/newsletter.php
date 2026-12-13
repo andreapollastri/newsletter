@@ -92,6 +92,11 @@ return [
         'rate_limit' => (int) env('NEWSLETTER_API_RATE_LIMIT', 120),
     ],
 
+    // The MCP server for AI clients (/mcp/newsletter). Off: the address answers 404.
+    'mcp' => [
+        'enabled' => (bool) env('NEWSLETTER_MCP_ENABLED', true),
+    ],
+
     'tracking' => [
         'enabled' => env('NEWSLETTER_TRACKING_ENABLED', true),
     ],

@@ -51,6 +51,26 @@ class ApiTokensPageTest extends TestCase
             ->where('tokens.0.abilities', ['api', 'mcp']));
     }
 
+    public function test_a_token_can_be_made_to_read_the_mcp_server_only(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->post('/api-tokens', ['name' => 'Analyst assistant', 'abilities' => ['mcp:read']])->assertSessionHasNoErrors();
+
+        $this->assertSame(['mcp:read'], $user->tokens()->firstOrFail()->abilities);
+    }
+
+    public function test_the_page_gives_the_address_of_the_mcp_server_only_while_it_is_on(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/api-tokens')->assertInertia(fn (Assert $page) => $page->where('mcpUrl', url('/mcp/newsletter')));
+
+        config(['newsletter.mcp.enabled' => false]);
+        $this->get('/api-tokens')->assertInertia(fn (Assert $page) => $page->where('mcpUrl', null));
+    }
+
     public function test_at_least_one_ability_and_only_known_ones(): void
     {
         $this->actingAs(User::factory()->create());

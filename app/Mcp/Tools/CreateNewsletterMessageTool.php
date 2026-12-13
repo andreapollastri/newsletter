@@ -3,86 +3,92 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\MessageStatus;
-use App\Models\Campaign;
+use App\Mcp\McpScope;
+use App\Mcp\Tools\Concerns\AnswersForTheTokenOwner;
 use App\Models\Message;
-use App\Models\Tag;
-use App\Models\Template;
-use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
+use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 
-#[Description('Creates a draft or ready message inside a campaign owned by the user, optionally attaching include and exclude audience tags.')]
+#[Name('create-newsletter-message')]
+#[Title('Create a message')]
+#[Description('Saves a new message in a campaign: subject, HTML, the template it is written in and who it goes to (tags to include and to exclude, or a segment). It is saved as a draft — or as "ready" when asked, if the owner of the token may send. Nothing is sent and nothing is scheduled from here: a person reviews the message and sends it from the application. Take the ids from list-campaigns, list-templates, list-tags and segments.')]
+#[IsDestructive(false)]
+#[IsOpenWorld(false)]
 class CreateNewsletterMessageTool extends Tool
 {
-    public function handle(Request $request): Response
+    use AnswersForTheTokenOwner;
+
+    public function shouldRegister(McpScope $scope): bool
     {
-        $user = $request->user();
-        if ($user === null) {
-            return Response::text('Authentication required.');
+        return $scope->canWrite('messages.create');
+    }
+
+    public function handle(Request $request, McpScope $scope): Response|ResponseFactory
+    {
+        if (! $scope->canWrite('messages.create')) {
+            return $this->refuse('This token cannot create messages.');
         }
 
         $validated = $request->validate([
-            'campaign_id' => ['required', 'uuid', 'exists:campaigns,id'],
+            'campaign_id' => ['required', 'string'],
             'template_id' => ['required', 'uuid', 'exists:templates,id'],
             'subject' => ['required', 'string', 'max:255'],
-            'html_content' => ['required', 'string'],
-            'status' => ['required', 'in:draft,ready'],
+            'preheader' => ['nullable', 'string', 'max:255'],
+            'html_content' => ['required', 'string', 'max:500000'],
+            'status' => ['nullable', 'in:draft,ready'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['uuid', 'exists:tags,id'],
             'excluded_tag_ids' => ['nullable', 'array'],
             'excluded_tag_ids.*' => ['uuid', 'exists:tags,id'],
+            'segment_id' => ['nullable', 'integer', 'exists:segments,id'],
         ]);
 
-        $tagIds = $validated['tag_ids'] ?? [];
-        $excludedTagIds = $validated['excluded_tag_ids'] ?? [];
-        if (Message::tagsOverlap($tagIds, $excludedTagIds)) {
-            return Response::text(__('A tag cannot be both included and excluded.'));
-        }
+        $campaign = $scope->campaign($validated['campaign_id']);
+        $tagIds = array_values($validated['tag_ids'] ?? []);
+        $excludedTagIds = array_values($validated['excluded_tag_ids'] ?? []);
+        $this->checkAudience($tagIds, $excludedTagIds);
 
-        $campaign = Campaign::query()->findOrFail($validated['campaign_id']);
-        if (! $user->canAccessCampaign($campaign)) {
-            return Response::text('You do not have access to that campaign.');
-        }
-
-        Template::query()->findOrFail($validated['template_id']);
-
-        $data = [
-            'template_id' => $validated['template_id'],
-            'subject' => $validated['subject'],
-            'html_content' => $validated['html_content'],
-            'status' => MessageStatus::from($validated['status']),
-        ];
+        // As in the interface: without the right to send, a message stays a draft.
+        $status = ($validated['status'] ?? 'draft') === 'ready' && $scope->can('messages.send') ? MessageStatus::Ready : MessageStatus::Draft;
 
         /** @var Message $message */
-        $message = $campaign->messages()->create($data);
+        $message = $campaign->messages()->create([
+            'template_id' => $validated['template_id'],
+            'subject' => $validated['subject'],
+            'preheader' => filled($validated['preheader'] ?? null) ? trim($validated['preheader']) : null,
+            'html_content' => $validated['html_content'],
+            'segment_id' => $validated['segment_id'] ?? null,
+            'status' => $status,
+        ]);
 
-        if ($tagIds !== []) {
-            $valid = Tag::query()->whereIn('id', $tagIds)->pluck('id');
-            $message->tags()->sync($valid);
-        }
-
-        if ($excludedTagIds !== []) {
-            $validExcluded = Tag::query()->whereIn('id', $excludedTagIds)->pluck('id');
-            $message->excludedTags()->sync($validExcluded);
-        }
-
-        $message->recordDraftVersion($user instanceof User ? $user : null, leavingDraft: true);
+        $message->tags()->sync($tagIds);
+        $message->excludedTags()->sync($excludedTagIds);
+        $message->recordDraftVersion($scope->user(), leavingDraft: true);
         $message->load(['tags', 'excludedTags']);
 
-        return Response::json([
+        return $this->answer([
             'message' => [
                 'id' => $message->id,
                 'campaign_id' => $message->campaign_id,
                 'template_id' => $message->template_id,
                 'subject' => $message->subject,
+                'preheader' => $message->preheader,
                 'status' => $message->status->value,
                 'tag_ids' => $message->tags->pluck('id')->values()->all(),
                 'excluded_tag_ids' => $message->excludedTags->pluck('id')->values()->all(),
+                'segment_id' => $message->segment_id,
+                'audience' => $message->audienceLabels(),
             ],
+            'next' => 'Nothing was sent. Run message-report on this id for the pre-send checklist; a person sends or schedules the message from the application.',
         ]);
     }
 
@@ -92,17 +98,19 @@ class CreateNewsletterMessageTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'campaign_id' => $schema->string()->format('uuid')->description('Campaign UUID.')->required(),
-            'template_id' => $schema->string()->format('uuid')->description('Template UUID.')->required(),
+            'campaign_id' => $schema->string()->format('uuid')->description('Campaign UUID, from list-campaigns.')->required(),
+            'template_id' => $schema->string()->format('uuid')->description('Template UUID, from list-templates.')->required(),
             'subject' => $schema->string()->description('Email subject line.')->required(),
-            'html_content' => $schema->string()->description('HTML body for the message.')->required(),
-            'status' => $schema->string()->enum(['draft', 'ready'])->description('Message workflow status.')->required(),
+            'preheader' => $schema->string()->description('The line mail programs show after the subject.'),
+            'html_content' => $schema->string()->description('HTML of the message: it takes the place of {{body}} in the template. Merge tags such as {{name}} are filled for each subscriber (see content-guide).')->required(),
+            'status' => $schema->string()->enum(['draft', 'ready'])->description('draft (default) or ready. "ready" is kept only if the owner of the token may send; either way nothing is sent from here.'),
             'tag_ids' => $schema->array()
                 ->items($schema->string()->format('uuid'))
-                ->description('Optional include audience tag UUIDs.'),
+                ->description('Tags whose subscribers receive the message. With no tag and no segment it goes to all subscribers.'),
             'excluded_tag_ids' => $schema->array()
                 ->items($schema->string()->format('uuid'))
-                ->description('Optional exclude audience tag UUIDs. Subscribers with these tags will not receive the message.'),
+                ->description('Tags whose subscribers do not receive the message.'),
+            'segment_id' => $schema->integer()->description('A segment to send to, from the segments tool.'),
         ];
     }
 }

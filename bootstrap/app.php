@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'abilities' => CheckAbilities::class,
+            'ability' => CheckForAnyAbility::class,
             'usable' => EnsureAccountIsUsable::class,
         ]);
     })
@@ -36,6 +38,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->reportable(function (Throwable $e) {
             Boogle::handle($e);
         });
+
+        // An AI client is not a browser: the MCP server answers in JSON, never with a page or a redirect.
+        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('mcp/*') || $request->expectsJson());
 
         // The API answers errors as problem details; pages keep their own.
         $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') ? ApiProblem::from($e) : null);

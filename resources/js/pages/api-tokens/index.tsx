@@ -28,7 +28,14 @@ interface Token {
 const abilities: Array<[string, string, string]> = [
     ['api', 'REST API', msg('Access to /api/* endpoints.')],
     ['mcp', 'MCP', msg('Access to the HTTP MCP endpoint (AI integrations).')],
+    ['mcp:read', msg('MCP (read only)'), msg('The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.')],
 ];
+
+/** What a token may do, as its badge says it. */
+const abilityLabel = (ability: string): string => (ability === '*' ? t('everything') : t(abilities.find(([value]) => value === ability)?.[1] ?? ability.toUpperCase()));
+
+/** The command that adds the server to Claude Code; the token takes the place of <token>. */
+const claudeCode = (url: string): string => `claude mcp add --transport http newsletter ${url} --header "Authorization: Bearer <token>"`;
 
 function CopyButton({ value }: { value: string }) {
     const [copied, setCopied] = useState(false);
@@ -51,7 +58,7 @@ function CopyButton({ value }: { value: string }) {
     );
 }
 
-export default function ApiTokens({ tokens, newToken, docsUrl, mcpUrl }: { tokens: Token[]; newToken: string | null; docsUrl: string; mcpUrl: string }) {
+export default function ApiTokens({ tokens, newToken, docsUrl, mcpUrl }: { tokens: Token[]; newToken: string | null; docsUrl: string; mcpUrl: string | null }) {
     const [creating, setCreating] = useState(false);
     const [revoking, setRevoking] = useState<Token | null>(null);
     const [revealed, setRevealed] = useState<string | null>(newToken);
@@ -92,16 +99,24 @@ export default function ApiTokens({ tokens, newToken, docsUrl, mcpUrl }: { token
                         </a>
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('MCP server')}</CardTitle>
-                        <CardDescription>{t('Connect an AI assistant with a token that has the MCP permission.')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex items-center gap-2">
-                        <Input readOnly value={mcpUrl} className="font-mono text-xs" aria-label={t('MCP server')} />
-                        <CopyButton value={mcpUrl} />
-                    </CardContent>
-                </Card>
+                {mcpUrl && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{t('MCP server')}</CardTitle>
+                            <CardDescription>{t('Connect an AI assistant with a token that has the MCP permission.')}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-2">
+                            <div className="flex items-center gap-2">
+                                <Input readOnly value={mcpUrl} className="font-mono text-xs" aria-label={t('MCP server')} />
+                                <CopyButton value={mcpUrl} />
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Input readOnly value={claudeCode(mcpUrl)} className="font-mono text-xs" aria-label="Claude Code" onFocus={(event) => event.target.select()} />
+                                <CopyButton value={claudeCode(mcpUrl)} />
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
 
             <Card className="overflow-hidden py-0">
@@ -124,7 +139,7 @@ export default function ApiTokens({ tokens, newToken, docsUrl, mcpUrl }: { token
                                     <div className="flex flex-wrap gap-1">
                                         {token.abilities.map((ability) => (
                                             <Badge key={ability} variant="secondary">
-                                                {ability === '*' ? t('everything') : ability.toUpperCase()}
+                                                {abilityLabel(ability)}
                                             </Badge>
                                         ))}
                                     </div>
@@ -156,7 +171,7 @@ export default function ApiTokens({ tokens, newToken, docsUrl, mcpUrl }: { token
                         </Field>
                         <Field label={t('Permissions')} error={form.errors.abilities}>
                             <div className="grid gap-3">
-                                {abilities.map(([value, label, hint]) => (
+                                {abilities.filter(([value]) => mcpUrl !== null || !value.startsWith('mcp')).map(([value, label, hint]) => (
                                     <div key={value} className="flex items-start gap-3">
                                         <Checkbox
                                             id={`ability-${value}`}
@@ -164,7 +179,7 @@ export default function ApiTokens({ tokens, newToken, docsUrl, mcpUrl }: { token
                                             onCheckedChange={(checked) => form.setData('abilities', checked === true ? [...form.data.abilities, value] : form.data.abilities.filter((ability) => ability !== value))}
                                         />
                                         <div className="grid gap-0.5">
-                                            <Label htmlFor={`ability-${value}`}>{label}</Label>
+                                            <Label htmlFor={`ability-${value}`}>{t(label)}</Label>
                                             <p className="text-xs text-muted-foreground">{t(hint)}</p>
                                         </div>
                                     </div>

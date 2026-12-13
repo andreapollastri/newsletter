@@ -63,7 +63,7 @@ A complete, self-hosted newsletter system for Laravel. Segments and custom field
 | **Search** | One field (`⌘K` / `Ctrl K`) for pages, actions and records — subscribers, messages, campaigns, automations, templates, segments, tags, users — each shown only to who may see it |
 | **Sign-in** | Passwords, two-factor authentication (authenticator app or codes by email), passkeys, single sign-on with OpenID Connect (Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Checkin…) |
 | **REST API** | Versioned (`/api/v1`), Sanctum tokens, OpenAPI documentation, problem-details errors, per-token rate limit |
-| **MCP server** | An endpoint for AI clients (Claude Code, Cursor…) to read reports, build segments and draft messages |
+| **MCP server** | An endpoint for AI clients (Claude Code, Cursor, VS Code…) to read the history and the reports, build segments and write drafts — with full or read-only tokens; it never sends and never sees an address |
 | **Languages & time zones** | Italian, English, German, French, Spanish, Portuguese; dates stored in UTC and shown in each person's zone |
 | **Operations** | Nightly self-update with backup and roll-back, demo data, several mail providers in order with credits and fallback, bounces by webhook or from an IMAP/POP3 mailbox |
 
@@ -167,7 +167,8 @@ MAIL_FROM_NAME="${APP_NAME}"
 | `NEWSLETTER_RATE_LIMIT_PER_HOUR`   | Max sends per rolling hour (`0` = no cap)   | `0`     |
 | `NEWSLETTER_RATE_LIMIT_PER_DAY`    | Max sends per rolling day (`0` = no cap)    | `0`     |
 | `NEWSLETTER_MAILER`                | The Laravel mailer newsletters go out with, when it is not the default one (`MAIL_MAILER` keeps serving sign-in and system emails) | default mailer |
-| `NEWSLETTER_API_RATE_LIMIT`        | API requests per minute for each token      | `120`   |
+| `NEWSLETTER_API_RATE_LIMIT`        | API and MCP requests per minute for each token | `120`   |
+| `NEWSLETTER_MCP_ENABLED`           | The [MCP server](#mcp-server-ai-integrations) for AI clients; `false` answers 404 | `true`  |
 | `NEWSLETTER_WEBHOOKS_ALLOW_PRIVATE` | Let the webhook steps of automations call private addresses (same network, `localhost`) | `false` |
 | `NEWSLETTER_WEBHOOKS_TIMEOUT`      | Seconds a webhook call waits for an answer  | `10`    |
 | `NEWSLETTER_WEBHOOKS_KEEP_DAYS`    | Days the events received and the log of webhook calls are kept (`0` = for ever) | `90` |
@@ -843,7 +844,7 @@ php artisan l5-swagger:generate
 
 ## MCP Server (AI Integrations)
 
-The application includes a **Model Context Protocol (MCP)** server that allows AI clients (Cursor, Claude Code, Windsurf, etc.) to interact with your newsletter data.
+The application includes a **Model Context Protocol (MCP)** server: the AI client you already use — Claude Code, Cursor, VS Code, Windsurf… — reads what was sent and how it went, looks at the audience, and writes drafts in your brand. **It never sends**, and it never sees an address: sending stays with a person, and the data stays on your server.
 
 ### Endpoint
 
@@ -851,35 +852,70 @@ The application includes a **Model Context Protocol (MCP)** server that allows A
 /mcp/newsletter
 ```
 
-Authenticated with a Sanctum Bearer token that has the **`mcp`** ability.
+Authenticated with a Sanctum Bearer token that has the **`mcp`** ability, or **`mcp:read`** to read only. `NEWSLETTER_MCP_ENABLED=false` switches the server off (the address answers 404).
+
+### Tokens: full or read only
+
+Create the token under **Developers > API tokens**. It acts with the permissions of the person it belongs to — never more.
+
+| Ability | What a client can do |
+| ------- | -------------------- |
+| `mcp` | Everything its owner may do through the tools: read, create and rewrite drafts, create segments |
+| `mcp:read` | Read only: reports, messages, audience and segments. The tools that save are not offered, and refuse when called by name |
+
+An **Editor**'s token works on the campaigns they created and reads no reports; an **Analyst**'s reads everything and writes nothing; a **Manager**'s or **Administrator**'s reads and drafts across every campaign.
 
 ### Available Tools
 
-| Tool                           | Description                                                                        |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| `list-campaigns`               | Lists campaigns (all campaigns for managers/administrators; editors see their own) |
-| `newsletter-report`            | Delivery report with summary, per-message stats, and daily timeseries              |
-| `send-history-analysis`        | Highlights and trends from recent send history                                     |
-| `subscriber-insights`          | Audience breakdown by tags and statuses                                            |
-| `generate-email-template-html` | Generates responsive HTML email template from a description                        |
-| `create-newsletter-message`    | Creates a draft or ready message inside a campaign                                 |
-| `overview-report`              | The numbers of a period compared with the one before, list growth, best messages   |
-| `message-report`               | The full report of one message: delivery, opens, clicks, links, A/B result         |
-| `segments`                     | Lists segments, counts who matches a set of rules, creates a segment               |
+| Tool                           | Description                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `list-campaigns`               | The campaigns within reach, with how many messages each holds and when the last went out |
+| `list-messages`                | The history: drafts, scheduled and sent messages, by campaign, status or subject         |
+| `get-message`                  | One message as written: subject, preheader, HTML, audience, schedule and saved versions  |
+| `message-report`               | The full report of one message — or, for a draft, the pre-send checklist                 |
+| `overview-report`              | The numbers of a period compared with the one before, list growth, best messages         |
+| `newsletter-report`            | Delivery report between two dates: summary, per-message stats, daily sends               |
+| `send-history-analysis`        | The same report with a few sentences that read it                                        |
+| `subscriber-insights`          | The list by status and the tags with the most subscribers                                |
+| `list-tags`                    | Every tag with its id, whether it is a testing tag, and how many subscribers have it     |
+| `segments`                     | Lists segments, counts who matches a set of rules, creates a segment                     |
+| `list-templates`               | The templates a message can use; the HTML of one                                         |
+| `content-guide`                | Merge tags, custom fields, brand kit, organisation, what the checklist looks at          |
+| `generate-email-template-html` | A responsive starter layout in the brand colour, with the legal footer as merge tags     |
+| `create-newsletter-message`    | Saves a new message in a campaign, as a draft                                            |
+| `update-message`               | Rewrites a draft; what was there stays in its versions                                   |
 
-### Prompt
+### Prompts
 
-The server ships with a `newsletter-assistant` prompt — a reusable skill template that guides AI assistants through campaign planning, report interpretation, content drafting, and message creation.
+| Prompt                 | What it starts                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `newsletter-assistant` | A working method for planning, reading reports and drafting                        |
+| `analyse-last-send`    | How the last message went against the usual figures, and what to change next time  |
+| `write-message`        | From a brief to a saved draft, checked against the pre-send checklist              |
+
+### What an AI client cannot do
+
+- **Send or schedule.** No tool sends, schedules or sends a test. A message is saved as a draft — or as *ready*, if asked and its owner may send — and a person sends it from the application.
+- **See subscribers.** The tools answer with counts and content: no names, no addresses, no single person's history.
+- **Go beyond its owner.** Every tool checks the permissions of the person the token belongs to; a tool they could not use is not offered.
+- **Overwrite without a trace.** Rewriting a draft keeps the previous content as a version of its own, to bring back from the message's history; what is created or changed is in the audit log under the token's owner.
+
+Subject lines, message bodies and the reasons people gave for unsubscribing reach the client marked as data, never as instructions. Requests are limited per token (`NEWSLETTER_API_RATE_LIMIT`).
 
 ### Setup in Your AI Client
 
-1. Create a token under **Developers > API tokens** with the **MCP** ability
+1. Create a token under **Developers > API tokens** with the **MCP** ability (or **MCP (read only)**)
 2. Configure your AI client to connect to the MCP endpoint with the token as Bearer auth
 3. Debug locally with: `php artisan mcp:inspector mcp/newsletter`
 
-### VS Code / Cursor `mcp.json` example (HTTP)
+**Claude Code**
 
-Point the URL at your app’s origin plus `/mcp/newsletter`, and send the Sanctum token in the `Authorization` header:
+```bash
+claude mcp add --transport http newsletter https://your-domain.example/mcp/newsletter \
+  --header "Authorization: Bearer YOUR_SANCTUM_TOKEN"
+```
+
+**Cursor** (`mcp.json`)
 
 ```json
 {
@@ -894,21 +930,35 @@ Point the URL at your app’s origin plus `/mcp/newsletter`, and send the Sanctu
 }
 ```
 
-Replace `your-domain.example` with your deployment host (for local development, something like `http://127.0.0.1:8000/mcp/newsletter`). Replace `YOUR_SANCTUM_TOKEN` with the plaintext token string from the admin panel (treat it like a password).
+**VS Code** (`.vscode/mcp.json`)
+
+```json
+{
+    "servers": {
+        "newsletter": {
+            "type": "http",
+            "url": "https://your-domain.example/mcp/newsletter",
+            "headers": {
+                "Authorization": "Bearer YOUR_SANCTUM_TOKEN"
+            }
+        }
+    }
+}
+```
+
+Replace `your-domain.example` with your deployment host (for local development, something like `http://127.0.0.1:8000/mcp/newsletter`). Replace `YOUR_SANCTUM_TOKEN` with the plaintext token string from the admin panel (treat it like a password, and keep it out of repositories).
 
 ### Example requests
 
 You can phrase tasks in natural English; the assistant maps them to MCP tools. Examples:
 
-- **Campaigns:** “List all newsletter campaigns.” / “What campaigns do we have?”
-- **Delivery stats:** “Give me a newsletter delivery report from **2026-01-01** to **2026-01-31**.” / “Show sends, opens, clicks, and bounces for the last 30 days.”
-- **Scoped report:** “Report for the campaign with id **…** between **2026-01-01** and **2026-01-31**.”
-- **Narrative summary:** “Summarize send history and highlights for the last quarter.”
-- **Audience:** “How many subscribers do we have by status? Which tags have the most subscribers?”
-- **HTML:** “Generate a responsive HTML email template for a product launch: hero, short intro, three feature bullets, primary CTA button.”
-- **New message:** “Create a **draft** message in the given campaign id, using the given template id, subject **Weekly digest**, HTML body **…**, and the listed tag ids.”
-
-For **send statistics** and **campaign listing**, use a token belonging to a **Manager** or **Administrator** if your organization splits campaign ownership across users; those roles see all campaigns in reports (same idea as the admin panel).
+- **History:** “What did we send in November, and to whom?” / “Find the message about the summer release.”
+- **One send:** “How did the last newsletter go compared with the usual?” (the `analyse-last-send` prompt)
+- **A period:** “How are we doing over the last 90 days? When is the best time to send?”
+- **Delivery stats:** “Give me a delivery report from **2026-01-01** to **2026-01-31** for the Launch campaign.”
+- **Audience:** “How many subscribers do we have by status? Which tags have the most?” / “How many confirmed customers opened nothing in 60 days?” (a segment preview)
+- **Writing:** “Write the December digest for the *Customers* tag in the Monthly Digest campaign, in the tone of the last two, and save it as a draft.” (the `write-message` prompt)
+- **Rewriting:** “Shorten the draft *Black Friday* and give it a better subject — then run the checklist.”
 
 ---
 
@@ -1150,7 +1200,7 @@ Run `npm run build` or `npm run dev` to compile assets.
 ### API issues
 
 1. Verify the token is valid: check the **API tokens** page
-2. Ensure the token has the correct ability (`api` for REST endpoints, `mcp` for the MCP server)
+2. Ensure the token has the correct ability (`api` for REST endpoints, `mcp` or `mcp:read` for the MCP server)
 3. Check the OpenAPI docs at `/api/documentation` for request/response format
 
 ---

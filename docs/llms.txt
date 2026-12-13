@@ -47,7 +47,7 @@ Install: `git clone https://github.com/andreapollastri/newsletter.git && cd news
 ## Developers
 
 - [REST API](https://newsletter.web.ap.it/docs/rest-api/): Versioned, documented with OpenAPI, one token per integration.
-- [MCP server](https://newsletter.web.ap.it/docs/mcp-server/): Reports, segments and drafts for the AI client you already use.
+- [MCP server](https://newsletter.web.ap.it/docs/mcp-server/): The history, the reports, the audience and drafts for the AI client you already use — it never sends, and never sees an address.
 - [Public routes](https://newsletter.web.ap.it/docs/public-routes/): The following routes are available for public use. Sign-up is off on a new installation: /subscribe and /subscribe/embedded answer 404 until Settings → Sig…
 
 ## Run
