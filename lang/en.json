@@ -1872,5 +1872,7 @@
     "Sending is waiting": "Sending is waiting",
     "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.": "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.",
     "Mail provider paused": "Mail provider paused",
-    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error"
+    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error",
+    "MCP (read only)": "MCP (read only)",
+    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed."
 }

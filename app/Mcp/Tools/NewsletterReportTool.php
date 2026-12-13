@@ -2,58 +2,60 @@
 
 namespace App\Mcp\Tools;
 
-use App\Models\Campaign;
+use App\Mcp\McpScope;
+use App\Mcp\Tools\Concerns\AnswersForTheTokenOwner;
 use App\Services\NewsletterReportingService;
-use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Carbon;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
+use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Returns newsletter delivery statistics for a date range: optional campaign filter, summary totals, per-message breakdown, and daily send timeseries.')]
+#[Name('newsletter-report')]
+#[Title('Delivery report between two dates')]
+#[Description('Delivery figures between two dates of your choice, for every campaign or one: totals (sends, failed sends, opens, clicks, bounces), the same per message, and sends day by day. Opens and clicks here are sums of what each send counted, not people: for people and rates use overview-report (a period against the one before) or message-report (one message).')]
+#[IsReadOnly]
+#[IsIdempotent]
+#[IsOpenWorld(false)]
 class NewsletterReportTool extends Tool
 {
+    use AnswersForTheTokenOwner;
+
     public function __construct(
         protected NewsletterReportingService $reporting,
     ) {}
 
-    public function handle(Request $request): Response
+    public function handle(Request $request, McpScope $scope): Response|ResponseFactory
     {
-        $user = $request->user();
-        if ($user === null) {
-            return Response::text('Authentication required.');
+        if (! $scope->can('reports.view')) {
+            return $this->refuse('This token belongs to someone who cannot read reports.');
         }
 
         $validated = $request->validate([
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'campaign_id' => ['nullable', 'uuid', 'exists:campaigns,id'],
+            'campaign_id' => ['nullable', 'string'],
         ], [], [
             'start_date' => 'start date',
             'end_date' => 'end date',
-            'campaign_id' => 'campaign id',
         ]);
 
-        if (! empty($validated['campaign_id'])) {
-            $campaign = Campaign::query()->findOrFail($validated['campaign_id']);
-            if (! $user->canAccessCampaign($campaign)) {
-                return Response::text('You do not have access to that campaign.');
-            }
-        }
+        $campaign = filled($validated['campaign_id'] ?? null) ? $scope->campaign($validated['campaign_id']) : null;
 
-        $start = Carbon::parse($validated['start_date'])->startOfDay();
-        $end = Carbon::parse($validated['end_date'])->endOfDay();
-
-        $payload = $this->reporting->build(
-            $user,
-            $validated['campaign_id'] ?? null,
-            $start,
-            $end,
-        );
-
-        return Response::json($payload);
+        return $this->answer($this->reporting->build(
+            $scope->user(),
+            $campaign?->id,
+            Carbon::parse($validated['start_date'])->startOfDay(),
+            Carbon::parse($validated['end_date'])->endOfDay(),
+        ));
     }
 
     /**

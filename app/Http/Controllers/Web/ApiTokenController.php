@@ -28,7 +28,8 @@ class ApiTokenController extends Controller
             ]),
             'newToken' => $request->session()->get('newToken'),
             'docsUrl' => url('/api/documentation'),
-            'mcpUrl' => url('/mcp/newsletter'),
+            // Null while the MCP server is switched off: the page then says nothing of it.
+            'mcpUrl' => config('newsletter.mcp.enabled', true) ? route('mcp.newsletter') : null,
         ]);
     }
 

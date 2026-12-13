@@ -1872,5 +1872,7 @@
     "Sending is waiting": "Der Versand wartet",
     "No mail provider can send right now — all paused or out of credits. The emails wait and leave by themselves as soon as one is available again.": "Gerade kann kein Versandanbieter senden — alle pausiert oder ohne Guthaben. Die E-Mails warten und gehen von selbst hinaus, sobald einer wieder verfügbar ist.",
     "Mail provider paused": "Versandanbieter pausiert",
-    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider ist :count Mal in Folge ausgefallen und wird für :minutes Minuten ausgesetzt; in der Zwischenzeit übernehmen die anderen Anbieter. Seine letzte Antwort: :error"
+    ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider ist :count Mal in Folge ausgefallen und wird für :minutes Minuten ausgesetzt; in der Zwischenzeit übernehmen die anderen Anbieter. Seine letzte Antwort: :error",
+    "MCP (read only)": "MCP (nur Lesen)",
+    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "Der MCP-Endpunkt nur zum Lesen: Berichte, Nachrichten und Segmente. Es wird nichts erstellt oder geändert."
 }

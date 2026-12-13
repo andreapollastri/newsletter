@@ -2,27 +2,42 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Tools\Concerns\AnswersForTheTokenOwner;
+use App\Support\BrandKit;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
-use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
+use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Returns a responsive, table-based HTML email layout with placeholders (title, preview, body, cta_label, cta_url) and optional brand color — use as a starting “graphic” template for campaigns.')]
+#[Name('generate-email-template-html')]
+#[Title('Starter HTML for an email')]
+#[Description('A responsive, table-based HTML layout to start an email from: a title, an introduction, the body, a button, and a footer that already carries the organisation, its postal address and the unsubscribe link as merge tags. The accent is the colour of the brand kit unless you give one. Replace the placeholders it lists with your content and leave the merge tags as they are. Nothing is saved: pass the result to create-newsletter-message or update-message.')]
+#[IsReadOnly]
+#[IsIdempotent]
+#[IsOpenWorld(false)]
 class GenerateEmailTemplateHtmlTool extends Tool
 {
-    public function handle(Request $request): Response
+    use AnswersForTheTokenOwner;
+
+    public function handle(Request $request): Response|ResponseFactory
     {
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
-            'brand_color' => ['nullable', 'string', 'max:7'],
+            'brand_color' => ['nullable', 'string', 'regex:/^#?[0-9a-fA-F]{6}$/'],
             'theme' => ['nullable', 'in:light,dark,minimal'],
-        ]);
+        ], ['brand_color.regex' => 'brand_color must be a hex colour of six digits, such as #2563eb.']);
 
-        $title = $validated['title'] ?? 'Newsletter';
-        $brand = $validated['brand_color'] ?? '#2563eb';
+        // The title ends up inside the HTML: written as text, never as markup.
+        $title = e($validated['title'] ?? 'Newsletter');
+        $safeBrand = isset($validated['brand_color']) ? '#'.strtolower(ltrim($validated['brand_color'], '#')) : BrandKit::get()['accent'];
         $theme = $validated['theme'] ?? 'light';
 
         $bg = match ($theme) {
@@ -42,8 +57,6 @@ class GenerateEmailTemplateHtmlTool extends Tool
             'minimal' => '#6b7280',
             default => '#64748b',
         };
-
-        $safeBrand = Str::startsWith($brand, '#') ? $brand : '#'.$brand;
 
         $html = <<<HTML
 <!DOCTYPE html>
@@ -83,7 +96,8 @@ class GenerateEmailTemplateHtmlTool extends Tool
           </tr>
           <tr>
             <td style="padding:16px 28px 28px 28px;font-size:12px;line-height:1.5;color:{$muted};border-top:1px solid #e2e8f0;">
-              {{footer}}
+              {{organisation_name}} · {{organisation_address}}<br>
+              <a href="{{unsubscribe_url}}" style="color:{$muted};">Unsubscribe</a>
             </td>
           </tr>
         </table>
@@ -94,7 +108,7 @@ class GenerateEmailTemplateHtmlTool extends Tool
 </html>
 HTML;
 
-        return Response::json([
+        return $this->answer([
             'html' => $html,
             'placeholders' => [
                 'preview_text',
@@ -103,9 +117,9 @@ HTML;
                 'body',
                 'cta_url',
                 'cta_label',
-                'footer',
             ],
-            'notes' => 'Replace {{...}} placeholders before sending. Keep table layout for best client compatibility.',
+            'merge_tags' => ['organisation_name', 'organisation_address', 'unsubscribe_url'],
+            'notes' => 'Replace the placeholders with your content before saving the message. Leave the merge tags as they are: the application fills them for each subscriber when the message is sent. Keep the table layout for the mail programs that need it.',
         ]);
     }
 
@@ -116,7 +130,7 @@ HTML;
     {
         return [
             'title' => $schema->string()->description('Optional document / template title.'),
-            'brand_color' => $schema->string()->description('Primary accent as hex, e.g. #2563eb.'),
+            'brand_color' => $schema->string()->description('Accent colour as hex, e.g. #2563eb. Default: the accent of the brand kit.'),
             'theme' => $schema->string()->enum(['light', 'dark', 'minimal'])->description('Visual preset for background and text.'),
         ];
     }
