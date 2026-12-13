@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.4.0] - 2026-12-13
+
+### Added
+
+- **Read-only MCP tokens.** Beside the existing MCP ability, a token can now be limited to **`mcp:read`**: the AI client reads campaigns, messages, templates, tags and reports, but every write tool answers with an error and nothing changes.
+- **Tools for the content of a newsletter.** `list-messages`, `get-message`, `list-templates`, `list-tags` and `content-guide` (merge tags, custom fields, brand colours, the organisation's name and address) give an AI client what it needs to read and write a message.
+- **`update-message`** rewrites a draft — never one that is ready, sending, sent or automated — and keeps what was there before in its versions, never folded together.
+- Two new prompts, **`analyse-last-send`** and **`write-message`**.
+
+### Fixed
+
+- **The MCP server's tools answered to names the documentation never gave** (an internal suffix was still attached); they now match exactly what `list-campaigns`, `create-newsletter-message` and the rest are documented as.
+- **Several MCP tools skipped a permission check** — reports and subscriber figures could be read, and a message created, by a token that should not have reached them.
+- **A tool's "error" was plain text an AI client could read as success**; errors now come back as the protocol expects.
+- **No token on the MCP address redirected to the sign-in page** instead of answering with JSON.
+- **The sample email template** could carry an unescaped title into the page, and accepted a colour that wasn't one; both are validated now.
+
+Nothing is sent or scheduled from the MCP server: a message an AI client asks to make "ready" is saved as a draft.
+
 ## [3.3.0] - 2026-12-12
 
 ### Added
