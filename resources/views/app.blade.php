@@ -30,5 +30,16 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
+
+        {{-- Outside the React app and styled inline: an interface older than the code cannot say it itself. --}}
+        @can('updates.manage')
+            @php($outdatedInterface = app(\App\Support\AssetBuild::class)->notice())
+            @if ($outdatedInterface !== null)
+                <div role="alert" data-outdated-interface style="position: fixed; z-index: 2147483647; left: 1rem; right: 1rem; bottom: 1rem; margin: 0 auto; max-width: 42rem; display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 0.5rem; background: #7c2d12; color: #fff7ed; font: 14px/1.45 system-ui, sans-serif; box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);">
+                    <span style="flex: 1;">{{ $outdatedInterface }}</span>
+                    <button type="button" onclick="this.parentNode.remove()" aria-label="{{ __('Close') }}" style="all: unset; cursor: pointer; padding: 0 0.25rem; font-size: 18px; line-height: 1;">&times;</button>
+                </div>
+            @endif
+        @endcan
     </body>
 </html>

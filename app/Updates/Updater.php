@@ -1118,7 +1118,8 @@ final class Updater
     {
         $loaded = array_keys(Dotenv::parse((string) @file_get_contents($this->base.'/.env')));
 
-        return array_fill_keys($loaded, false) + ['COMPOSER_NO_INTERACTION' => '1', 'GIT_TERMINAL_PROMPT' => '0'];
+        // composer install would build an outdated interface (newsletter:assets): the updater builds it itself, right after
+        return array_fill_keys($loaded, false) + ['COMPOSER_NO_INTERACTION' => '1', 'GIT_TERMINAL_PROMPT' => '0', 'NEWSLETTER_SKIP_ASSETS' => '1'];
     }
 
     /** A step whose failure the update survives; whether it worked. */

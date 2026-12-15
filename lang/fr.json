@@ -1883,5 +1883,7 @@
     "Passkey added.": "Clé d’accès ajoutée.",
     "Your browser is asked to forget it too. If your device still offers it, delete it from its password manager.": "Votre navigateur est aussi invité à l’oublier. Si votre appareil la propose encore, supprimez-la de son gestionnaire de mots de passe.",
     "A second factor is required: you can switch between them at any time, but one must stay on to use the application.": "Un second facteur est requis : vous pouvez en changer à tout moment, mais il doit en rester un actif pour utiliser l’application.",
-    "Passkey \":name\" removed.": "Clé d’accès « :name » supprimée."
+    "Passkey \":name\" removed.": "Clé d’accès « :name » supprimée.",
+    "This interface was built for an earlier version of Newsletter than :version: some screens and options may be missing. On the server, run :command.": "Cette interface a été construite pour une version de Newsletter antérieure à :version : certains écrans et options peuvent manquer. Sur le serveur, exécutez :command.",
+    "This interface was built for Newsletter :built, but the application is :version: some screens and options may be missing. On the server, run :command.": "Cette interface a été construite pour Newsletter :built, mais l’application est en :version : certains écrans et options peuvent manquer. Sur le serveur, exécutez :command."
 }
