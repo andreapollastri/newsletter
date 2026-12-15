@@ -1874,5 +1874,14 @@
     "Mail provider paused": "Fournisseur d'envoi en pause",
     ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider a échoué :count fois de suite et est mis de côté pendant :minutes minutes ; les autres fournisseurs prennent le relais entre-temps. Sa dernière réponse : :error",
     "MCP (read only)": "MCP (lecture seule)",
-    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "Le point de terminaison MCP en lecture seule : rapports, messages et segments. Rien n’est créé ni modifié."
+    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "Le point de terminaison MCP en lecture seule : rapports, messages et segments. Rien n’est créé ni modifié.",
+    "The other second factors you set up stay on.": "Les autres seconds facteurs que vous avez configurés restent actifs.",
+    "A second factor is required: you will have to set up another one before going on.": "Un second facteur est requis : vous devrez en configurer un autre avant de continuer.",
+    "Your password alone will sign you in.": "Votre mot de passe seul suffira pour vous connecter.",
+    "The authenticator app is off.": "L’application d’authentification est désactivée.",
+    "Codes from the app will no longer be asked for, and your recovery codes stop working.": "Les codes de l’application ne seront plus demandés, et vos codes de récupération cesseront de fonctionner.",
+    "Passkey added.": "Clé d’accès ajoutée.",
+    "Your browser is asked to forget it too. If your device still offers it, delete it from its password manager.": "Votre navigateur est aussi invité à l’oublier. Si votre appareil la propose encore, supprimez-la de son gestionnaire de mots de passe.",
+    "A second factor is required: you can switch between them at any time, but one must stay on to use the application.": "Un second facteur est requis : vous pouvez en changer à tout moment, mais il doit en rester un actif pour utiliser l’application.",
+    "Passkey \":name\" removed.": "Clé d’accès « :name » supprimée."
 }

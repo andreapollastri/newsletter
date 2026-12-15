@@ -1874,5 +1874,14 @@
     "Mail provider paused": "Mail provider paused",
     ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error",
     "MCP (read only)": "MCP (read only)",
-    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed."
+    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.",
+    "The other second factors you set up stay on.": "The other second factors you set up stay on.",
+    "A second factor is required: you will have to set up another one before going on.": "A second factor is required: you will have to set up another one before going on.",
+    "Your password alone will sign you in.": "Your password alone will sign you in.",
+    "The authenticator app is off.": "The authenticator app is off.",
+    "Codes from the app will no longer be asked for, and your recovery codes stop working.": "Codes from the app will no longer be asked for, and your recovery codes stop working.",
+    "Passkey added.": "Passkey added.",
+    "Your browser is asked to forget it too. If your device still offers it, delete it from its password manager.": "Your browser is asked to forget it too. If your device still offers it, delete it from its password manager.",
+    "A second factor is required: you can switch between them at any time, but one must stay on to use the application.": "A second factor is required: you can switch between them at any time, but one must stay on to use the application.",
+    "Passkey \":name\" removed.": "Passkey \":name\" removed."
 }

@@ -1,7 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { KeyRound, Mail, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { AccountTabs } from '@/components/account-tabs';
 import { Confirm } from '@/components/confirm';
@@ -18,14 +18,29 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { Spinner } from '@/components/ui/spinner';
 import { request } from '@/lib/http';
 import { t } from '@/lib/i18n';
+import { signalAcceptedPasskeys, signalRemovedPasskey, type PasskeyAccount } from '@/lib/passkey-signals';
 
 interface Props {
     twoFactor: { enabled: boolean; pending: boolean; required: boolean };
     emailCodes: { enabled: boolean; pending: boolean; email: string };
-    passkeys: Array<{ id: number; name: string; last_used_at: string | null; created_at: string | null }>;
+    passkeys: Array<{ id: number; name: string; credential_id: string; last_used_at: string | null; created_at: string | null }>;
+    passkeyAccount: PasskeyAccount;
+    secondFactorRequired: boolean;
     sessions: Array<{ current: boolean; ip: string | null; agent: string | null; last_active_at: string }> | null;
     identities: Array<{ id: number; provider: string; email: string | null; last_login_at: string | null }>;
     passwordRules: string;
+}
+
+/**
+ * What is left once a second factor is removed: the others, or the password alone — and, when the
+ * organisation requires one, the obligation to set up another before going on.
+ */
+function afterRemoval(othersRemain: boolean, required: boolean): string {
+    if (othersRemain) {
+        return t('The other second factors you set up stay on.');
+    }
+
+    return required ? t('A second factor is required: you will have to set up another one before going on.') : t('Your password alone will sign you in.');
 }
 
 /** A 423 means the password confirmation expired: loading the page again asks for it. */
@@ -55,7 +70,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
     );
 }
 
-function TwoFactorCard({ twoFactor }: { twoFactor: Props['twoFactor'] }) {
+function TwoFactorCard({ twoFactor, othersRemain, required }: { twoFactor: Props['twoFactor']; othersRemain: boolean; required: boolean }) {
     const [setup, setSetup] = useState<{ svg: string; secret: string } | null>(null);
     const [code, setCode] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -113,6 +128,7 @@ function TwoFactorCard({ twoFactor }: { twoFactor: Props['twoFactor'] }) {
         try {
             await request('/user/two-factor-authentication', { method: 'DELETE' });
             setCodes(null);
+            toast.success(t('The authenticator app is off.'));
             router.reload();
         } catch (failure) {
             handle(failure);
@@ -198,7 +214,7 @@ function TwoFactorCard({ twoFactor }: { twoFactor: Props['twoFactor'] }) {
                 open={disabling}
                 onOpenChange={setDisabling}
                 title={t('Turn off the authenticator app?')}
-                description={t('Your account will be protected by your password only, unless you have a passkey or codes by email.')}
+                description={`${t('Codes from the app will no longer be asked for, and your recovery codes stop working.')} ${afterRemoval(othersRemain, required)}`}
                 confirmLabel={t('Turn off')}
                 destructive
                 onConfirm={() => void disable()}
@@ -208,7 +224,7 @@ function TwoFactorCard({ twoFactor }: { twoFactor: Props['twoFactor'] }) {
 }
 
 /** Codes by email: switched on once a code sent to the mailbox has come back. */
-function EmailCodesCard({ emailCodes, appEnabled }: { emailCodes: Props['emailCodes']; appEnabled: boolean }) {
+function EmailCodesCard({ emailCodes, appEnabled, othersRemain, required }: { emailCodes: Props['emailCodes']; appEnabled: boolean; othersRemain: boolean; required: boolean }) {
     const [asking, setAsking] = useState(false);
     const [disabling, setDisabling] = useState(false);
     const [sending, setSending] = useState(false);
@@ -282,7 +298,7 @@ function EmailCodesCard({ emailCodes, appEnabled }: { emailCodes: Props['emailCo
                 open={disabling}
                 onOpenChange={setDisabling}
                 title={t('Turn off codes by email?')}
-                description={t('You will no longer be asked for a code from your mailbox after your password.')}
+                description={`${t('You will no longer be asked for a code from your mailbox after your password.')} ${afterRemoval(othersRemain, required)}`}
                 confirmLabel={t('Turn off')}
                 destructive
                 onConfirm={() => router.delete('/account/email-codes', { preserveScroll: true, onFinish: () => setDisabling(false) })}
@@ -291,7 +307,7 @@ function EmailCodesCard({ emailCodes, appEnabled }: { emailCodes: Props['emailCo
     );
 }
 
-function PasskeysCard({ passkeys }: { passkeys: Props['passkeys'] }) {
+function PasskeysCard({ passkeys, account, othersRemain, required }: { passkeys: Props['passkeys']; account: PasskeyAccount; othersRemain: boolean; required: boolean }) {
     const [adding, setAdding] = useState(false);
     const [name, setName] = useState('');
     const [removing, setRemoving] = useState<Props['passkeys'][number] | null>(null);
@@ -299,9 +315,16 @@ function PasskeysCard({ passkeys }: { passkeys: Props['passkeys'] }) {
         onSuccess: () => {
             setAdding(false);
             setName('');
+            toast.success(t('Passkey added.'));
             router.reload();
         },
     });
+
+    // The password manager of the device keeps only the passkeys this account still accepts.
+    const accepted = passkeys.map((item) => item.credential_id).join(' ');
+    useEffect(() => {
+        void signalAcceptedPasskeys(account, accepted === '' ? [] : accepted.split(' '));
+    }, [account, accepted]);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -310,24 +333,31 @@ function PasskeysCard({ passkeys }: { passkeys: Props['passkeys'] }) {
         }
     };
 
-    const remove = async () => {
+    const remove = () => {
         if (!removing) {
             return;
         }
-        try {
-            await request(`/user/passkeys/${removing.id}`, { method: 'DELETE' });
-            router.reload();
-        } catch (failure) {
-            handle(failure);
-        } finally {
-            setRemoving(null);
-        }
+        const removed = removing;
+        router.delete(`/account/passkeys/${removed.id}`, {
+            preserveScroll: true,
+            // Only once the account no longer has it: an expired password confirmation leads to its page instead.
+            onSuccess: (page) => {
+                const left = (page.props as unknown as Partial<Props>).passkeys;
+                if (page.component === 'account/security' && left && !left.some((item) => item.id === removed.id)) {
+                    void signalRemovedPasskey(account.rp_id, removed.credential_id);
+                }
+            },
+            onFinish: () => setRemoving(null),
+        });
     };
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{t('Passkeys')}</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                    {t('Passkeys')}
+                    <ToneBadge tone={passkeys.length > 0 ? 'success' : 'neutral'}>{passkeys.length > 0 ? t('on') : t('off')}</ToneBadge>
+                </CardTitle>
                 <CardDescription>{t('Sign in with your fingerprint, your face or a security key instead of your password. A passkey cannot be phished.')}</CardDescription>
                 <CardAction>
                     <Button size="sm" onClick={() => setAdding(true)} disabled={!passkey.isSupported}>
@@ -347,8 +377,9 @@ function PasskeysCard({ passkeys }: { passkeys: Props['passkeys'] }) {
                                 {t('Added')} <DateTime value={item.created_at} /> · {item.last_used_at ? <>{t('last used')} <DateTime value={item.last_used_at} relative /></> : t('never used')}
                             </p>
                         </div>
-                        <Button variant="ghost" size="icon" className="size-8 text-destructive" aria-label={t('Remove :name', { name: item.name })} onClick={() => setRemoving(item)}>
+                        <Button variant="outline" size="sm" className="shrink-0 text-destructive" aria-label={t('Remove :name', { name: item.name })} onClick={() => setRemoving(item)}>
                             <Trash2 className="size-4" />
+                            {t('Remove')}
                         </Button>
                     </div>
                 ))}
@@ -381,10 +412,15 @@ function PasskeysCard({ passkeys }: { passkeys: Props['passkeys'] }) {
                 open={removing !== null}
                 onOpenChange={(open) => !open && setRemoving(null)}
                 title={t('Remove this passkey?')}
-                description={t('":name" will no longer sign you in.', { name: removing?.name })}
+                description={
+                    <>
+                        {t('":name" will no longer sign you in.', { name: removing?.name })} {afterRemoval(passkeys.length > 1 || othersRemain, required)}
+                        <span className="mt-2 block">{t('Your browser is asked to forget it too. If your device still offers it, delete it from its password manager.')}</span>
+                    </>
+                }
                 confirmLabel={t('Remove')}
                 destructive
-                onConfirm={() => void remove()}
+                onConfirm={remove}
             />
         </Card>
     );
@@ -526,18 +562,24 @@ function IdentitiesCard({ identities }: { identities: Props['identities'] }) {
     );
 }
 
-export default function Security({ twoFactor, emailCodes, passkeys, sessions, identities, passwordRules }: Props) {
+export default function Security({ twoFactor, emailCodes, passkeys, passkeyAccount, secondFactorRequired, sessions, identities, passwordRules }: Props) {
+    const hasApp = twoFactor.enabled;
+    const hasPasskeys = passkeys.length > 0;
+    const hasEmailCodes = emailCodes.enabled;
+
     return (
         <Page width="narrow" title={t('Account')} description={t('How you sign in, and where you are signed in.')}>
             <AccountTabs current="security" />
-            {twoFactor.required && (
+            {twoFactor.required ? (
                 <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
                     {t('A second factor is required. Set up an authenticator app, add a passkey or turn on codes by email to continue.')}
                 </div>
+            ) : (
+                secondFactorRequired && <p className="text-sm text-muted-foreground">{t('A second factor is required: you can switch between them at any time, but one must stay on to use the application.')}</p>
             )}
-            <TwoFactorCard twoFactor={twoFactor} />
-            <PasskeysCard passkeys={passkeys} />
-            <EmailCodesCard emailCodes={emailCodes} appEnabled={twoFactor.enabled} />
+            <TwoFactorCard twoFactor={twoFactor} othersRemain={hasPasskeys || hasEmailCodes} required={secondFactorRequired} />
+            <PasskeysCard passkeys={passkeys} account={passkeyAccount} othersRemain={hasApp || hasEmailCodes} required={secondFactorRequired} />
+            <EmailCodesCard emailCodes={emailCodes} appEnabled={hasApp} othersRemain={hasApp || hasPasskeys} required={secondFactorRequired} />
             <PasswordCard passwordRules={passwordRules} />
             {identities.length > 0 && <IdentitiesCard identities={identities} />}
             {sessions && <SessionsCard sessions={sessions} />}

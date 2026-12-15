@@ -20,7 +20,7 @@ class EnsureAccountIsUsable
     /** Routes that stay reachable while a second factor is being set up. */
     private const array SETUP_ROUTES = [
         'account.security', 'account.password', 'logout', 'two-factor.*', 'passkey.*', 'password.confirm*',
-        'notifications.*', 'account.profile*', 'account.email-codes.*',
+        'notifications.*', 'account.profile*', 'account.email-codes.*', 'account.passkeys.*',
     ];
 
     public function handle(Request $request, Closure $next): Response

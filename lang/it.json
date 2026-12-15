@@ -1874,5 +1874,14 @@
     "Mail provider paused": "Provider di invio in pausa",
     ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider è andato in errore :count volte di fila e resta da parte per :minutes minuti; nel frattempo subentrano gli altri provider. La sua ultima risposta: :error",
     "MCP (read only)": "MCP (sola lettura)",
-    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "L’endpoint MCP in sola lettura: report, messaggi e segmenti. Non viene creato né modificato nulla."
+    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "L’endpoint MCP in sola lettura: report, messaggi e segmenti. Non viene creato né modificato nulla.",
+    "The other second factors you set up stay on.": "Gli altri secondi fattori che hai configurato restano attivi.",
+    "A second factor is required: you will have to set up another one before going on.": "È richiesto un secondo fattore: dovrai configurarne un altro prima di proseguire.",
+    "Your password alone will sign you in.": "Per accedere basterà la password.",
+    "The authenticator app is off.": "L’app di autenticazione è disattivata.",
+    "Codes from the app will no longer be asked for, and your recovery codes stop working.": "I codici dell’app non verranno più chiesti e i codici di recupero smetteranno di funzionare.",
+    "Passkey added.": "Passkey aggiunta.",
+    "Your browser is asked to forget it too. If your device still offers it, delete it from its password manager.": "Anche al browser viene chiesto di dimenticarla. Se il dispositivo continua a proporla, eliminala dal suo gestore di password.",
+    "A second factor is required: you can switch between them at any time, but one must stay on to use the application.": "È richiesto un secondo fattore: puoi passare dall’uno all’altro quando vuoi, ma per usare l’applicazione deve restarne attivo almeno uno.",
+    "Passkey \":name\" removed.": "Passkey \":name\" rimossa."
 }
