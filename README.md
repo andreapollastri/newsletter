@@ -711,8 +711,9 @@ php artisan newsletter:make-user
 - **Password** with throttling, and reset by email.
 - **Two-factor authentication** with an authenticator app (TOTP) and recovery codes.
 - **Codes by email**: a 6-digit code sent after the password, switched on from **Account → Security** once a code sent to the mailbox has come back. It works for ten minutes and five attempts, in the browser that asked for it. With an authenticator app as well, the app is asked first and the email is the way in when it is not at hand. As safe as the mailbox is — simpler than an app, weaker than a passkey.
-- **Passkeys** (WebAuthn): sign in with a fingerprint, a face or a security key — without the password, or as the second factor after it (only the passkeys of that same account are asked for).
-- **Require a second factor** for everyone from **Settings → Security**: people without one — app, codes by email or passkey — are held on their security page until they set it up. Off, each person chooses.
+- **Passkeys** (WebAuthn): sign in with a fingerprint, a face or a security key — without the password, or as the second factor after it (only the passkeys of that same account are asked for). Each one can be removed from **Account → Security**; where the browser supports the WebAuthn Signal API (Chrome and Edge 132+, Safari 26+) its password manager is told too, so a removed passkey stops being offered on the device.
+- **Every second factor can be turned off** from **Account → Security** — the authenticator app, codes by email, each passkey — after confirming the password; the dialog says what stays on.
+- **Require a second factor** for everyone from **Settings → Security**: people without one — app, codes by email or passkey — are held on their security page until they set it up. They can still switch from one to another; whoever removes the last one is held there again until they set up a new one. Off, each person chooses.
 - **Sessions**: see where you are signed in and sign out everywhere else.
 - **Audit log** (**Audit log** in the sidebar, Administrators): sign-ins, failed attempts, lock-outs, changes to second factors, single sign-on, and every action on subscribers, messages, templates, users, roles and settings, with who, when and from where. Filter by kind, event, person, address and dates; **Export CSV** what the filters show.
 

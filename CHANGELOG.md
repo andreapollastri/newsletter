@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- **Every second factor can be removed from Account → Security**, as clearly as it is set up. Each passkey has its own **Remove** button (it was an icon alone); removing one now says so, and goes through `DELETE /account/passkeys/{passkey}` — after confirming the password, recorded in the audit log as before. Turning off the authenticator app says so too.
+- **The confirmation says what stays on**: the other second factors, or the password alone — and, with **Require a second factor** on, that another one has to be set up before going on. The setting itself is unchanged: people can switch from one second factor to another, and whoever removes the last one is held on Account → Security until they set up a new one.
+- **A removed passkey stops being offered by the device.** Account → Security tells the browser's password manager which passkeys of the account still work (WebAuthn Signal API — Chrome and Edge 132+, Safari 26+), and which one was just removed: iCloud Keychain and Google Password Manager drop it instead of offering a passkey that no longer signs in. Passkeys removed before this update, or by an Administrator, are dropped the next time the person opens the page. Elsewhere, the dialog says to delete it from the password manager.
+
 ## [3.4.0] - 2026-12-13
 
 ### Added

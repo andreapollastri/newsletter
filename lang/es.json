@@ -1874,5 +1874,14 @@
     "Mail provider paused": "Proveedor de envío en pausa",
     ":provider failed :count times in a row and is left aside for :minutes minutes; the other providers take over in the meantime. Its last answer: :error": ":provider falló :count veces seguidas y queda apartado durante :minutes minutos; mientras tanto toman el relevo los demás proveedores. Su última respuesta: :error",
     "MCP (read only)": "MCP (solo lectura)",
-    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "El endpoint MCP solo para leer: informes, mensajes y segmentos. No se crea ni se modifica nada."
+    "The MCP endpoint to read only: reports, messages and segments. Nothing is created or changed.": "El endpoint MCP solo para leer: informes, mensajes y segmentos. No se crea ni se modifica nada.",
+    "The other second factors you set up stay on.": "Los demás segundos factores que configuraste siguen activos.",
+    "A second factor is required: you will have to set up another one before going on.": "Se requiere un segundo factor: tendrás que configurar otro antes de continuar.",
+    "Your password alone will sign you in.": "Bastará tu contraseña para iniciar sesión.",
+    "The authenticator app is off.": "La aplicación de autenticación está desactivada.",
+    "Codes from the app will no longer be asked for, and your recovery codes stop working.": "Ya no se pedirán los códigos de la aplicación y tus códigos de recuperación dejarán de funcionar.",
+    "Passkey added.": "Passkey añadida.",
+    "Your browser is asked to forget it too. If your device still offers it, delete it from its password manager.": "También se pide a tu navegador que la olvide. Si tu dispositivo la sigue ofreciendo, bórrala de su gestor de contraseñas.",
+    "A second factor is required: you can switch between them at any time, but one must stay on to use the application.": "Se requiere un segundo factor: puedes cambiar entre ellos cuando quieras, pero uno debe seguir activo para usar la aplicación.",
+    "Passkey \":name\" removed.": "Passkey \":name\" eliminada."
 }

@@ -20,7 +20,9 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Passkeys\Actions\DeletePasskey;
 use Laravel\Passkeys\Passkey;
+use Laravel\Passkeys\Passkeys;
 
 class AccountController extends Controller
 {
@@ -66,9 +68,12 @@ class AccountController extends Controller
             'passkeys' => $user->passkeys()->latest()->get()->map(fn (Passkey $passkey): array => [
                 'id' => $passkey->id,
                 'name' => $passkey->name,
+                'credential_id' => $passkey->credential_id,
                 'last_used_at' => $passkey->last_used_at?->toIso8601String(),
                 'created_at' => $passkey->created_at?->toIso8601String(),
             ]),
+            'passkeyAccount' => $this->passkeyAccount($user),
+            'secondFactorRequired' => Settings::bool('security.require_two_factor'),
             'sessions' => $this->sessions($request),
             'identities' => $this->identities($user),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
@@ -109,6 +114,37 @@ class AccountController extends Controller
         Audit::access('auth.email-codes-disabled', $request->user());
 
         return back()->with('success', __('Codes by email are off.'));
+    }
+
+    /**
+     * Removes one of the person's own passkeys. With "Require a second factor" on, removing the last
+     * second factor is allowed: the person is then held on Account → Security until they set up another.
+     */
+    public function destroyPasskey(Request $request, Passkey $passkey, DeletePasskey $deletePasskey): RedirectResponse
+    {
+        $user = $request->user();
+
+        abort_unless((int) $passkey->user_id === (int) $user->getKey(), 404);
+
+        $deletePasskey($user, $passkey);
+
+        return back()->with('success', __('Passkey ":name" removed.', ['name' => $passkey->name]));
+    }
+
+    /**
+     * What the browser needs to tell the password manager which passkeys of this account still work
+     * (WebAuthn Signal API): a passkey removed here then stops being offered on the device too.
+     *
+     * @return array{rp_id: string, user_id: string, name: string, display_name: string}
+     */
+    private function passkeyAccount(User $user): array
+    {
+        return [
+            'rp_id' => Passkeys::relyingPartyId(),
+            'user_id' => rtrim(strtr(base64_encode($user->getPasskeyUserHandle()), '+/', '-_'), '='),
+            'name' => $user->getPasskeyUsername(),
+            'display_name' => $user->getPasskeyDisplayName(),
+        ];
     }
 
     /**

@@ -271,6 +271,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::post('/account/email-codes', [AccountController::class, 'sendEmailCode'])->name('account.email-codes.send')->middleware('password.confirm');
     Route::put('/account/email-codes', [AccountController::class, 'enableEmailCodes'])->name('account.email-codes.enable')->middleware('password.confirm');
     Route::delete('/account/email-codes', [AccountController::class, 'disableEmailCodes'])->name('account.email-codes.disable')->middleware('password.confirm');
+    Route::delete('/account/passkeys/{passkey}', [AccountController::class, 'destroyPasskey'])->name('account.passkeys.destroy')->middleware('password.confirm');
     Route::delete('/account/sessions', [AccountController::class, 'logoutOtherSessions'])->name('account.sessions.destroy');
     Route::delete('/account/sign-ins/{identity}', [AccountController::class, 'destroyIdentity'])->name('account.identities.destroy');
 
