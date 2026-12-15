@@ -84,7 +84,9 @@
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-install-cmd": [
-            "@php artisan l5-swagger:generate --no-interaction"
+            "@php artisan l5-swagger:generate --no-interaction",
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan newsletter:assets --if-outdated --ansi"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""

@@ -1065,6 +1065,7 @@ Add the Laravel scheduler to your crontab:
 | `newsletter:send-reports`      | Send the scheduled reports that are due                            |
 | `newsletter:prune-personal-data` | Apply the retention rules now                                    |
 | `newsletter:upgrade --check`   | What the upgrade from 2.3 will touch, before it happens            |
+| `newsletter:assets`            | Build the interface (`--check`: was it built from this code? `--if-outdated`: what `composer install` runs) |
 | `l5-swagger:generate`          | Generate or update the OpenAPI specification                       |
 | `mcp:inspector mcp/newsletter` | Debug the MCP server locally                                       |
 | `app:update`                   | Release, channel and updates (see [Updates](#updates))             |
@@ -1109,6 +1110,18 @@ php artisan app:update auto off        # or on
 | `APP_UPDATE_PHP`, `APP_UPDATE_COMPOSER`, `APP_UPDATE_NPM`, `APP_UPDATE_GIT` | found on the `PATH` | the tools, when the scheduler's `PATH` does not have them |
 
 The installed release is in the `VERSION` file.
+
+### The interface after an update by hand
+
+Every build of the interface records the version and the commit it was built from (`public/build/build.json`). An update by hand that skips `npm run build` would keep the previous interface, and the screens and options of the new release would simply not be there. So:
+
+- **`composer install` builds it again** when the build there was made from another version or commit (it runs `php artisan newsletter:assets --if-outdated`). It never fails because of it: if `npm` is missing or the build fails it says so, and the previous interface stays. A first installation, a new release of Cipi or Deployer and the updater build the interface themselves, so they are left alone; `APP_UPDATE_ASSETS=false` turns it off.
+- **Administrators are told** in every page while the interface is older than the application, with the command to run.
+
+```bash
+php artisan newsletter:assets          # build the interface now (npm ci, npm run build)
+php artisan newsletter:assets --check  # exit 1 when it was not built from this code
+```
 
 ### Upgrading from 2.3 to 3.0
 
@@ -1190,7 +1203,7 @@ php artisan newsletter:rate-limits
 
 ### Frontend changes not visible
 
-Run `npm run build` or `npm run dev` to compile assets.
+Run `php artisan newsletter:assets` (or `npm run build`), or `npm run dev` while developing. `php artisan newsletter:assets --check` says which version and commit the interface was built from: after an update it must be the installed one (see [The interface after an update by hand](#the-interface-after-an-update-by-hand)).
 
 ### Updates not starting
 

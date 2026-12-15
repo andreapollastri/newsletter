@@ -98,6 +98,20 @@ class UpdaterTest extends TestCase
         $this->assertSame('up-to-date', $updater->apply());
     }
 
+    public function test_composer_install_leaves_the_interface_to_the_updater(): void
+    {
+        file_put_contents($this->tmp.'/composer', "#!/bin/sh\nprintf '%s' \"\$NEWSLETTER_SKIP_ASSETS\" > '{$this->tmp}/composer.env'\nexit 0\n");
+        $this->commit('1.0.0', 'first');
+        $this->tag('1.0.0');
+        $updater = $this->checkout();
+        $this->commit('1.1.0', 'second');
+        $this->tag('1.1.0');
+
+        $this->assertSame('ok', $updater->apply());
+
+        $this->assertSame('1', file_get_contents($this->tmp.'/composer.env'));
+    }
+
     public function test_beta_follows_main_and_stable_never_goes_back(): void
     {
         $this->commit('1.0.0', 'first');
