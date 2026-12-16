@@ -168,7 +168,8 @@ class BlockEditorTest extends TestCase
         $html = $message->html_content;
 
         $this->assertArrayNotHasKey('onclick', $message->blocks[0]);
-        $this->assertSame([['value' => '12k', 'label' => 'Readers'], ['value' => '48%', 'label' => 'Open rate']], $message->blocks[3]['items'], 'a figure without a value is left out');
+        // assertEquals: MySQL stores the keys of a JSON object in an order of its own.
+        $this->assertEquals([['value' => '12k', 'label' => 'Readers'], ['value' => '48%', 'label' => 'Open rate']], $message->blocks[3]['items'], 'a figure without a value is left out');
         $this->assertStringContainsString('Autumn blend', $html);
         $this->assertStringContainsString("Roasted<br>\nslowly", $html);
         $this->assertStringContainsString('linear-gradient(135deg', $html);
