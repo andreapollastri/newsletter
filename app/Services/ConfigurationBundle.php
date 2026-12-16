@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\Template;
 use App\Models\User;
 use App\Support\SegmentRules;
+use App\Support\TemplateDesign;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -230,7 +231,7 @@ class ConfigurationBundle
      */
     private function readTemplates(): array
     {
-        return Template::query()->orderBy('name')->get()->map(fn (Template $template): array => ['name' => $template->name, 'html_content' => $template->html_content])->all();
+        return Template::query()->orderBy('name')->get()->map(fn (Template $template): array => ['name' => $template->name, 'html_content' => $template->html_content, 'design' => $template->design])->all();
     }
 
     /**
@@ -333,7 +334,15 @@ class ConfigurationBundle
             return false;
         }
 
-        ($existing ?? new Template(['name' => mb_substr(trim($row['name']), 0, 255)]))->fill(['html_content' => $row['html_content']])->save();
+        $attributes = ['html_content' => $row['html_content']];
+
+        // A design is checked as one stored by hand would be: what is wrong in it falls back to the
+        // defaults. A bundle made before templates had a design leaves the design as it is.
+        if (array_key_exists('design', $row)) {
+            $attributes['design'] = is_array($row['design']) ? TemplateDesign::normalise($row['design']) : null;
+        }
+
+        ($existing ?? new Template(['name' => mb_substr(trim($row['name']), 0, 255)]))->fill($attributes)->save();
 
         return true;
     }

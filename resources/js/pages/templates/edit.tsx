@@ -1,11 +1,12 @@
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, History, ImagePlus, Monitor, Smartphone, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Code, History, ImagePlus, Paintbrush, Sparkles, TriangleAlert } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { InsertIntoEditor } from '@/components/code-editor';
-import { EmailFrame } from '@/components/email-preview';
+import { Confirm } from '@/components/confirm';
 import { Field } from '@/components/field';
 import { MediaPicker } from '@/components/media-picker';
 import { Page } from '@/components/page';
+import { DesignPanel, DesignPreview, useRenderedDesign, withSocial, type Design, type DesignOptions } from '@/components/template-design';
 import { VersionHistory } from '@/components/version-history';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -50,16 +51,55 @@ function imageTag(url: string, alt: string): string {
     return `<img src="${url}" alt="${text}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;">`;
 }
 
-export default function TemplateEdit({ template, sampleBody, sample, badge }: { template: { id: string | null; name: string; html_content: string }; sampleBody: string; sample: Record<string, string>; badge: string }) {
+interface Props {
+    template: { id: string | null; name: string; html_content: string; design: Design | null };
+    /** The HTML the design draws: different from the template's when it was changed by hand. */
+    generated: string | null;
+    sampleBody: string;
+    sample: Record<string, string>;
+    badge: string;
+    options: DesignOptions;
+}
+
+export default function TemplateEdit({ template, generated: initiallyGenerated, sampleBody: initialSample, sample, badge, options }: Props) {
     const viewer = useViewer();
-    const form = useForm({ name: template.name, html_content: template.html_content });
+    const form = useForm<{ name: string; html_content: string; design: Design | null }>({ name: template.name, html_content: template.html_content, design: template.design ? withSocial(template.design) : null });
     const insert = useRef<InsertIntoEditor | null>(null);
     const [picking, setPicking] = useState(false);
     const [picture, setPicture] = useState<{ url: string; alt: string } | null>(null);
-    const [device, setDevice] = useState('desktop');
     const [history, setHistory] = useState(false);
     const [preview, setPreview] = useState(template.html_content);
+    const [pane, setPane] = useState(template.design ? 'design' : 'html');
+    const [generated, setGenerated] = useState(initiallyGenerated);
+    const [sampleBody, setSampleBody] = useState(initialSample);
+    const [replaceHandEdits, setReplaceHandEdits] = useState(false);
+    const [pending, setPending] = useState<Design | null>(null);
     const exists = template.id !== null;
+    const design = form.data.design;
+    const handEdited = design !== null && generated !== null && form.data.html_content !== generated;
+
+    const initial = useMemo(() => (template.design && initiallyGenerated !== null ? { design: withSocial(template.design), html: initiallyGenerated, sample: initialSample, preview: '' } : null), [template.design, initiallyGenerated, initialSample]);
+    const { rendered, problem, busy } = useRenderedDesign(design, initial);
+
+    // A new drawing of the design becomes the HTML of the template.
+    useEffect(() => {
+        if (rendered && rendered.html !== generated) {
+            form.setData('html_content', rendered.html);
+            setGenerated(rendered.html);
+            setSampleBody(rendered.sample);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rendered]);
+
+    // Changes made by hand are only replaced once that has been agreed to.
+    const changeDesign = (next: Design) => {
+        if (handEdited && !replaceHandEdits) {
+            setPending(next);
+
+            return;
+        }
+        form.setData('design', next);
+    };
 
     // The preview follows the editor half a second behind, so typing stays smooth.
     useEffect(() => {
@@ -68,12 +108,12 @@ export default function TemplateEdit({ template, sampleBody, sample, badge }: { 
         return () => clearTimeout(timer);
     }, [form.data.html_content]);
 
-    const rendered = useMemo(() => {
-        const merged = preview.includes('{{body}}') ? preview.replaceAll('{{body}}', sampleBody) : preview + sampleBody;
+    const merged = useMemo(() => {
+        const withBody = preview.includes('{{body}}') ? preview.replaceAll('{{body}}', sampleBody) : preview + sampleBody;
 
         // "Powered by newsletter" closes every email that is sent: the preview shows it where it will be.
-        const end = merged.toLowerCase().lastIndexOf('</body>');
-        const complete = end === -1 ? merged + badge : merged.slice(0, end) + badge + merged.slice(end);
+        const end = withBody.toLowerCase().lastIndexOf('</body>');
+        const complete = end === -1 ? withBody + badge : withBody.slice(0, end) + badge + withBody.slice(end);
 
         return Object.entries(sample)
             .reduce((html, [placeholder, value]) => html.replaceAll(`{{${placeholder}}}`, value), complete)
@@ -97,6 +137,7 @@ export default function TemplateEdit({ template, sampleBody, sample, badge }: { 
     };
 
     const issues = useMemo(() => lint(form.data.html_content), [form.data.html_content]);
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -127,7 +168,7 @@ export default function TemplateEdit({ template, sampleBody, sample, badge }: { 
                                 {t('History')}
                             </Button>
                         )}
-                        <Button type="submit" disabled={form.processing}>
+                        <Button type="submit" disabled={form.processing || busy}>
                             {exists ? t('Save') : t('Create')}
                         </Button>
                     </>
@@ -137,44 +178,70 @@ export default function TemplateEdit({ template, sampleBody, sample, badge }: { 
                     <Input id="template-name" required maxLength={255} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
                 </Field>
 
+                {design === null && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3 text-sm">
+                        <span className="flex items-center gap-2 text-muted-foreground">
+                            <Sparkles className="size-4 shrink-0" />
+                            {t('This template is written in HTML. Templates from the gallery also have a Design tab: colours, light or dark, fonts and links, changed without code.')}
+                        </span>
+                        <Button type="button" variant="outline" size="sm" asChild>
+                            <Link href="/templates/starters">{t('Open the gallery')}</Link>
+                        </Button>
+                    </div>
+                )}
+
                 <div className="grid gap-4 xl:grid-cols-2">
-                    <div className="grid gap-2">
-                        <div className="flex h-9 items-center justify-between">
-                            <span className="text-sm font-medium">HTML</span>
-                            <div className="flex items-center gap-3">
-                                <span className="text-xs text-muted-foreground tabular-nums">{(new Blob([form.data.html_content]).size / 1024).toFixed(1)} KB</span>
-                                <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)} title={t('Choose a picture from the media library, or upload one: it is written where the cursor is.')}>
-                                    <ImagePlus className="size-4" />
-                                    {t('Insert image')}
-                                </Button>
+                    <div className="grid min-w-0 gap-2">
+                        <div className="flex h-9 items-center justify-between gap-2">
+                            {design !== null ? (
+                                <Tabs value={pane} onValueChange={setPane}>
+                                    <TabsList>
+                                        <TabsTrigger value="design">
+                                            <Paintbrush className="size-4" />
+                                            {t('Design')}
+                                        </TabsTrigger>
+                                        <TabsTrigger value="html">
+                                            <Code className="size-4" />
+                                            HTML
+                                        </TabsTrigger>
+                                    </TabsList>
+                                </Tabs>
+                            ) : (
+                                <span className="text-sm font-medium">HTML</span>
+                            )}
+                            {pane === 'html' || design === null ? (
+                                <div className="flex items-center gap-3">
+                                    <span className="text-xs text-muted-foreground tabular-nums">{(new Blob([form.data.html_content]).size / 1024).toFixed(1)} KB</span>
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)} title={t('Choose a picture from the media library, or upload one: it is written where the cursor is.')}>
+                                        <ImagePlus className="size-4" />
+                                        {t('Insert image')}
+                                    </Button>
+                                </div>
+                            ) : (
+                                problem && <span className="truncate text-xs text-destructive">{problem.message}</span>
+                            )}
+                        </div>
+                        {design !== null && pane === 'design' ? (
+                            <div className="h-[66vh] overflow-y-auto rounded-md border p-4">
+                                {handEdited && (
+                                    <div className="mb-5 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                                        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+                                        {t('The HTML was changed by hand. Changing the design draws it again and replaces those changes: you will be asked first.')}
+                                    </div>
+                                )}
+                                <DesignPanel design={design} onChange={changeDesign} options={options} showLayout errors={{ ...problem?.errors, ...errors }} />
                             </div>
-                        </div>
-                        <div className={cn('h-[62vh] overflow-hidden rounded-md border', form.errors.html_content && 'border-destructive')}>
-                            <Suspense fallback={<Skeleton className="h-full w-full rounded-none" />}>
-                                <CodeEditor value={form.data.html_content} onChange={(value) => form.setData('html_content', value)} insertRef={insert} />
-                            </Suspense>
-                        </div>
+                        ) : (
+                            <div className={cn('h-[66vh] overflow-hidden rounded-md border', form.errors.html_content && 'border-destructive')}>
+                                <Suspense fallback={<Skeleton className="h-full w-full rounded-none" />}>
+                                    <CodeEditor value={form.data.html_content} onChange={(value) => form.setData('html_content', value)} insertRef={insert} />
+                                </Suspense>
+                            </div>
+                        )}
                         {form.errors.html_content && <p className="text-xs font-medium text-destructive">{form.errors.html_content}</p>}
                     </div>
 
-                    <div className="grid gap-2">
-                        <div className="flex h-9 items-center justify-between">
-                            <span className="text-sm font-medium">{t('Preview')}</span>
-                            <Tabs value={device} onValueChange={setDevice}>
-                                <TabsList>
-                                    <TabsTrigger value="desktop" aria-label={t('Desktop')}>
-                                        <Monitor className="size-4" />
-                                    </TabsTrigger>
-                                    <TabsTrigger value="mobile" aria-label={t('Phone')}>
-                                        <Smartphone className="size-4" />
-                                    </TabsTrigger>
-                                </TabsList>
-                            </Tabs>
-                        </div>
-                        <div className="flex h-[62vh] justify-center overflow-hidden rounded-md border bg-muted/40">
-                            <EmailFrame srcDoc={rendered} className={device === 'mobile' ? 'max-w-[390px] border-x' : undefined} />
-                        </div>
-                    </div>
+                    <DesignPreview srcDoc={merged} mode={design?.mode ?? 'light'} busy={busy} className="h-[calc(66vh+2.75rem)]" />
                 </div>
 
                 {issues.length > 0 && (
@@ -190,6 +257,20 @@ export default function TemplateEdit({ template, sampleBody, sample, badge }: { 
                 {exists && <VersionHistory basePath={`/templates/${template.id}/versions`} open={history} onOpenChange={setHistory} />}
             </Page>
             <MediaPicker open={picking} onOpenChange={setPicking} onSelect={(url) => setPicture({ url, alt: '' })} />
+            <Confirm
+                open={pending !== null}
+                onOpenChange={(open) => !open && setPending(null)}
+                title={t('Replace the changes made by hand?')}
+                description={t('The HTML of this template was changed by hand. Applying the design draws it again from the design, and those changes are lost — unless you bring them back from the history.')}
+                confirmLabel={t('Apply the design')}
+                onConfirm={() => {
+                    setReplaceHandEdits(true);
+                    if (pending) {
+                        form.setData('design', pending);
+                    }
+                    setPending(null);
+                }}
+            />
             <Dialog open={picture !== null} onOpenChange={(open) => !open && setPicture(null)}>
                 <DialogContent>
                     {/* A form of its own: sending it must not save the template behind it. */}

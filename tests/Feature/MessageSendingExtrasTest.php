@@ -225,12 +225,13 @@ class MessageSendingExtrasTest extends TestCase
             $items->map(fn (array $item): string => $item['level'])->all(),
         );
         $this->assertSame('{{first_name}}, {{field.city}}', $items['merge_tags']['detail']);
+        $this->assertStringContainsString('1 link still leads to example.com.', $items['links']['detail'], 'the sample address of a ready-made section');
         $this->assertTrue(MessageChecklist::blocks($items->all()));
 
         Subscriber::factory()->confirmed()->create();
         Settings::set('organisation.address', 'Via Roma 1, Milano');
         $template->update(['html_content' => '<html><body>{{body}}<p>{{organisation_address}} <a href="{{unsubscribe_url}}">Leave</a></p></body></html>']);
-        $message->update(['preheader' => 'Soon', 'html_content' => '<p><a href="https://example.com">Fine</a> <img src="a.png" alt="A"> '.str_repeat('x', MessageChecklist::GMAIL_CLIP_BYTES).'</p>']);
+        $message->update(['preheader' => 'Soon', 'html_content' => '<p><a href="https://acme.test/news">Fine</a> <img src="a.png" alt="A"> '.str_repeat('x', MessageChecklist::GMAIL_CLIP_BYTES).'</p>']);
 
         $items = collect(MessageChecklist::for($message->fresh()))->keyBy('key');
 

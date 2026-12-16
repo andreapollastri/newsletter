@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Template;
-use App\Support\BrandKit;
 use App\Support\EmailBlocks;
+use App\Support\EmailTheme;
 use App\Support\NewsletterHtml;
 use App\Support\Organisation;
 use App\Support\StarterTemplates;
+use App\Support\TemplateDesign;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,13 +50,7 @@ class TemplateController extends Controller
     {
         $this->authorize('create', Template::class);
 
-        return Inertia::render('templates/edit', [
-            'template' => ['id' => null, 'name' => '', 'html_content' => self::starter()],
-            'sampleBody' => NewsletterHtml::SAMPLE_BODY,
-            'sample' => self::sample(),
-            // "Powered by newsletter": added to every email when it is sent, so the preview shows it too.
-            'badge' => NewsletterHtml::badge(),
-        ]);
+        return Inertia::render('templates/edit', self::editorProps(['id' => null, 'name' => '', 'html_content' => self::starter(), 'design' => null]));
     }
 
     public function store(Request $request): RedirectResponse
@@ -70,12 +66,31 @@ class TemplateController extends Controller
     {
         $this->authorize('update', $template);
 
-        return Inertia::render('templates/edit', [
-            'template' => ['id' => $template->id, 'name' => $template->name, 'html_content' => $template->html_content],
-            'sampleBody' => NewsletterHtml::SAMPLE_BODY,
+        $design = $template->hasDesign() ? TemplateDesign::normalise($template->design) : null;
+
+        return Inertia::render('templates/edit', self::editorProps(['id' => $template->id, 'name' => $template->name, 'html_content' => $template->html_content, 'design' => $design]));
+    }
+
+    /**
+     * What the template editor needs. A template with a design also gets the HTML its design draws —
+     * to tell when the HTML was changed by hand — and a sample message in its colours.
+     *
+     * @param  array{id: ?string, name: string, html_content: string, design: array<string, mixed>|null}  $template
+     * @return array<string, mixed>
+     */
+    private static function editorProps(array $template): array
+    {
+        $design = $template['design'];
+
+        return [
+            'template' => $template,
+            'generated' => $design === null ? null : StarterTemplates::html($design),
+            'sampleBody' => $design === null ? NewsletterHtml::SAMPLE_BODY : EmailBlocks::render(EmailBlocks::sample(), TemplateDesign::theme($design)),
             'sample' => self::sample(),
+            // "Powered by newsletter": added to every email when it is sent, so the preview shows it too.
             'badge' => NewsletterHtml::badge(),
-        ]);
+            'options' => TemplateDesign::options(),
+        ];
     }
 
     /**
@@ -116,7 +131,7 @@ class TemplateController extends Controller
             $name = "{$base} {$n}";
         }
 
-        $copy = Template::create(['name' => $name, 'html_content' => $template->html_content, 'placeholders' => $template->placeholders]);
+        $copy = Template::create(['name' => $name, 'html_content' => $template->html_content, 'placeholders' => $template->placeholders, 'design' => $template->design]);
 
         return redirect()->route('templates.edit', $copy)->with('success', __('Template duplicated.'));
     }
@@ -129,46 +144,56 @@ class TemplateController extends Controller
         $this->authorize('create', Template::class);
 
         return Inertia::render('templates/starters', [
-            'starters' => collect(StarterTemplates::catalogue())->map(fn (array $starter, string $key): array => ['key' => $key, 'colours' => StarterTemplates::colours($key)] + $starter)->values(),
+            'starters' => collect(StarterTemplates::catalogue())->map(fn (array $starter, string $key): array => ['key' => $key, 'design' => TemplateDesign::defaults($key)] + $starter)->values(),
+            'options' => TemplateDesign::options(),
             'canEditBrand' => request()->user()->can('settings.manage'),
         ]);
     }
 
     /**
-     * A starter with sample content, in the colours of the query string where it gives any.
+     * A starter with sample content, light or dark as the query string asks.
      */
     public function starterPreview(Request $request, string $starter): HttpResponse
     {
         abort_unless($request->user()->can('templates.view') && StarterTemplates::exists($starter), 404);
 
-        $brand = BrandKit::get();
-        $colours = StarterTemplates::onlyColours($request->query()) + StarterTemplates::colours($starter, $brand);
+        $design = TemplateDesign::defaults($starter);
+        if (in_array($request->query('mode'), EmailTheme::MODES, true)) {
+            $design['mode'] = $request->query('mode');
+        }
 
-        return $this->sandboxed(NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::withBadge(NewsletterHtml::mergeIntoTemplate(
-                StarterTemplates::html($starter, $brand, $colours),
-                // The sample is written in the colours of the template, as a message in blocks would be.
-                EmailBlocks::render(EmailBlocks::sample(), ['accent' => $colours['primary'], 'text' => $colours['text'], 'surface' => $colours['surface']] + $brand),
-            )),
-            $request->user()->name,
-            $request->user()->email,
-            '#',
-        ));
+        return $this->sandboxed($this->showcase($design, $request));
     }
 
     /**
-     * Adds a starter to the templates, as HTML that can be edited like any other. Colours chosen in
-     * the gallery replace those of the brand kit, for this template only.
+     * A design being changed — in the gallery or in the Design panel of the editor — drawn: the HTML of
+     * the template, a sample message in its colours, and both together as a recipient would see them.
+     */
+    public function design(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('templates.manage'), 403);
+
+        $design = TemplateDesign::validate((array) $request->input('design', []));
+
+        return response()->json([
+            'design' => $design,
+            'html' => StarterTemplates::html($design),
+            'sample' => EmailBlocks::render(EmailBlocks::sample(), TemplateDesign::theme($design)),
+            'preview' => $this->showcase($design, $request),
+        ]);
+    }
+
+    /**
+     * Adds a starter to the templates, with its design: what was chosen in the gallery, the brand kit
+     * for the rest. Its HTML can be edited like any other, and its design changed in the editor.
      */
     public function useStarter(Request $request, string $starter): RedirectResponse
     {
         $this->authorize('create', Template::class);
         abort_unless(StarterTemplates::exists($starter), 404);
 
-        $data = $request->validate([
-            'colours' => ['sometimes', 'array:'.implode(',', StarterTemplates::COLOURS)],
-            'colours.*' => ['string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-        ]);
+        $request->validate(['design' => ['sometimes', 'array']]);
+        $design = TemplateDesign::validate((array) $request->input('design', []), $starter);
 
         $base = StarterTemplates::catalogue()[$starter]['name'];
         $name = $base;
@@ -178,11 +203,30 @@ class TemplateController extends Controller
 
         $template = Template::create([
             'name' => $name,
-            'html_content' => StarterTemplates::html($starter, null, $data['colours'] ?? []),
+            'html_content' => StarterTemplates::html($design),
+            'design' => $design,
             'placeholders' => ['body', 'unsubscribe_url', 'preferences_url', 'view_in_browser_url', 'organisation_name', 'organisation_address'],
         ]);
 
-        return redirect()->route('templates.edit', $template)->with('success', __('Template added. It is yours now: change whatever you like.'));
+        return redirect()->route('templates.edit', $template)->with('success', __('Template added. Change its design or its HTML whenever you like.'));
+    }
+
+    /**
+     * A design with the sample message inside, as the person looking at it would receive it.
+     *
+     * @param  array<string, mixed>  $design
+     */
+    private function showcase(array $design, Request $request): string
+    {
+        return NewsletterHtml::fillPlaceholders(
+            NewsletterHtml::withBadge(NewsletterHtml::mergeIntoTemplate(
+                StarterTemplates::html($design),
+                EmailBlocks::render(EmailBlocks::sample(), TemplateDesign::theme(TemplateDesign::normalise($design))),
+            )),
+            $request->user()->name,
+            $request->user()->email,
+            '#',
+        );
     }
 
     private function sandboxed(string $html): HttpResponse
@@ -216,18 +260,26 @@ class TemplateController extends Controller
     }
 
     /**
-     * @return array{name: string, html_content: string, placeholders: list<string>}
+     * The design is kept when the request says nothing of it, taken away when it sends none.
+     *
+     * @return array{name: string, html_content: string, placeholders: list<string>, design?: array<string, mixed>|null}
      */
     private function validated(Request $request, ?Template $template = null): array
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('templates', 'name')->ignore($template)],
             'html_content' => ['required', 'string'],
+            'design' => ['nullable', 'array'],
         ]);
 
         preg_match_all('/\{\{\s*([a-z_]+)\s*\}\}/', $data['html_content'], $matches);
+        $data['placeholders'] = array_values(array_unique($matches[1]));
 
-        return $data + ['placeholders' => array_values(array_unique($matches[1]))];
+        if ($request->exists('design')) {
+            $data['design'] = is_array($data['design'] ?? null) ? TemplateDesign::validate($data['design']) : null;
+        }
+
+        return $data;
     }
 
     private static function starter(): string

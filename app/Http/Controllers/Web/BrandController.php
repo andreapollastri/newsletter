@@ -10,6 +10,7 @@ use App\Support\EmailBlocks;
 use App\Support\NewsletterHtml;
 use App\Support\Settings;
 use App\Support\StarterTemplates;
+use App\Support\TemplateDesign;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -64,8 +65,13 @@ class BrandController extends Controller
                 ->header('X-Robots-Tag', 'noindex');
         }
 
+        $design = TemplateDesign::defaults('aurora', $brand);
+
         return response(NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::withBadge(NewsletterHtml::mergeIntoTemplate(StarterTemplates::html('banner', $brand), EmailBlocks::render(EmailBlocks::sample(), $brand))),
+            NewsletterHtml::withBadge(NewsletterHtml::mergeIntoTemplate(
+                BrandKit::previewing($brand, fn (): string => StarterTemplates::html($design)),
+                EmailBlocks::render(EmailBlocks::sample(), BrandKit::previewing($brand, fn (): array => TemplateDesign::theme(TemplateDesign::normalise($design)))),
+            )),
             $request->user()->name,
             $request->user()->email,
             '#',

@@ -8,10 +8,11 @@ use App\Models\Template;
 use App\Models\User;
 use App\Support\BrandKit;
 use App\Support\EmailBlocks;
-use App\Support\NewsletterHtml;
+use App\Support\EmailTheme;
 use App\Support\Permissions;
 use App\Support\Settings;
 use App\Support\StarterTemplates;
+use App\Support\TemplateDesign;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -19,8 +20,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * Messages written in blocks, the brand kit they are drawn with, saved blocks, the media library and
- * the gallery of starter templates.
+ * Messages written in blocks, the brand kit and template designs they are drawn with, saved blocks,
+ * the media library and the gallery of starter templates.
  */
 class BlockEditorTest extends TestCase
 {
@@ -91,6 +92,15 @@ class BlockEditorTest extends TestCase
             [['type' => 'image', 'src' => 'https://example.com/a.png', 'href' => 'data:text/html,x']],
             [['type' => 'heading', 'text' => '   ']],
             [['type' => 'video', 'src' => 'https://example.com/v.mp4']],
+            [['type' => 'hero', 'title' => '']],
+            [['type' => 'hero', 'title' => 'Sale', 'label' => 'Shop']],
+            [['type' => 'hero', 'title' => 'Sale', 'background' => 'image']],
+            [['type' => 'card', 'title' => ' ', 'text' => 'No title']],
+            [['type' => 'quote', 'text' => '', 'author' => 'Ada']],
+            [['type' => 'stats', 'items' => []]],
+            [['type' => 'stats', 'items' => array_fill(0, 5, ['value' => '1', 'label' => 'x'])]],
+            [['type' => 'coupon', 'code' => '', 'title' => '20% off']],
+            [['type' => 'html', 'html' => str_repeat('x', 100_001)]],
             array_fill(0, EmailBlocks::MAX_BLOCKS + 1, ['type' => 'divider']),
             [],
         ] as $blocks) {
@@ -141,6 +151,39 @@ class BlockEditorTest extends TestCase
         $this->assertStringContainsString('In blocks</h2>', $message->html_content);
     }
 
+    public function test_the_new_blocks_are_kept_as_they_are_made_and_drawn(): void
+    {
+        $message = Message::factory()->withTemplate()->create();
+
+        $this->put("/messages/{$message->id}", $this->payload($message, [
+            ['type' => 'hero', 'kicker' => 'New', 'title' => 'Autumn blend', 'text' => "Roasted\nslowly", 'label' => 'Order', 'href' => 'https://acme.test/order', 'background' => 'gradient', 'align' => 'center', 'onclick' => 'x'],
+            ['type' => 'card', 'image' => 'https://cdn.example.com/cup.png', 'alt' => 'A cup', 'title' => 'The cup', 'text' => 'Handmade.', 'meta' => '€ 29', 'label' => 'Buy', 'href' => 'https://acme.test/cup', 'layout' => 'side'],
+            ['type' => 'quote', 'text' => 'Best coffee in town.', 'author' => 'Ada', 'role' => 'CEO', 'style' => 'highlight'],
+            ['type' => 'stats', 'items' => [['value' => '12k', 'label' => 'Readers'], ['value' => '', 'label' => 'Left out'], ['value' => '48%', 'label' => 'Open rate']]],
+            ['type' => 'coupon', 'code' => 'WELCOME20', 'title' => '20% off', 'text' => 'Until Friday', 'label' => 'Use it', 'href' => 'https://acme.test/shop'],
+            ['type' => 'html', 'html' => '<table id="mine"><tr><td style="color:#ff0000">{{name}}</td></tr></table>'],
+        ]))->assertSessionHasNoErrors();
+
+        $message->refresh();
+        $html = $message->html_content;
+
+        $this->assertArrayNotHasKey('onclick', $message->blocks[0]);
+        $this->assertSame([['value' => '12k', 'label' => 'Readers'], ['value' => '48%', 'label' => 'Open rate']], $message->blocks[3]['items'], 'a figure without a value is left out');
+        $this->assertStringContainsString('Autumn blend', $html);
+        $this->assertStringContainsString("Roasted<br>\nslowly", $html);
+        $this->assertStringContainsString('linear-gradient(135deg', $html);
+        $this->assertStringContainsString('href="https://acme.test/order"', $html);
+        $this->assertStringContainsString('alt="A cup"', $html);
+        $this->assertStringContainsString('€ 29', $html);
+        $this->assertStringContainsString('Best coffee in town.', $html);
+        $this->assertStringContainsString('48%', $html);
+        $this->assertStringNotContainsString('Left out', $html);
+        $this->assertStringContainsString('WELCOME20', $html);
+        $this->assertStringContainsString('<table id="mine"><tr><td style="color:#ff0000">{{name}}</td></tr></table>', $html, 'the HTML block is sent as it is written');
+
+        $this->get("/messages/{$message->id}/edit")->assertInertia(fn (Assert $page) => $page->has('message.blocks', 6)->where('message.blocks.5.type', 'html'));
+    }
+
     public function test_the_brand_kit_colours_what_blocks_and_starters_produce(): void
     {
         $this->put('/brand', ['accent' => '#FFDD00', 'text' => '#101010', 'background' => '#eeeeee', 'surface' => '#ffffff', 'font' => 'georgia', 'radius' => 12, 'logo_url' => ''])->assertSessionHas('success');
@@ -152,7 +195,7 @@ class BlockEditorTest extends TestCase
         $this->assertStringContainsString('color:#111827', $html, 'dark text on a light accent');
         $this->assertStringContainsString('border-radius:12px', $html);
         $this->assertStringContainsString('Georgia', $html);
-        $this->assertStringContainsString('#ffdd00', StarterTemplates::html('banner'));
+        $this->assertStringContainsString('#ffdd00', StarterTemplates::html('aurora'));
         $this->assertSame('#ffffff', BrandKit::inkOn('#1d4ed8'));
 
         $this->put('/brand', ['accent' => 'red;}', 'text' => '#101010', 'background' => '#eeeeee', 'surface' => '#ffffff', 'font' => 'comic', 'radius' => 99, 'logo_url' => 'javascript:x'])
@@ -189,72 +232,151 @@ class BlockEditorTest extends TestCase
     {
         $this->get('/templates/starters')->assertInertia(fn (Assert $page) => $page
             ->component('templates/starters')
-            ->has('starters', 12)
-            ->where('starters.0.colours', ['primary' => '#2563eb', 'secondary' => '#0f172a', 'background' => '#f3f4f6', 'surface' => '#ffffff', 'text' => '#1f2937']));
+            ->has('starters', 10)
+            ->where('starters.0.key', 'essential')
+            ->where('starters.0.design.colours', ['primary' => '#2563eb', 'secondary' => '#0f172a', 'background' => '#f3f4f6', 'surface' => '#ffffff', 'text' => '#1f2937'])
+            ->has('options.layouts', 10));
 
         foreach (array_keys(StarterTemplates::catalogue()) as $key) {
-            $html = StarterTemplates::html($key);
-            foreach (['{{unsubscribe_url}}', '{{preferences_url}}', '{{organisation_address}}', 'role="presentation"'] as $needed) {
-                $this->assertStringContainsString($needed, $html, "{$key} lacks {$needed}");
+            foreach (EmailTheme::MODES as $mode) {
+                $html = StarterTemplates::html(['mode' => $mode] + TemplateDesign::defaults($key));
+                foreach (['{{unsubscribe_url}}', '{{preferences_url}}', '{{organisation_address}}', 'role="presentation"'] as $needed) {
+                    $this->assertStringContainsString($needed, $html, "{$key} ({$mode}) lacks {$needed}");
+                }
+                // Once and only once: a second one — in the comment that lists the colours, say — would print the message twice.
+                $this->assertSame(1, substr_count($html, '{{body}}'), "{$key} ({$mode}) must hold the body exactly once");
             }
-            // Once and only once: a second one — in the comment that lists the colours, say — would print the message twice.
-            $this->assertSame(1, substr_count($html, '{{body}}'), "{$key} must hold the body exactly once");
 
-            $preview = $this->get("/templates/starters/{$key}/preview")->assertOk();
+            $preview = $this->get("/templates/starters/{$key}/preview?mode=dark")->assertOk();
             $this->assertStringContainsString('sandbox', $preview->headers->get('Content-Security-Policy'));
             $this->assertStringNotContainsString('{{', $preview->getContent(), "{$key} leaves a merge tag in its preview");
         }
 
-        $this->post('/templates/starters/banner')->assertRedirect();
-        $this->post('/templates/starters/banner')->assertRedirect();
+        $this->post('/templates/starters/aurora')->assertRedirect();
+        $this->post('/templates/starters/aurora')->assertRedirect();
         $this->post('/templates/starters/nope')->assertNotFound();
 
-        $this->assertSame(['Banner', 'Banner 2'], Template::query()->where('name', 'like', 'Banner%')->orderBy('name')->pluck('name')->all());
-        $this->assertSame(StarterTemplates::html('banner'), Template::query()->where('name', 'Banner')->sole()->html_content);
+        $this->assertSame(['Aurora', 'Aurora 2'], Template::query()->where('name', 'like', 'Aurora%')->orderBy('name')->pluck('name')->all());
+        $aurora = Template::query()->where('name', 'Aurora')->sole();
+        $this->assertSame(StarterTemplates::html('aurora'), $aurora->html_content);
+        $this->assertEquals(TemplateDesign::defaults('aurora'), $aurora->design, 'the template keeps the design it was drawn from');
+
+        $this->get("/templates/{$aurora->id}/edit")->assertInertia(fn (Assert $page) => $page
+            ->component('templates/edit')
+            ->where('template.design.layout', 'aurora')
+            ->where('generated', $aurora->html_content)
+            ->has('options.layouts', 10));
 
         $this->asAnalyst();
         $this->get('/templates/starters')->assertForbidden();
-        $this->post('/templates/starters/banner')->assertForbidden();
+        $this->post('/templates/starters/aurora')->assertForbidden();
     }
 
-    public function test_a_starter_takes_the_colours_chosen_in_the_gallery(): void
+    public function test_a_starter_takes_the_design_chosen_in_the_gallery(): void
     {
-        $colours = ['primary' => '#B91C1C', 'secondary' => '#fde68a', 'background' => '#fff7ed', 'surface' => '#fffbeb', 'text' => '#292524'];
+        $this->post('/templates/starters/duo', ['design' => [
+            // The address says which layout: the one in the design is not taken.
+            'layout' => 'neon',
+            'mode' => 'auto',
+            'colours' => ['primary' => '#B91C1C', 'secondary' => '#fde68a'],
+            'heading_font' => 'georgia',
+            'tagline' => 'Weekly notes on coffee',
+            'social' => ['instagram' => 'https://instagram.com/acme'],
+            'footer_note' => 'You get this because you love coffee.',
+        ]])->assertRedirect();
 
-        // The template itself: the "Powered by newsletter" mark that closes every preview has colours of its own.
-        $preview = str_replace(NewsletterHtml::badge(), '', $this->get('/templates/starters/duo/preview?'.http_build_query($colours + ['font' => 'x', 'junk' => '#000000']))->assertOk()->getContent());
-        $this->assertStringContainsString('bgcolor="#fde68a"', $preview, 'the band takes the secondary colour');
-        $this->assertStringContainsString('background-color:#b91c1c', $preview, 'the rule and the button take the primary colour');
-        $this->assertStringNotContainsString('#2563eb', $preview);
+        $template = Template::query()->where('name', 'Duo')->sole();
+        $html = $template->html_content;
 
-        $this->post('/templates/starters/duo', ['colours' => $colours])->assertRedirect();
-        $html = Template::query()->where('name', 'Duo')->sole()->html_content;
-
-        // The colours are listed, with what each one does, in a comment at the top of the HTML.
-        $this->assertMatchesRegularExpression('/<!--.*primary\s+#b91c1c\s+bands, links, buttons.*on secondary\s+#111827.*-->/s', $html);
-        $this->assertStringContainsString('<!-- HEADER', $html);
-        $this->assertStringContainsString('<!-- FOOTER', $html);
+        $this->assertSame(['duo', 'auto', '#b91c1c'], [$template->design['layout'], $template->design['mode'], $template->design['colours']['primary']]);
+        $this->assertSame('#f3f4f6', $template->design['colours']['background'], 'a colour left out comes from the brand kit');
+        $this->assertSame(StarterTemplates::html($template->design), $html);
+        $this->assertStringContainsString('bgcolor="#fde68a"', $html, 'the band takes the secondary colour');
+        $this->assertStringContainsString('content="light dark"', $html);
+        $this->assertStringContainsString('Weekly notes on coffee', $html);
+        $this->assertStringContainsString('href="https://instagram.com/acme"', $html);
+        $this->assertStringContainsString('You get this because you love coffee.', $html);
+        $this->assertStringContainsString('Georgia', $html);
         $this->assertStringNotContainsString('#2563eb', $html);
-        $this->assertStringNotContainsString('#0f172a', $html);
+        // The colours are listed, with what each one does, in a comment at the top of the HTML.
+        $this->assertMatchesRegularExpression('/<!--.*primary\s+#b91c1c\s+bands, links, buttons.*-->/s', $html);
 
-        // A colour left out comes from the brand kit; one that is not a colour is refused.
-        $this->post('/templates/starters/banner', ['colours' => ['primary' => '#16a34a']])->assertRedirect();
-        $banner = Template::query()->where('name', 'Banner')->sole()->html_content;
-        $this->assertStringContainsString('bgcolor="#16a34a"', $banner);
-        $this->assertStringContainsString('#f3f4f6', $banner);
-
-        $this->post('/templates/starters/banner', ['colours' => ['primary' => 'red;}</style>']])->assertSessionHasErrors('colours.primary');
-        $this->post('/templates/starters/banner', ['colours' => ['accent' => '#16a34a']])->assertSessionHasErrors('colours');
-        // In the preview, a colour that is not one is left out, never written into the page.
-        $this->assertStringNotContainsString('<script>', $this->get('/templates/starters/banner/preview?primary='.urlencode('red;}</style><script>'))->assertOk()->getContent());
-        $this->assertSame(1, Template::query()->where('name', 'like', 'Banner%')->count());
+        $this->post('/templates/starters/aurora', ['design' => ['colours' => ['primary' => 'red;}</style>']]])->assertSessionHasErrors('design.colours.primary');
+        $this->post('/templates/starters/aurora', ['design' => ['colours' => ['accent' => '#16a34a']]])->assertSessionHasErrors('design.colours');
+        $this->post('/templates/starters/aurora', ['design' => ['mode' => 'sepia']])->assertSessionHasErrors('design.mode');
+        $this->post('/templates/starters/aurora', ['design' => ['social' => ['instagram' => 'javascript:alert(1)']]])->assertSessionHasErrors('design.social.instagram');
+        $this->assertSame(0, Template::query()->where('name', 'like', 'Aurora%')->count());
     }
 
-    public function test_midnight_keeps_its_dark_colours_whatever_the_brand_kit(): void
+    public function test_the_design_panel_draws_a_design_as_it_changes(): void
     {
-        $this->assertSame(['background' => '#0b1120', 'surface' => '#111827', 'text' => '#e5e7eb', 'primary' => '#2563eb', 'secondary' => '#0f172a'], StarterTemplates::colours('midnight'));
-        $this->assertStringContainsString('content="dark"', StarterTemplates::html('midnight'));
+        $response = $this->postJson('/templates/design', ['design' => ['layout' => 'neon', 'mode' => 'auto', 'tagline' => 'Weekly notes', 'social' => ['instagram' => 'https://instagram.com/acme']]])->assertOk();
+
+        $this->assertSame('auto', $response->json('design.mode'));
+        $this->assertSame(TemplateDesign::defaults('neon')['colours'], $response->json('design.colours'));
+        $this->assertStringContainsString('@media (prefers-color-scheme: dark)', $response->json('html'));
+        $this->assertStringContainsString('Weekly notes', $response->json('html'));
+        $this->assertStringContainsString('href="https://instagram.com/acme"', $response->json('html'));
+        $this->assertStringContainsString('Your headline goes here', $response->json('sample'));
+        $this->assertStringNotContainsString('{{', $response->json('preview'));
+
+        $this->postJson('/templates/design', ['design' => ['colours' => ['primary' => 'red;}</style>']]])->assertStatus(422)->assertJsonValidationErrors('design.colours.primary');
+        $this->postJson('/templates/design', ['design' => ['layout' => 'nope']])->assertStatus(422)->assertJsonValidationErrors('design.layout');
+        $this->postJson('/templates/design', ['design' => ['social' => ['myspace' => 'https://myspace.com/acme']]])->assertStatus(422)->assertJsonValidationErrors('design.social');
+
+        $this->asAnalyst();
+        $this->postJson('/templates/design', ['design' => []])->assertForbidden();
+    }
+
+    public function test_a_template_is_light_dark_or_automatic_and_its_blocks_follow(): void
+    {
+        $this->assertStringContainsString('content="dark"', StarterTemplates::html('neon'), 'neon is dark by design');
         $this->assertStringContainsString('content="light"', StarterTemplates::html('essential'));
+        $this->assertStringNotContainsString('prefers-color-scheme', StarterTemplates::html('essential'));
+
+        $auto = ['mode' => 'auto'] + TemplateDesign::defaults('essential');
+        $html = StarterTemplates::html($auto);
+        $this->assertStringContainsString('content="light dark"', $html);
+        $this->assertStringContainsString(".nl-bg { background-color: {$auto['dark']['background']} !important; }", $html);
+        $this->assertStringContainsString('[data-ogsc]', $html, 'Outlook.com marks what it darkens itself');
+
+        // Blocks take the colours of the template they go in: light text on a dark one.
+        $dark = TemplateDesign::theme(['mode' => 'dark'] + TemplateDesign::defaults('essential'));
+        $this->assertTrue(BrandKit::isDark($dark['surface']));
+        $this->assertFalse(BrandKit::isDark($dark['heading']));
+        $this->assertStringContainsString("color:{$dark['heading']}", EmailBlocks::render([['type' => 'heading', 'text' => 'Hi', 'level' => 2, 'align' => 'left']], $dark));
+
+        // In dark mode the label of a filled button keeps the colour that reads on its fill.
+        $button = EmailBlocks::render([['type' => 'button', 'label' => 'Go', 'href' => 'https://acme.test', 'align' => 'left', 'style' => 'filled']], TemplateDesign::theme($auto));
+        $this->assertStringContainsString('color:#ffffff !important', $button);
+    }
+
+    public function test_changing_the_design_restyles_the_drafts_written_in_blocks_and_never_what_was_sent(): void
+    {
+        $this->post('/templates/starters/essential')->assertRedirect();
+        $template = Template::query()->where('name', 'Essential')->sole();
+        $blocks = [['type' => 'button', 'label' => 'Go', 'href' => 'https://acme.test', 'align' => 'left', 'style' => 'filled']];
+        $draft = Message::factory()->create(['template_id' => $template->id, 'blocks' => $blocks, 'html_content' => EmailBlocks::render(EmailBlocks::normalise($blocks), EmailTheme::forTemplate($template))]);
+        $sent = Message::factory()->sent()->create(['template_id' => $template->id, 'blocks' => $blocks, 'html_content' => '<p>As it went out</p>']);
+        $this->assertStringContainsString('bgcolor="#2563eb"', $draft->html_content);
+
+        $design = $template->design;
+        $design['colours']['primary'] = '#16a34a';
+        $this->put("/templates/{$template->id}", ['name' => 'Essential', 'html_content' => StarterTemplates::html($design), 'design' => $design])->assertSessionHasNoErrors();
+
+        $this->assertSame('#16a34a', $template->refresh()->design['colours']['primary']);
+        $this->assertStringContainsString('bgcolor="#16a34a"', $draft->refresh()->html_content);
+        $this->assertSame('<p>As it went out</p>', $sent->refresh()->html_content);
+
+        // Saved without a design, the template keeps it; sent with none, it becomes a template written by hand.
+        $this->put("/templates/{$template->id}", ['name' => 'Essential', 'html_content' => '<p>{{body}}</p>'])->assertSessionHasNoErrors();
+        $this->assertTrue($template->refresh()->hasDesign());
+
+        $this->put("/templates/{$template->id}", ['name' => 'Essential', 'html_content' => '<p>{{body}}</p>', 'design' => null])->assertSessionHasNoErrors();
+        $this->assertFalse($template->refresh()->hasDesign());
+        $this->assertStringContainsString('bgcolor="#2563eb"', $draft->refresh()->html_content, 'back to the colours of the brand kit');
+
+        $this->put("/templates/{$template->id}", ['name' => 'Essential', 'html_content' => '<p>{{body}}</p>', 'design' => ['radius' => 99]])->assertSessionHasErrors('design.radius');
     }
 
     public function test_the_media_library_keeps_pictures_and_only_pictures(): void

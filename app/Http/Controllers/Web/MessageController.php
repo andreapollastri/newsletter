@@ -24,6 +24,7 @@ use App\Services\MessageDispatchService;
 use App\Services\MessageRenderer;
 use App\Services\Reports\MessageReport;
 use App\Support\EmailBlocks;
+use App\Support\EmailTheme;
 use App\Support\MessageChecklist;
 use App\Support\NewsletterHtml;
 use App\Support\PlainText;
@@ -314,16 +315,19 @@ class MessageController extends Controller
             'body' => ['sometimes', 'boolean'],
         ]);
 
+        // Blocks take the colours and fonts of the template they are drawn in.
+        $template = isset($data['template_id']) ? Template::query()->find($data['template_id']) : null;
+        $body = EmailBlocks::render(EmailBlocks::normalise($data['blocks']), EmailTheme::forTemplate($template));
+
         // Only the body, as HTML to keep editing as text or to write the plain-text version from.
         if ($data['body'] ?? false) {
-            return response()->json(['html' => EmailBlocks::render(EmailBlocks::normalise($data['blocks']))]);
+            return response()->json(['html' => $body]);
         }
 
-        $template = isset($data['template_id']) ? Template::query()->find($data['template_id']) : null;
         $user = $request->user();
 
         return response(NewsletterHtml::fillPlaceholders(
-            NewsletterHtml::withBadge(NewsletterHtml::absolutizeImageSources(NewsletterHtml::mergeIntoTemplate($template?->html_content, EmailBlocks::render(EmailBlocks::normalise($data['blocks']))))),
+            NewsletterHtml::withBadge(NewsletterHtml::absolutizeImageSources(NewsletterHtml::mergeIntoTemplate($template?->html_content, $body))),
             $user->name,
             $user->email,
             '#',
@@ -641,7 +645,7 @@ class MessageController extends Controller
                 'campaign_id' => $data['campaign_id'],
                 'template_id' => $data['template_id'],
                 'subject' => $data['subject'],
-                'html_content' => $blocks === null ? $data['html_content'] : EmailBlocks::render($blocks),
+                'html_content' => $blocks === null ? $data['html_content'] : EmailBlocks::render($blocks, EmailTheme::forTemplate(Template::query()->find($data['template_id']))),
                 'blocks' => $blocks,
                 'segment_id' => $data['segment_id'] ?? null,
                 'preheader' => filled($data['preheader'] ?? null) ? trim($data['preheader']) : null,

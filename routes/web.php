@@ -180,6 +180,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
     Route::get('/templates/starters/{starter}/preview', [TemplateController::class, 'starterPreview'])->name('templates.starters.preview');
     Route::post('/templates/starters/{starter}', [TemplateController::class, 'useStarter'])->name('templates.starters.use');
     Route::post('/templates/preview', [TemplateController::class, 'preview'])->name('templates.preview');
+    Route::post('/templates/design', [TemplateController::class, 'design'])->name('templates.design');
     Route::post('/templates/{template}/duplicate', [TemplateController::class, 'duplicate'])->name('templates.duplicate');
     Route::resource('templates', TemplateController::class)->except(['show']);
 

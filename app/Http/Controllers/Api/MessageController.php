@@ -9,8 +9,10 @@ use App\Http\Requests\Api\UpdateMessageRequest;
 use App\Http\Resources\MessageResource;
 use App\Models\Campaign;
 use App\Models\Message;
+use App\Models\Template;
 use App\Services\AbTest;
 use App\Support\EmailBlocks;
+use App\Support\EmailTheme;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;
@@ -61,7 +63,7 @@ class MessageController extends Controller
                     new OA\Property(property: 'subject', type: 'string'),
                     new OA\Property(property: 'html_content', type: 'string'),
                     new OA\Property(property: 'status', type: 'string', enum: ['draft', 'ready']),
-                    new OA\Property(property: 'blocks', type: 'array', nullable: true, description: 'v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.', items: new OA\Items(type: 'object')),
+                    new OA\Property(property: 'blocks', type: 'array', nullable: true, description: 'v1. The message as blocks (heading, text, image, button, divider, spacer, columns, hero, card, quote, stats, coupon, html): the server draws html_content from them, in the colours of the template.', items: new OA\Items(type: 'object')),
                     new OA\Property(property: 'preheader', type: 'string', nullable: true, description: 'v1'),
                     new OA\Property(property: 'text_content', type: 'string', nullable: true, description: 'v1. Plain-text part; written from the HTML when empty.'),
                     new OA\Property(property: 'segment_id', type: 'integer', nullable: true, description: 'v1'),
@@ -152,7 +154,7 @@ class MessageController extends Controller
                     new OA\Property(property: 'subject', type: 'string'),
                     new OA\Property(property: 'html_content', type: 'string'),
                     new OA\Property(property: 'status', type: 'string', enum: ['draft', 'ready']),
-                    new OA\Property(property: 'blocks', type: 'array', nullable: true, description: 'v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.', items: new OA\Items(type: 'object')),
+                    new OA\Property(property: 'blocks', type: 'array', nullable: true, description: 'v1. The message as blocks (heading, text, image, button, divider, spacer, columns, hero, card, quote, stats, coupon, html): the server draws html_content from them, in the colours of the template.', items: new OA\Items(type: 'object')),
                     new OA\Property(property: 'preheader', type: 'string', nullable: true, description: 'v1'),
                     new OA\Property(property: 'text_content', type: 'string', nullable: true, description: 'v1. Plain-text part; written from the HTML when empty.'),
                     new OA\Property(property: 'segment_id', type: 'integer', nullable: true, description: 'v1'),
@@ -187,7 +189,7 @@ class MessageController extends Controller
         $this->authorize('view', $campaign);
         $this->authorize('update', $message);
 
-        $data = $this->content($request->validated());
+        $data = $this->content($request->validated(), $message);
         $wasDraft = $message->status === MessageStatus::Draft;
         $tagIds = null;
         $excludedTagIds = null;
@@ -247,14 +249,17 @@ class MessageController extends Controller
      * Blocks become the HTML that is stored and sent; HTML given on its own replaces blocks that
      * were there; an A/B test is checked and put in the shape that is stored.
      *
+     * Blocks take the colours and fonts of the template: the one given, or the message's own.
+     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function content(array $data): array
+    private function content(array $data, ?Message $message = null): array
     {
         if (isset($data['blocks'])) {
+            $templateId = $data['template_id'] ?? $message?->template_id;
             $data['blocks'] = EmailBlocks::normalise($data['blocks']);
-            $data['html_content'] = EmailBlocks::render($data['blocks']);
+            $data['html_content'] = EmailBlocks::render($data['blocks'], EmailTheme::forTemplate($templateId === null ? null : Template::query()->find($templateId)));
         } elseif (array_key_exists('html_content', $data) || array_key_exists('blocks', $data)) {
             $data['blocks'] = null;
         }
