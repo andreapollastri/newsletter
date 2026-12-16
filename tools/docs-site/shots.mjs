@@ -247,6 +247,7 @@ await writeFile(boxesFile, `${JSON.stringify(boxes, null, 2)}\n`);
 console.log('\nboxes.json written');
 
 // The block editor at work, recorded: the frames come from the browser each time the page changes, ffmpeg joins them.
+// Nothing is saved: the hero's new title and colour stay in the page.
 if (process.argv.includes('--video') && inBlocks) {
     const { spawnSync } = await import('node:child_process');
     const { mkdirSync, rmSync, writeFileSync } = await import('node:fs');
@@ -268,17 +269,22 @@ if (process.argv.includes('--video') && inBlocks) {
         });
         await session.send('Page.startScreencast', { format: 'jpeg', quality: 90, everyNthFrame: 1 });
         await p.waitForTimeout(1200);
-        await button(p, /^Heading/).first().click();
-        const heading = p.getByPlaceholder('Write the heading');
-        await heading.fill('');
-        await heading.pressSequentially('Autumn Blend is back, {{name}}', { delay: 55 });
+        // The Autumn message starts with a hero, open as the first block is.
+        const title = p.getByLabel('Title', { exact: true });
+        await title.click();
+        await title.fill('');
+        await title.pressSequentially('Autumn Blend is back, {{name}}', { delay: 55 });
         await p.waitForTimeout(1800);
+        await button(p, 'Secondary').click();
+        await p.waitForTimeout(1800);
+        await button(p, 'Gradient').click();
+        await p.waitForTimeout(1500);
         await button(p, 'Add block').click();
-        await p.waitForTimeout(500);
-        await tile(p, /^Button/).click();
-        await p.getByLabel('Text on the button').pressSequentially('See the offer', { delay: 55 });
-        await p.getByLabel('Where it leads').pressSequentially('https://example.com/offer', { delay: 30 });
-        await p.waitForTimeout(2000);
+        await p.waitForTimeout(1600);
+        await p.getByRole('tab', { name: 'Sections' }).click();
+        await p.waitForTimeout(1800);
+        await p.keyboard.press('Escape');
+        await p.waitForTimeout(700);
         await p.getByRole('tab', { name: 'Phone' }).click();
         await p.waitForTimeout(2200);
         await p.getByRole('tab', { name: 'Desktop' }).click();

@@ -94,7 +94,7 @@ return [
         <a class="more" href="/docs/writing-messages/">Writing messages <?= icon('arrow') ?></a>
       </div>
       <div class="feature-media reveal">
-        <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>newsletter.example.com/messages/01a2…/edit</span></div><video controls muted playsinline preload="none" poster="<?= media('/media/block-editor.jpg') ?>" width="1280" height="800" aria-label="A recording of the block editor: a heading is rewritten, a button is added, the preview follows and then switches to the width of a phone"><source src="<?= media('/media/block-editor.webm') ?>" type="video/webm"><source src="<?= media('/media/block-editor.mp4') ?>" type="video/mp4"></video></div>
+        <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>newsletter.example.com/messages/01a2…/edit</span></div><video controls muted playsinline preload="none" poster="<?= media('/media/block-editor.jpg') ?>" width="1280" height="800" aria-label="A recording of the block editor: the title of a hero is rewritten and its colour changed, the palette of Add block opens on its blocks and sections, the preview follows and then switches to the width of a phone"><source src="<?= media('/media/block-editor.webm') ?>" type="video/webm"><source src="<?= media('/media/block-editor.mp4') ?>" type="video/mp4"></video></div>
         <div class="media-note" style="left:-30px;bottom:-70px" aria-hidden="true">recorded, not drawn — press play<?= scribble(1) ?></div>
       </div>
     </div>
