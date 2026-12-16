@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Blocks take the design of their template**: inside a gallery template, headings, buttons, links and every other block use its colours, fonts and corners — light text on a dark template — and the drafts in blocks that use a template are drawn again when its design changes. Inside a template written by hand they take the brand kit, as before. A message already sent stays as it went out.
 - The brand kit preview shows a message in the Aurora layout.
 
+### Docs
+
+- Step by step, in the README and on the website: a template from the gallery, the Design tab, which appearance to choose (light, dark or automatic) and where each works, writing in blocks, the sections and the HTML block with an example. New screenshots of the gallery, the Design tab, the palette of Add block and the HTML block, and a new clip in the tour, *Design a template*.
+
 ## [3.6.0] - 2026-12-16
 
 ### Added

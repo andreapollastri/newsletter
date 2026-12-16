@@ -16,12 +16,23 @@ return [
         'title' => 'Write in blocks',
         'sub' => 'The blocks on the left, the email on the right',
         'shots' => [
-            ['img' => 'composer-blocks', 'cam' => [1, .5, 0], 'cur' => [.3, .56], 'cap' => 'A message is a list of blocks, next to the email the server draws from them.', 'ms' => 2800],
-            ['img' => 'composer-blocks-heading', 'cam' => [1.5, .36, .42], 'cur' => [.31, .345], 'click' => true, 'cap' => 'Open a block to change it: a heading, with the reader’s name as a merge tag.', 'ms' => 2800],
-            ['img' => 'composer-blocks-menu', 'cam' => [1.5, .46, .4], 'cur' => [.45, .33], 'click' => true, 'cap' => 'Add block: heading, text, picture, button, two columns — or one you saved.', 'ms' => 2800],
-            ['img' => 'composer-blocks-button', 'cam' => [1.25, .56, .48], 'cur' => [.28, .425], 'cap' => 'A button and where it leads. The preview follows as you type.', 'ms' => 2800],
-            ['img' => 'composer-blocks-phone', 'cam' => [1.5, .76, .5], 'cur' => [.948, .178], 'click' => true, 'cap' => 'The same message at the width of a phone.', 'ms' => 2600],
+            ['img' => 'composer-blocks', 'cam' => [1, .5, 0], 'cur' => [.3, .5], 'cap' => 'A message is a list of blocks, next to the email the server draws from them.', 'ms' => 2800],
+            ['img' => 'composer-blocks', 'cam' => [1.5, .38, .4], 'cur' => [.45, .39], 'click' => true, 'cap' => 'Open a block to change it: a hero in the colours of the template, with the reader’s name as a merge tag.', 'ms' => 3000],
+            ['img' => 'composer-blocks-menu', 'cam' => [1.35, .4, .42], 'cur' => [.545, .162], 'click' => true, 'cap' => 'Add block: text, pictures, a hero, a card, figures, a coupon, columns, your own HTML — or one you saved.', 'ms' => 3000],
+            ['img' => 'composer-blocks-sections', 'cam' => [1.5, .36, .35], 'cur' => [.219, .219], 'click' => true, 'cap' => 'Or a whole section at once: an opening, a launch, figures, an invitation, an offer.', 'ms' => 2800],
+            ['img' => 'composer-blocks-html', 'cam' => [1.4, .42, .38], 'cur' => [.4, .4], 'cap' => 'The HTML block: code written by hand, in an editor, sent exactly as it is.', 'ms' => 2800],
+            ['img' => 'composer-blocks-phone', 'cam' => [1.5, .76, .5], 'cur' => [.952, .162], 'click' => true, 'cap' => 'The same message at the width of a phone.', 'ms' => 2600],
             ['img' => 'brand', 'cam' => [1, .5, 0], 'cur' => [.3, .34], 'cap' => 'Colours, font, corners and logo come from the brand kit: set once.', 'ms' => 2800],
+        ],
+    ],
+    'design' => [
+        'title' => 'Design a template',
+        'sub' => 'Ten layouts, light, dark or automatic',
+        'shots' => [
+            ['img' => 'starters', 'cam' => [1, .5, 0], 'cur' => [.556, .767], 'click' => true, 'cap' => 'Ten layouts drawn with your brand kit, each light, dark or automatic.', 'ms' => 2800],
+            ['img' => 'starters-customise', 'cam' => [1, .5, 0], 'cur' => [.226, .417], 'click' => true, 'cap' => 'Make it yours before adding it: appearance, a palette, every colour, fonts, header and footer.', 'ms' => 3200],
+            ['img' => 'template-design', 'cam' => [1.3, .36, .5], 'cur' => [.48, .637], 'click' => true, 'cap' => 'Later, from its Design tab: another layout, other colours — the drafts written in blocks follow.', 'ms' => 3000],
+            ['img' => 'template-design-dark', 'cam' => [1.2, .62, .45], 'cur' => [.912, .311], 'click' => true, 'cap' => 'Automatic: light, and dark where the reader’s mail program allows it. See both before saving.', 'ms' => 3000],
         ],
     ],
     'check' => [
