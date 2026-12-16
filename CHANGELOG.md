@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.6.0] - 2026-12-16
+
+### Added
+
+- **`composer install` builds the interface again when it is outdated.** Every build of the interface now records the version and the commit it was built from (`public/build/build.json`). An update by hand that skipped `npm run build` kept the previous interface, and the screens and options of the new release were simply not there: now `composer install` builds it again when the build there was made from another version or commit. It never fails because of it — if `npm` is missing or the build fails it says so, and the previous interface stays. A first installation, a new release of Cipi or Deployer and the updater build the interface themselves, so they are left alone; `APP_UPDATE_ASSETS=false` turns it off.
+- **`php artisan newsletter:assets`** builds the interface (`npm ci`, `npm run build`). With `--check` it says which version and commit the interface was built from, and exits with 1 when it is not the installed one.
+- **Administrators are told when the interface is older than the application**: a notice in every page, in the six languages, with the command to run.
+
+### Fixed
+
+- **3.5.0 could not be installed by the updater.** It was tagged while the `VERSION` file still said `3.4.0`, and the updater installs a release only when the two agree: every installation refused it (*The VERSION file of 3.5.0 does not say 3.5.0; nothing was changed*) and stayed as it was. 3.6.0 carries everything 3.5.0 has: what is listed under it here below, and the interface built again by `composer install`, which was already in that tag without being written in this file.
+
 ## [3.5.0] - 2026-12-16
 
 ### Changed
