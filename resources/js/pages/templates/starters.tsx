@@ -110,8 +110,8 @@ export default function TemplateStarters({ starters, options, canEditBrand }: { 
                     const { colours } = starter.design;
 
                     return (
-                        <li key={starter.key} className="group overflow-hidden rounded-2xl border bg-card shadow-xs transition-shadow hover:shadow-lg">
-                            <button type="button" onClick={() => setViewing(starter)} aria-label={t('Preview :name', { name: starter.name })} className="relative block h-80 w-full overflow-hidden border-b bg-muted/40 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                        <li key={starter.key} className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xs transition-shadow hover:shadow-lg">
+                            <button type="button" onClick={() => setViewing(starter)} aria-label={t('Preview :name', { name: starter.name })} className="relative block h-80 w-full shrink-0 overflow-hidden border-b bg-muted/40 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
                                 {/* The email at its real width, shown at half size; the frame cannot be clicked into. */}
                                 <iframe
                                     key={showing}
@@ -127,8 +127,8 @@ export default function TemplateStarters({ starters, options, canEditBrand }: { 
                                     {t('Preview')}
                                 </span>
                             </button>
-                            <div className="grid gap-3 p-4">
-                                <div className="flex items-start justify-between gap-3">
+                            <div className="flex flex-1 flex-col gap-3 p-4">
+                                <div className="flex flex-1 items-start justify-between gap-3">
                                     <div>
                                         <p className="flex items-center gap-2 font-medium">
                                             {starter.name}

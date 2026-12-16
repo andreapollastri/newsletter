@@ -116,9 +116,15 @@ function Section({ title, description, children }: { title: string; description?
 export function ColourInput({ id, label, value, onChange, error }: { id: string; label: string; value: string; onChange: (value: string) => void; error?: string }) {
     return (
         <Field label={label} htmlFor={id} error={error ?? (isColour(value) ? undefined : t('Six hexadecimal digits after #, like #2563eb.'))}>
-            <div className="flex gap-2">
-                <input type="color" aria-label={label} value={isColour(value) ? value : '#000000'} onChange={(event) => onChange(event.target.value)} className="h-9 w-11 shrink-0 cursor-pointer rounded-md border bg-transparent p-1" />
-                <Input id={id} value={value} maxLength={7} spellCheck={false} className="font-mono" onChange={(event) => onChange(event.target.value.trim())} />
+            <div className="relative">
+                <input
+                    type="color"
+                    aria-label={label}
+                    value={isColour(value) ? value : '#000000'}
+                    onChange={(event) => onChange(event.target.value)}
+                    className="absolute top-1/2 left-1.5 size-6 -translate-y-1/2 cursor-pointer rounded border-0 bg-transparent p-0 [&::-moz-color-swatch]:rounded-sm [&::-moz-color-swatch]:border [&::-moz-color-swatch]:border-black/15 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border [&::-webkit-color-swatch]:border-black/15 [&::-webkit-color-swatch-wrapper]:p-0"
+                />
+                <Input id={id} value={value} maxLength={7} spellCheck={false} className="pr-1.5 pl-9 font-mono" onChange={(event) => onChange(event.target.value.trim())} />
             </div>
         </Field>
     );
