@@ -22,7 +22,7 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Events and webhooks for automations, categories people choose, records in search</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Templates designed without code, light, dark or automatic, and new blocks</span><?= icon('arrow') ?></a>
     <h1>Send newsletters.<span class="line2"><span class="mark draw">Keep the list.</span></span></h1>
     <p class="lede">Newsletter is a Laravel app for <strong>email newsletters</strong>: segments and custom fields, a <strong>block editor</strong>, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.</p>
     <div class="hero-cta">
