@@ -22,7 +22,7 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Events and webhooks for automations, categories people choose, records in search</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Templates designed without code, light, dark or automatic, and new blocks</span><?= icon('arrow') ?></a>
     <h1>Send newsletters.<span class="line2"><span class="mark draw">Keep the list.</span></span></h1>
     <p class="lede">Newsletter is a Laravel app for <strong>email newsletters</strong>: segments and custom fields, a <strong>block editor</strong>, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.</p>
     <div class="hero-cta">
@@ -38,7 +38,7 @@ return [
 
   <div class="wrap">
     <div class="showcase reveal">
-      <?= str_replace('<div class="clips" data-clips>', '<div class="clips" data-clips id="tour">', clips(['write', 'check', 'automate', 'read', 'audience', 'team', 'access'])) ?>
+      <?= str_replace('<div class="clips" data-clips>', '<div class="clips" data-clips id="tour">', clips(['write', 'design', 'check', 'automate', 'read', 'audience', 'team', 'access'])) ?>
       <div class="annot annot-l" aria-hidden="true">real screens, in motion<?= scribble(2) ?></div>
     </div>
     <div class="agents">
@@ -84,17 +84,17 @@ return [
       <div class="feature-text reveal">
         <span class="eyebrow">01 — Writing</span>
         <h2>Write in blocks, see the email as you go</h2>
-        <p>Headings, texts, pictures, buttons, two columns: a message is a list of blocks, and the preview beside it is drawn by the server — so it is exactly what will be stored and sent. Or write it as plain rich text, or bring your own HTML template.</p>
+        <p>Headings, texts, pictures, heroes, cards, figures, coupons, your own HTML: a message is a list of blocks, and the preview beside it is drawn by the server — so it is exactly what will be stored and sent. Or write it as plain rich text, or bring your own HTML template.</p>
         <ul class="ticks">
           <li><strong>A brand kit</strong> — colours, font, corners and logo, set once: messages, templates and the public pages all wear it</li>
           <li><strong>Saved blocks</strong> — a signature, a footer note, an offer box, one click away</li>
-          <li><strong>Twelve gallery templates</strong> — in your colours, changeable one by one, with the footer a newsletter needs</li>
+          <li><strong>Ten gallery layouts</strong> — light, dark or automatic, in your colours, restyled from a Design tab without touching any HTML</li>
           <li><strong>Version history</strong> — every save, to compare and restore</li>
         </ul>
         <a class="more" href="/docs/writing-messages/">Writing messages <?= icon('arrow') ?></a>
       </div>
       <div class="feature-media reveal">
-        <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>newsletter.example.com/messages/01a2…/edit</span></div><video controls muted playsinline preload="none" poster="<?= media('/media/block-editor.jpg') ?>" width="1280" height="800" aria-label="A recording of the block editor: a heading is rewritten, a button is added, the preview follows and then switches to the width of a phone"><source src="<?= media('/media/block-editor.webm') ?>" type="video/webm"><source src="<?= media('/media/block-editor.mp4') ?>" type="video/mp4"></video></div>
+        <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>newsletter.example.com/messages/01a2…/edit</span></div><video controls muted playsinline preload="none" poster="<?= media('/media/block-editor.jpg') ?>" width="1280" height="800" aria-label="A recording of the block editor: the title of a hero is rewritten and its colour changed, the palette of Add block opens on its blocks and sections, the preview follows and then switches to the width of a phone"><source src="<?= media('/media/block-editor.webm') ?>" type="video/webm"><source src="<?= media('/media/block-editor.mp4') ?>" type="video/mp4"></video></div>
         <div class="media-note" style="left:-30px;bottom:-70px" aria-hidden="true">recorded, not drawn — press play<?= scribble(1) ?></div>
       </div>
     </div>
@@ -158,7 +158,7 @@ return [
         ['message-report', 'One message', 'From sent to clicked, links, bounces, unsubscribes and their reasons, and who did what.'],
         ['subscriber', 'A subscriber', 'Profile, custom fields, consent, and a timeline of everything that happened.'],
         ['import', 'Import', 'A trial run says what would be added, updated and left out before anything changes.'],
-        ['starters', 'Templates', 'Twelve templates in the colours of your brand kit, or your own HTML in a code editor.'],
+        ['starters', 'Templates', 'Ten layouts in the colours of your brand kit, light, dark or automatic, to restyle from a Design tab — or your own HTML in a code editor.'],
         ['dashboard-dark', 'Dark', 'Light, dark, or the system’s.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="The panel" data-tabs>

@@ -51,7 +51,7 @@ A complete, self-hosted newsletter system for Laravel. Segments and custom field
 | **Audience** | Subscribers with tags, custom fields, a timeline of everything that happened to each person; segments described by rules; public categories people choose and leave one by one; a suppression list |
 | **Import & export** | A checked, step-by-step CSV import with a trial run and an undo; CSV exports; the whole set-up moved between installations as one file |
 | **Writing** | A simple rich-text editor or a block editor with a live preview; a brand kit that also dresses the public pages; saved blocks; a media library; preheader and plain-text part |
-| **Templates** | A code editor with live preview and checks, pictures from the media library, twelve gallery templates in your colours, version history |
+| **Templates** | Ten gallery templates — light, dark or automatic — restyled from a Design panel without code; a code editor with live preview and checks, pictures from the media library, version history |
 | **Version history** | Every saved state of a draft or a template: compare, name, restore |
 | **Sending** | Laravel's scheduler and default queue, any Laravel mail driver, rate limits, a pre-send checklist, verified sender identities, pause, resume and stop |
 | **A/B tests** | Up to four subjects on a test group; the best one goes to everybody else, by itself or when you say so |
@@ -79,7 +79,7 @@ A complete, self-hosted newsletter system for Laravel. Segments and custom field
 | **Segments** | **Import** |
 | ![Segment editor with rules and a live count of matching subscribers](docs/img/shots/segment-1080.webp) | ![Import wizard showing the result of the trial run](docs/img/shots/import-1080.webp) |
 | **Subscriber timeline** | **Template gallery** |
-| ![Subscriber page with profile, custom fields, consent and a timeline](docs/img/shots/subscriber-1080.webp) | ![Gallery of twelve templates drawn with the brand kit](docs/img/shots/starters-1080.webp) |
+| ![Subscriber page with profile, custom fields, consent and a timeline](docs/img/shots/subscriber-1080.webp) | ![Gallery of templates drawn with the brand kit](docs/img/shots/starters-1080.webp) |
 
 More on the [website](https://newsletter.web.ap.it/).
 
@@ -319,11 +319,73 @@ A message belongs to a campaign, uses a template and has a subject, an optional 
 ### Simple editor or blocks
 
 - **Simple** — one rich text: headings, lists, links, pictures, or the HTML itself.
-- **Blocks** — the message is a list of blocks: heading, text, picture, button, two columns, line, space. Drag them to reorder, duplicate them, save one with a name to reuse it in other messages. A preview next to the blocks shows the email inside its template, at desktop and phone width.
+- **Blocks** — the message is a list of blocks. Drag them to reorder, duplicate them, save one with a name to reuse it in other messages. A preview next to the blocks shows the email inside its template, at desktop and phone width.
+
+| Block | What it is |
+| --- | --- |
+| Heading, Text | A title in three sizes; paragraphs, lists and links |
+| Picture | With a link, a caption and rounded corners if wanted |
+| Button | Filled or outlined, in the primary or secondary colour, three sizes, as wide as the message if wanted |
+| Hero | A large opening — kicker, title, a few lines, a button — on the primary or secondary colour, a gradient of both, a tint or a picture |
+| Card | A picture above or beside a title, a line such as a date or a price, a few lines and a link: an article, a product, an event |
+| Quote | A quotation with who said it, a note on a tint, or a statement on colour |
+| Figures | Up to four numbers side by side, each with its label |
+| Coupon | A code to copy, what it gives, its conditions and a button |
+| Two columns, Line, Space | Side by side on a computer and stacked on a phone; a line, dashes, dots or a stroke of colour; room to breathe |
+| HTML | Code written by hand in a code editor, sent exactly as it is written |
+
+**Add block** also offers ready-made **sections** — an opening, a product launch, the numbers of the month, an event invitation, a testimonial, a special offer — that add several blocks at once with sample text. Their links lead to `example.com` until they are replaced, and the checklist before sending counts those that were not.
 
 The HTML of a message in blocks is written by the server with tables and inline styles — the common ground of mail programs, Outlook included — so the preview is exactly what is stored and sent. Going back from blocks to the simple editor turns them into one text; it does not work the other way.
 
-![Composer in blocks with the live preview](docs/img/shots/composer-blocks-1080.webp)
+![Composer in blocks: the list of blocks with the hero open, and the live preview inside the template](docs/img/shots/composer-blocks-1080.webp)
+
+#### Writing in blocks, step by step
+
+1. Open the message and, next to **Message Content**, choose **Blocks**.
+2. Click **Add block**. The palette has three tabs, and a search field that looks in all of them:
+   - **Blocks** — one block, grouped by what it is for: *Text*, *Pictures and actions*, *To stand out*, *Layout*, *Advanced*;
+   - **Sections** — several blocks at once, with sample text;
+   - **Saved** — the blocks you saved, by name (the tab appears once there is one).
+3. The new block goes right under the one that is open — at the end when none is — and opens, ready to be filled in.
+4. Click the name of a block to open or close it. The buttons on its right move it up or down, duplicate it, save it for other messages and delete it; the handle on its left drags it.
+5. Watch the preview: the server draws it inside the message's template, at the width of a computer or of a phone. Merge tags show the name and address of whoever is signed in.
+6. Save. Before sending, the checklist warns about what a section may have left behind: links that still lead to `example.com`.
+
+The blocks take their colours and fonts from the template: from its **Design** when it came from the gallery, from the [brand kit](#brand-kit) when it was written by hand. Change the template, and the drafts written in blocks follow.
+
+![The palette of Add block: the blocks grouped by use, with a search field](docs/img/shots/composer-blocks-menu-1080.webp)
+
+![The Sections tab: an opening, a product launch, the numbers of the month, an event invitation, a testimonial, a special offer](docs/img/shots/composer-blocks-sections-1080.webp)
+
+#### The HTML block
+
+For what the other blocks do not do — a banner from a designer, a table of prices, a widget from a ticketing service:
+
+1. **Add block → Advanced → HTML** (or type `html` in the search).
+2. Write or paste the code in the editor; the preview follows as you type.
+3. Move the block where it belongs with its arrows.
+
+It is sent exactly as it is written: the template's colours and fonts are not applied to it. So write it the way mail programs read it:
+
+- tables for the layout, and every style inline, in `style="…"`: many mail programs — Gmail and Outlook among them — drop a `<style>` block, web fonts and anything that moves;
+- pictures with a full `https://` address, a `width` and an `alt`;
+- merge tags such as `{{name}}` and `{{field.KEY}}` work here too;
+- in a template that turns dark by itself (**Automatic**, below), a block of HTML keeps its own colours: give it a background of its own, as in the example, or colours that read on light and on dark alike.
+
+```html
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    <td style="padding:32px;background:#0f172a;border-radius:8px;text-align:center;font-family:Georgia,serif;color:#f5efe6">
+      <p style="margin:0 0 8px;font:600 12px Arial,sans-serif;letter-spacing:3px;color:#f59e0b">TASTING NIGHT</p>
+      <p style="margin:0;font-size:26px">Thursday 23 October, 7 pm</p>
+      <p style="margin:10px 0 0;font:14px Arial,sans-serif;color:#cbd5e1">Via Roma 1, Milano · bring a friend, {{name}}</p>
+    </td>
+  </tr>
+</table>
+```
+
+![An HTML block in its code editor, moved to the top of the message, and the preview that follows it](docs/img/shots/composer-blocks-html-1080.webp)
 
 ### Brand kit
 
@@ -331,7 +393,7 @@ The HTML of a message in blocks is written by the server with tables and inline 
 
 It is used by:
 
-- **messages written in blocks** — buttons, links, headings, corners. A message takes the kit when it is saved; one already sent stays as it went out;
+- **messages written in blocks** inside a template written by hand — buttons, links, headings, corners. Inside a gallery template, blocks take the design of the template instead. A message takes its colours when it is saved; one already sent stays as it went out;
 - **the gallery templates**, which start from its colours;
 - **the public pages** — sign-up, confirmation, unsubscribe, preference centre — which take its colours, font, corners and logo. While the kit still has the colours it ships with and no logo, these pages also follow the reader's dark mode; a brand that was chosen is shown as chosen, to everyone;
 - **the emails those pages send**: "confirm your subscription" and the link to the preferences.
@@ -362,19 +424,59 @@ Tags are replaced literally: no template language is evaluated.
 
 **Insert image** in the editor opens the media library — choose a picture or upload one — and writes it where the cursor is, with its description and the styles that keep it fluid.
 
-**Start from a template** is a gallery of twelve templates — Essential, Banner, Announcement, Spotlight, Duo, Contrast, Frame, Ribbon, Masthead, Digest, Letter, Midnight — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. They are drawn with five colours that start from your brand kit and can be changed for that template before it is added:
+**Start from a template** is a gallery of ten layouts — Essential, Aurora, Spotlight, Editorial, Poster, Duo, Digest, Frame, Letter, Neon — each with the footer a newsletter needs: postal address, unsubscribe, preferences, web copy. Each can be seen *as designed*, light or dark, and **Use this template** opens it to be made yours before it is added: everything starts from the brand kit and changes with a live preview.
 
-| Colour | Used for |
+![Gallery of starter templates, each drawn with the brand kit, with the switch between as designed, light and dark](docs/img/shots/starters-1080.webp)
+
+#### A template from the gallery, step by step
+
+1. **Content → Templates → Start from a template.**
+2. Look through the ten layouts. The switch above them shows all of them *as designed*, light or dark; **Preview** opens one at full size.
+3. Click **Use this template**. A window opens with the template's design on the left and its preview on the right, at the width of a computer or of a phone:
+   - **Appearance** — Light, Dark or Automatic (see [which to choose](#light-dark-or-automatic));
+   - **Colours** — click a palette to try it, **Brand kit** to go back to your colours, then change any colour with its picker or by typing its code;
+   - **Type and shapes**, **Header**, **Footer** — fonts, corners, logo, tagline, the links of the footer.
+4. Click **Add to my templates**. The template is added with the layout's name — *Aurora*, then *Aurora 2* for a second one — and opens in its editor, on the **Design** tab. Rename it there.
+5. Choose it for a message: in the composer, under **Template**.
+
+Nothing is final: everything chosen here changes again from the Design tab.
+
+![Use this template: appearance, palettes and colours on the left, the preview of the template on the right](docs/img/shots/starters-customise-1080.webp)
+
+#### The Design tab
+
+Once added, a gallery template keeps its **design** next to its HTML, and its editor has a **Design** tab where all of it changes again without code:
+
+| Part | What it sets |
 | --- | --- |
-| Primary | Buttons, links and the main coloured bands |
-| Secondary | Second bands, footers, small marks |
-| Background | What surrounds the message |
-| Surface | What lies behind the text |
-| Text | Headings and paragraphs |
+| Layout | Which of the ten frames draws the template |
+| Appearance | **Light**, **Dark**, or **Automatic**: light, and dark where the reader uses dark mode and the mail program allows it (Apple Mail, Outlook for Mac and iOS, Outlook.com…) |
+| Colours | Primary and secondary, the background, surface and text of the light appearance and of the dark one; eight ready palettes and a way back to the brand kit |
+| Type and shapes | A font for headings and one for text (those every mail program has), rounded corners |
+| Header | Logo and its height, a tagline, the "View in browser" link |
+| Footer | A note above the address, links to the organisation's website and social pages |
 
-Once added, a template is ordinary HTML of yours. It opens with a comment that lists its colours and what each one does — to change one later, search for its value and replace it — and each part is announced by a comment (`HEADER`, `BODY`, `FOOTER`). A logo sits on a small plate when the band behind it is not one of the colours it was drawn for. The gallery itself is one documented class, `app/Support/StarterTemplates.php`.
+What is worked out from those colours always fits: text on buttons and bands turns black or white by itself, and links get lighter or darker until they read well. The messages written in blocks that use the template follow its design — and when the design changes, the drafts that use it are drawn again; a message already sent stays as it went out.
 
-![Gallery of starter templates](docs/img/shots/starters-1080.webp)
+Every change shows in the preview at once; **Save** keeps it. Above the preview of a template in **Automatic**, the sun and the moon show it as a reader in light mode and one in dark mode will see it.
+
+![The Design tab of a gallery template: the ten layouts, the appearance, and the preview](docs/img/shots/template-design-1080.webp)
+
+#### Light, dark or automatic
+
+| Appearance | What the reader sees | When to choose it |
+| --- | --- | --- |
+| **Light** | Light colours, in every mail program | The safe choice: it looks the same everywhere |
+| **Dark** | Dark colours, in every mail program — a dark design, not a setting of the reader's | A brand that lives on dark colours, a launch, an event |
+| **Automatic** | Light, and the dark colours where the reader uses dark mode *and* the mail program tells the email so: Apple Mail on Mac, iPhone and iPad, Outlook for Mac and iOS, Outlook.com. Elsewhere — Gmail, Outlook for Windows — the template's dark colours are not used | Most readers on Apple devices, or a list that asked for it |
+
+The dark colours of **Dark** and **Automatic** are a palette of their own in the Design tab: **Match the primary colour** draws one from your brand, and each colour still changes one by one. Some apps darken any email by themselves in dark mode — the Gmail app, Outlook for Windows — and no email can fully prevent it.
+
+![A template in Automatic, seen as in dark mode: the moon above the preview](docs/img/shots/template-design-dark-1080.webp)
+
+#### Changing the HTML by hand
+
+The HTML of a gallery template can still be changed by hand. It opens with a comment that lists its colours and what each one does, and each part is announced by a comment (`HEADER`, `BODY`, `FOOTER`); applying the design again redraws the HTML, and the editor asks before replacing changes made by hand (they stay in the template's history). A logo sits on a small plate when the band behind it is not one of the colours it was drawn for. The gallery itself is two documented classes, `app/Support/StarterTemplates.php` and `app/Support/TemplateDesign.php`; templates written by hand have no design and work as before.
 
 **Powered by newsletter.** Every email that goes out ends with a small mark — "Powered by newsletter", on a white plate, linked to [newsletter.web.ap.it](https://newsletter.web.ap.it). It is not part of your templates: it is added below them when a message is rendered — the send, the test, the web copy and every preview, so what you see is what goes out — and there is no setting that hides it. The plain-text part ends with the same line. The link is not counted among the clicks.
 

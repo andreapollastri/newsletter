@@ -124,11 +124,14 @@ final class MessageChecklist
         $empty = count(array_filter($links, fn (string $href): bool => $href === '' || $href === '#'));
         $relative = count(array_filter($links, fn (string $href): bool => $href !== '' && $href !== '#' && preg_match('/^(https?:|mailto:|tel:|sms:|\{\{|#.)/i', $href) !== 1));
         $insecure = count(array_filter($links, fn (string $href): bool => stripos($href, 'http://') === 0));
+        // The sample address of the ready-made sections of the block editor, left where a real one should be.
+        $placeholder = count(array_filter($links, fn (string $href): bool => preg_match('#^https?://(www\.)?example\.(com|org|net)(/|$|\?)#i', $href) === 1));
 
         $notes = array_filter([
             $empty > 0 ? trans_choice('{1} :count link goes nowhere.|[2,*] :count links go nowhere.', $empty, ['count' => $empty]) : null,
             $relative > 0 ? trans_choice('{1} :count link has no full address.|[2,*] :count links have no full address.', $relative, ['count' => $relative]) : null,
             $insecure > 0 ? trans_choice('{1} :count link is not HTTPS.|[2,*] :count links are not HTTPS.', $insecure, ['count' => $insecure]) : null,
+            $placeholder > 0 ? trans_choice('{1} :count link still leads to example.com.|[2,*] :count links still lead to example.com.', $placeholder, ['count' => $placeholder]) : null,
         ]);
 
         return $notes !== []

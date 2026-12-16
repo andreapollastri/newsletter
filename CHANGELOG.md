@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.7.0] - 2026-12-16
+
+### Added
+
+- **A Design tab for gallery templates.** A template added from the gallery keeps its design next to its HTML: layout, appearance, colours, fonts, corners, logo and its height, tagline, the "View in browser" link, a note in the footer and links to the website and social pages. Its editor changes all of it again without touching any code, with a live preview at desktop and phone width; eight ready palettes and **Brand kit** set the colours in one click. The HTML is drawn again from the design, and changes made to it by hand are replaced only after asking (they stay in the template's history). The design is also part of its versions and of the configuration bundle.
+- **Light, dark and automatic templates.** Every gallery template can be light, dark, or automatic: light, and dark where the reader uses dark mode and the mail program allows it (`prefers-color-scheme`, plus the attributes Outlook.com uses), with dark colours of its own. The preview switches between the two.
+- **New blocks**: **Hero** (a large opening on colour, a gradient or a picture), **Card** (picture above or beside a title, a line, a text and a link), **Quote** (a quotation, a note or a statement on colour), **Figures** (up to four numbers), **Coupon** (a code to copy with a button) and **HTML** (code written by hand in a code editor, sent exactly as it is). Buttons gain a size, the secondary colour and the full width; pictures a caption and rounded corners; lines dashes, dots and a stroke of colour.
+- **Ready-made sections** in **Add block** — opening, product launch, numbers of the month, event invitation, testimonial, special offer — that add several blocks at once. **Add block** is now a palette with search, the blocks by group, the sections and the saved blocks.
+- **The checklist before sending counts links that still lead to `example.com`**, the sample address of the sections.
+
+### Changed
+
+- **The gallery has ten new layouts** — Essential, Aurora, Spotlight, Editorial, Poster, Duo, Digest, Frame, Letter, Neon — shown as designed, light or dark, and customised before they are added. Templates added from the old gallery, and every template written by hand, are untouched: they have no design and work as before.
+- **Blocks take the design of their template**: inside a gallery template, headings, buttons, links and every other block use its colours, fonts and corners — light text on a dark template — and the drafts in blocks that use a template are drawn again when its design changes. Inside a template written by hand they take the brand kit, as before. A message already sent stays as it went out.
+- The brand kit preview shows a message in the Aurora layout.
+
+### Docs
+
+- Step by step, in the README and on the website: a template from the gallery, the Design tab, which appearance to choose (light, dark or automatic) and where each works, writing in blocks, the sections and the HTML block with an example. New screenshots of the gallery, the Design tab, the palette of Add block and the HTML block, and a new clip in the tour, *Design a template*.
+
 ## [3.6.0] - 2026-12-16
 
 ### Added
