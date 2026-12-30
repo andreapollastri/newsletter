@@ -37,7 +37,6 @@
         "zbateson/mail-mime-parser": "^4.0"
     },
     "require-dev": {
-        "andreapollastri/checkpoint": "^1.0",
         "fakerphp/faker": "^1.23",
         "laravel/boost": "^2.4",
         "laravel/pail": "^1.2.2",
