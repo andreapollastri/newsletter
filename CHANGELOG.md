@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Resend account usage** appears alongside local credits in Administration → Mail providers. When the API key allows it, the page shows daily and monthly usage, plan limits, messages sent and received, and reset times.
+
+### Fixed
+
+- **Send Test** uses the same provider order, credits and fallback rules as newsletter delivery. Submitting the test dialog no longer saves the message behind it. A failed test keeps the dialog open and shows an error.
+- **Provider failover** releases the credit when a transport declines a message and gives the next provider a clean copy. Workers also recheck whether a provider is enabled and unpaused before reserving a credit.
+- **Message editor** cards adapt to the available width. Checklist items, recipient estimates and long tags are easier to read on narrow screens. Message details, segments and automations also handle narrow layouts better.
+
+---
+
 ## [3.8.0] - 2026-12-30
 
 ### Added
