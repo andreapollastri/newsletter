@@ -91,11 +91,28 @@ class AssetBuildTest extends TestCase
         $this->assertSame(['ci --no-audit --no-fund', 'run build'], $this->npm());
     }
 
-    public function test_composer_install_leaves_a_current_or_missing_build_alone(): void
+    public function test_composer_install_builds_when_there_is_no_interface_yet(): void
     {
+        $this->artisan('newsletter:assets --if-outdated')
+            ->expectsOutputToContain('There is no build of the interface yet.')
+            ->assertSuccessful();
+
+        $this->assertSame(['ci --no-audit --no-fund', 'run build'], $this->npm());
+    }
+
+    public function test_composer_install_leaves_a_current_build_alone(): void
+    {
+        $this->built('3.5.0', self::COMMIT);
+
         $this->artisan('newsletter:assets --if-outdated')->assertSuccessful();
 
-        $this->built('3.5.0', self::COMMIT);
+        $this->assertFileDoesNotExist($this->tmp.'/npm.log');
+    }
+
+    public function test_composer_install_leaves_the_dev_server_alone(): void
+    {
+        file_put_contents($this->tmp.'/public/hot', 'http://localhost:5173');
+
         $this->artisan('newsletter:assets --if-outdated')->assertSuccessful();
 
         $this->assertFileDoesNotExist($this->tmp.'/npm.log');
@@ -109,6 +126,16 @@ class AssetBuildTest extends TestCase
         $this->artisan('newsletter:assets --if-outdated')->assertSuccessful();
 
         $this->assertFileDoesNotExist($this->tmp.'/npm.log');
+    }
+
+    public function test_a_failed_first_build_never_stops_composer_install(): void
+    {
+        touch($this->tmp.'/npm.fail');
+
+        $this->artisan('newsletter:assets --if-outdated')
+            ->expectsOutputToContain('npm ci --no-audit failed')
+            ->expectsOutputToContain('will fail until')
+            ->assertSuccessful();
     }
 
     public function test_a_failed_build_never_stops_composer_install_but_fails_the_command(): void

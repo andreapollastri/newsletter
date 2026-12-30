@@ -1217,7 +1217,7 @@ The installed release is in the `VERSION` file.
 
 Every build of the interface records the version and the commit it was built from (`public/build/build.json`). An update by hand that skips `npm run build` would keep the previous interface, and the screens and options of the new release would simply not be there. So:
 
-- **`composer install` builds it again** when the build there was made from another version or commit (it runs `php artisan newsletter:assets --if-outdated`). It never fails because of it: if `npm` is missing or the build fails it says so, and the previous interface stays. A first installation, a new release of Cipi or Deployer and the updater build the interface themselves, so they are left alone; `APP_UPDATE_ASSETS=false` turns it off.
+- **`composer install` builds it** when there is no interface yet, or when the build there was made from another version or commit (it runs `php artisan newsletter:assets --if-outdated`). It never fails because of it: if `npm` is missing or the build fails it says so, and whatever was there stays. The updater builds the interface itself (`NEWSLETTER_SKIP_ASSETS`); `APP_UPDATE_ASSETS=false` turns it off.
 - **Administrators are told** in every page while the interface is older than the application, with the command to run.
 
 ```bash

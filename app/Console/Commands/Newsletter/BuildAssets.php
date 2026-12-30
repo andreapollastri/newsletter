@@ -10,7 +10,7 @@ class BuildAssets extends Command
 {
     protected $signature = 'newsletter:assets
         {--check : Only say whether the interface was built from this code (exit 1 when it was not)}
-        {--if-outdated : Build only an interface built from another version or commit, and never fail: composer install runs it}';
+        {--if-outdated : Build when there is no interface yet or it was built from another version or commit, and never fail: composer install runs it}';
 
     protected $description = 'Build the interface (npm ci, npm run build), or check that it was built from this code';
 
@@ -54,9 +54,9 @@ class BuildAssets extends Command
 
     /**
      * After composer install: an update that changed the code without building the interface
-     * would keep serving the old one. Where there is no build yet (a first installation, a new
-     * release of Cipi or Deployer) the steps that follow build it; the updater builds right after
-     * composer install too, and tells this to stay out of it (NEWSLETTER_SKIP_ASSETS).
+     * would keep serving the old one, and a Cipi or Deployer release that skipped npm would go
+     * live with no public/build at all (every page that uses Vite then returns 500). The updater
+     * builds right after composer install, and tells this to stay out of it (NEWSLETTER_SKIP_ASSETS).
      */
     private function buildIfOutdated(AssetBuild $build, ?string $commit): int
     {
@@ -70,16 +70,20 @@ class BuildAssets extends Command
             return self::SUCCESS;
         }
 
-        if (! $build->isOutdated($commit)) {
+        if ($build->hot() || ($build->exists() && ! $build->isOutdated($commit))) {
             $this->components->info($build->describe($commit));
 
             return self::SUCCESS;
         }
 
-        $this->components->warn($build->describe($commit).' Building it again.');
+        $again = $build->exists();
+
+        $this->components->warn($build->describe($commit).($again ? ' Building it again.' : ' Building it.'));
 
         if (! $this->build($build)) {
-            $this->components->warn('The previous interface stays until php artisan newsletter:assets succeeds.');
+            $this->components->warn($again
+                ? 'The previous interface stays until php artisan newsletter:assets succeeds.'
+                : 'The pages that use the interface will fail until php artisan newsletter:assets succeeds.');
         }
 
         return self::SUCCESS;

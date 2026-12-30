@@ -1437,7 +1437,7 @@ The interface after an update by hand
 
 Every build of the interface records the version and the commit it was built from (public/build/build.json). An update by hand that skips npm run build would keep the previous interface, and the screens and options of the new release would simply not be there. So:
 
-composer install builds it again when the build there was made from another version or commit (it runs php artisan newsletter:assets --if-outdated). It never fails because of it: if npm is missing or the build fails it says so, and the previous interface stays. A first installation, a new release of Cipi or Deployer and the updater build the interface themselves, so they are left alone; APP_UPDATE_ASSETS=false turns it off.
+composer install builds it when there is no interface yet, or when the build there was made from another version or commit (it runs php artisan newsletter:assets --if-outdated). It never fails because of it: if npm is missing or the build fails it says so, and whatever was there stays. The updater builds the interface itself (NEWSLETTER_SKIP_ASSETS); APP_UPDATE_ASSETS=false turns it off.
 Administrators are told in every page while the interface is older than the application, with the command to run.Terminal
 php artisan newsletter:assets # build the interface now (npm ci, npm run build)
 php artisan newsletter:assets --check # exit 1 when it was not built from this code
@@ -1614,6 +1614,8 @@ From 3.7.x to 3.8.0
 
 Nothing to do: no migrations. PHP 8.4 and 8.5 keep working; PHP 8.6 is now supported. composer install brings the packages. Restart the queue workers after the update, as after every update (php artisan queue:restart; the updater does it).
 
+If a Cipi deploy already went live without public/build/manifest.json (login and other pages return 500), run php artisan newsletter:assets in the current release, or deploy this release again: composer install now builds a missing interface.
+
 From 3.0.0 or 3.0.1 to 3.0.2
 
 Nothing to do: the update migrates by itself. What you will notice:
@@ -1676,6 +1678,10 @@ Changed
 
 Composer packages are brought to versions that support PHP 8.6 — Laravel 13.50 among them. An installation that updates runs composer install as usual.
 andreapollastri/checkpoint is no longer a development dependency.
+
+Fixed
+
+A Cipi or Deployer release with no Vite build no longer goes live without public/build/manifest.json. composer install now builds the interface when there is none, not only when an existing one is outdated. Login and every other page that uses Vite would otherwise return 500.
 
 Docs
 

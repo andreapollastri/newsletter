@@ -1060,7 +1060,7 @@
                                         ]
                                     },
                                     "blocks": {
-                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.",
+                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns, hero, card, quote, stats, coupon, html): the server draws html_content from them, in the colours of the template.",
                                         "type": "array",
                                         "items": {
                                             "type": "object"
@@ -1226,7 +1226,7 @@
                                         ]
                                     },
                                     "blocks": {
-                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns): the server draws html_content from them.",
+                                        "description": "v1. The message as blocks (heading, text, image, button, divider, spacer, columns, hero, card, quote, stats, coupon, html): the server draws html_content from them, in the colours of the template.",
                                         "type": "array",
                                         "items": {
                                             "type": "object"

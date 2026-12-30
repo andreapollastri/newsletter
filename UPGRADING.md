@@ -73,6 +73,8 @@ The updater keeps the database backup taken before the upgrade in `storage/app/u
 
 Nothing to do: no migrations. PHP 8.4 and 8.5 keep working; PHP 8.6 is now supported. `composer install` brings the packages. Restart the queue workers after the update, as after every update (`php artisan queue:restart`; the updater does it).
 
+If a Cipi deploy already went live without `public/build/manifest.json` (login and other pages return 500), run `php artisan newsletter:assets` in the current release, or deploy this release again: `composer install` now builds a missing interface.
+
 ## From 3.0.0 or 3.0.1 to 3.0.2
 
 Nothing to do: the update migrates by itself. What you will notice:

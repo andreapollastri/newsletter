@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Composer packages** are brought to versions that support PHP 8.6 — Laravel 13.50 among them. An installation that updates runs `composer install` as usual.
 - **`andreapollastri/checkpoint`** is no longer a development dependency.
 
+### Fixed
+
+- **A Cipi or Deployer release with no Vite build** no longer goes live without `public/build/manifest.json`. `composer install` now builds the interface when there is none, not only when an existing one is outdated. Login and every other page that uses Vite would otherwise return 500.
+
 ### Docs
 
 - Requirements, the website and the upgrade notes name PHP 8.6.
