@@ -9,7 +9,7 @@
 return [
     [
         'label' => 'Clone',
-        'text' => 'Get the code, on a server with PHP 8.4, Composer and Node 22.',
+        'text' => 'Get the code, on a server with PHP 8.4 or newer, Composer and Node 22.',
         'title' => 'newsletter — clone',
         'script' => [
             ['c' => 'git clone https://github.com/andreapollastri/newsletter.git && cd newsletter'],

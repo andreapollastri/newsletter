@@ -87,7 +87,7 @@ More on the [website](https://newsletter.web.ap.it/).
 
 ## Requirements
 
-- PHP 8.4+
+- PHP 8.4+ (8.6 recommended)
 - Laravel 13
 - Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)
 - Queue driver (database, Redis, etc.) with a worker on the **default queue**
@@ -1271,7 +1271,7 @@ Once your app is ready, deploy it to any Ubuntu VPS with [cipi.sh](https://cipi.
 - Full app isolation — own Linux user, PHP-FPM pool & database per app
 - Zero-downtime deploys with instant rollback via Deployer
 - Let's Encrypt SSL, Fail2ban, UFW firewall — all automated
-- Multi-PHP (7.4 → 8.5), queue workers, S3 backups
+- Multi-PHP (8.3 → 8.6), queue workers, S3 backups
 - AI Agent ready — any AI with SSH access can deploy & manage your server
 
 ```bash

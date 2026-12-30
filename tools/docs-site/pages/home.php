@@ -2,7 +2,7 @@
 
 $faq = [
     ['Is Newsletter free?', 'Yes. Newsletter is open source under the MIT license. Install it on as many servers as you like and write to as many people as you like: no price per subscriber, no price per email, no plan to outgrow. You pay your server and your mail provider.'],
-    ['What do I need to run it?', 'A server with PHP 8.4, Composer, Node 22 and a database Laravel supports (MySQL, MariaDB, PostgreSQL or SQLite), a queue worker and a cron entry for the scheduler. And a mail provider: any that Laravel can send through. <a href="https://cipi.sh/">Cipi</a> sets the server up with one command.'],
+    ['What do I need to run it?', 'A server with PHP 8.4 or newer (8.6 recommended), Composer, Node 22 and a database Laravel supports (MySQL, MariaDB, PostgreSQL or SQLite), a queue worker and a cron entry for the scheduler. And a mail provider: any that Laravel can send through. <a href="https://cipi.sh/">Cipi</a> sets the server up with one command.'],
     ['Which mail providers work?', 'Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun, Brevo, Cloudflare, sendmail. Use several at once, in the order you choose and with the credits each one has: when one runs out or fails, the next takes over with the same email, so nothing is lost. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun, Amazon SES and Brevo, or from a mailbox read over IMAP or POP3. The webhooks are tested against the providers’ documentation; they have not been tried with the live services yet.'],
     ['I run version 2. What happens to my data?', 'It stays where it is. An installation of 2.3 upgrades in place — by itself, if automatic updates are on: dates become UTC, roles become permissions, the old panel is removed. The <a href="/docs/upgrading/">upgrade guide</a> says what changes and what to check.'],
     ['Is it compliant with the GDPR?', 'It gives you the tools: double opt-in with proof of consent, a preference centre, export and erasure of a person’s data, a suppression list, tracking you can reduce or turn off, retention rules, an audit log. How you collect addresses and what you tell people is still yours to get right.'],
@@ -22,7 +22,7 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Templates designed without code, light, dark or automatic, and new blocks</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Runs on PHP 8.6. PHP 8.4 and 8.5 as before</span><?= icon('arrow') ?></a>
     <h1>Send newsletters.<span class="line2"><span class="mark draw">Keep the list.</span></span></h1>
     <p class="lede">Newsletter is a Laravel app for <strong>email newsletters</strong>: segments and custom fields, a <strong>block editor</strong>, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.</p>
     <div class="hero-cta">

@@ -2,12 +2,12 @@
 
 > Newsletter is an open-source (MIT), self-hosted newsletter system for Laravel (andreapollastri/newsletter): subscribers with tags, custom fields and segments; a block editor and HTML templates; scheduled sending on Laravel's queue through any mail driver; A/B tests and automations; tracking and reports to download and share; a privacy toolkit for the GDPR; roles, passkeys and single sign-on; a REST API and an MCP server. The interface speaks six languages.
 
-Install: `git clone https://github.com/andreapollastri/newsletter.git && cd newsletter && composer install` on a server with PHP 8.4, Composer and Node. The whole documentation as one text file: https://newsletter.web.ap.it/llms-full.txt
+Install: `git clone https://github.com/andreapollastri/newsletter.git && cd newsletter && composer install` on a server with PHP 8.4 or newer, Composer and Node. The whole documentation as one text file: https://newsletter.web.ap.it/llms-full.txt
 
 ## Start
 
 - [Overview](https://newsletter.web.ap.it/docs/): Everything Newsletter does, and where each part is explained.
-- [Requirements](https://newsletter.web.ap.it/docs/requirements/): PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …
+- [Requirements](https://newsletter.web.ap.it/docs/requirements/): PHP 8.4+ (8.6 recommended)Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the def…
 - [Installation](https://newsletter.web.ap.it/docs/installation/): From an empty folder to the first sign-in.
 - [Configuration](https://newsletter.web.ap.it/docs/configuration/): Mail, limits, bounce mailboxes and the API documentation, in .env.
 - [Quick start](https://newsletter.web.ap.it/docs/quick-start/): Demo data, a worker, and you are in.

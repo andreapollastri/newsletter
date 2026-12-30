@@ -4,7 +4,7 @@ Version 3 replaces the admin panel (Filament) with a new interface and adds a gr
 
 ## Before
 
-- **PHP 8.4 or newer** (8.5 recommended). Node.js 22+ is needed to build the assets, as before.
+- **PHP 8.4 or newer** (8.6 recommended). Node.js 22+ is needed to build the assets, as before.
 - Be on **2.3.1**. Older versions upgrade to 2.3.1 first.
 - See what will be touched, without changing anything:
 
@@ -20,7 +20,7 @@ By hand, it is the usual sequence:
 
 ```bash
 php artisan down
-git fetch --tags && git checkout 3.3.0
+git fetch --tags && git checkout 3.8.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -68,6 +68,10 @@ Administrators find a summary under **Settings → What changed in version 3**.
 ## Going back
 
 The updater keeps the database backup taken before the upgrade in `storage/app/updates/backups`. To return to 2.3.1: restore that backup, check out `2.3.1`, `composer install`, `npm ci && npm run build`. Anything written after the upgrade is lost: decide quickly.
+
+## From 3.7.x to 3.8.0
+
+Nothing to do: no migrations. PHP 8.4 and 8.5 keep working; PHP 8.6 is now supported. `composer install` brings the packages. Restart the queue workers after the update, as after every update (`php artisan queue:restart`; the updater does it).
 
 ## From 3.0.0 or 3.0.1 to 3.0.2
 

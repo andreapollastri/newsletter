@@ -242,7 +242,7 @@ foreach ($sources as $key => $markdown) {
         'body' => static function () use ($html, $path): void {
             if ($path === '/docs/') {
                 echo cards([
-                    ['/docs/installation/', 'Install it', 'Clone, set up, build: a few minutes on a server with PHP 8.4.', 'terminal'],
+                    ['/docs/installation/', 'Install it', 'Clone, set up, build: a few minutes on a server with PHP 8.4 or newer.', 'terminal'],
                     ['/docs/writing-messages/', 'Write a message', 'Blocks or rich text, a brand kit, templates, merge tags.', 'edit'],
                     ['/docs/automations/', 'Automate', 'A welcome series, a follow-up: emails, waits and tags.', 'refresh'],
                     ['/docs/rest-api/', 'Integrate', 'The REST API and the MCP server for AI clients.', 'code'],

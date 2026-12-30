@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Requirements — Newsletter</title>
-<meta name="description" content="PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …">
+<meta name="description" content="PHP 8.4+ (8.6 recommended)Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the def…">
 <link rel="canonical" href="https://newsletter.web.ap.it/docs/requirements/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#f9f8fc" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Newsletter">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Requirements">
-<meta property="og:description" content="PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …">
+<meta property="og:description" content="PHP 8.4+ (8.6 recommended)Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the def…">
 <meta property="og:url" content="https://newsletter.web.ap.it/docs/requirements/">
 <meta property="og:image" content="https://newsletter.web.ap.it/og/requirements.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Requirements — Newsletter, a newsletter system you host yourself">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Requirements">
-<meta name="twitter:description" content="PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …">
+<meta name="twitter:description" content="PHP 8.4+ (8.6 recommended)Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the def…">
 <meta name="twitter:image" content="https://newsletter.web.ap.it/og/requirements.png">
 <meta name="twitter:image:alt" content="Requirements — Newsletter, a newsletter system you host yourself">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,12 +34,12 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=feef0d7136">
 <script>(function(){try{var t=localStorage.getItem('newsletter-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Requirements","description":"PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …","url":"https://newsletter.web.ap.it/docs/requirements/","image":"https://newsletter.web.ap.it/og/requirements.png","inLanguage":"en","dateModified":"2026-12-29","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Requirements","item":"https://newsletter.web.ap.it/docs/requirements/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://newsletter.web.ap.it/#website","url":"https://newsletter.web.ap.it/","name":"Newsletter","description":"A self-hosted newsletter system for Laravel.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Requirements","description":"PHP 8.4+ (8.6 recommended)Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the def…","url":"https://newsletter.web.ap.it/docs/requirements/","image":"https://newsletter.web.ap.it/og/requirements.png","inLanguage":"en","dateModified":"2026-12-30","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://newsletter.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Newsletter"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Newsletter","item":"https://newsletter.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://newsletter.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Requirements","item":"https://newsletter.web.ap.it/docs/requirements/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.7.0</span></a>
+    <a class="brand" href="/" aria-label="Newsletter — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path class="logo-fg" d="M7 10h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/><path class="logo-eye" d="M6.3 10.5 16 18l9.7-7.5A1 1 0 0 0 25 10H7a1 1 0 0 0-.7.5z"/></svg><span>Newsletter</span><span class="ver">v3.8.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/writing-messages/">Writing</a><a href="/docs/rest-api/">API</a><a href="/docs/changelog/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -79,7 +79,7 @@
       <h1>Requirements</h1>
           </header>
     <article class="prose">
-<ul><li>PHP 8.4+</li><li>Laravel 13</li><li>Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)</li><li>Queue driver (database, Redis, etc.) with a worker on the <strong>default queue</strong></li><li>Node.js 22+ (to build the frontend assets, also on the server: every <a href="/docs/updates/">update</a> builds them)</li><li>Git on the server, for <a href="/docs/updates/">updates</a></li></ul>    </article>
+<ul><li>PHP 8.4+ (8.6 recommended)</li><li>Laravel 13</li><li>Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)</li><li>Queue driver (database, Redis, etc.) with a worker on the <strong>default queue</strong></li><li>Node.js 22+ (to build the frontend assets, also on the server: every <a href="/docs/updates/">update</a> builds them)</li><li>Git on the server, for <a href="/docs/updates/">updates</a></li></ul>    </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/"><small>← Previous</small>Overview</a>      <a class="next" href="/docs/installation/"><small>Next →</small>Installation</a>    </nav>
   </main>

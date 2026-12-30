@@ -1,4 +1,4 @@
-# Newsletter 3.7.0 — the documentation
+# Newsletter 3.8.0 — the documentation
 
 Source: https://newsletter.web.ap.it/
 
@@ -8,7 +8,7 @@ URL: https://newsletter.web.ap.it/
 
 Newsletter is an open-source, self-hosted Laravel app for email newsletters: segments, a block editor, automations, A/B tests, reports to download and share, a privacy toolkit for the GDPR, a REST API and an MCP server.
 
-v3.7.0Templates designed without code, light, dark or automatic, and new blocks
+v3.8.0Runs on PHP 8.6. PHP 8.4 and 8.5 as before
  Send newsletters.Keep the list.
 
  Newsletter is a Laravel app for email newsletters: segments and custom fields, a block editor, automations, A/B tests, and reports you can hand to a client. It runs on your server and sends through your mail provider. Self-hosted, open source, yours.
@@ -265,7 +265,7 @@ Installing dependencies from lock file done
  Is Newsletter free?
 Yes. Newsletter is open source under the MIT license. Install it on as many servers as you like and write to as many people as you like: no price per subscriber, no price per email, no plan to outgrow. You pay your server and your mail provider.
 What do I need to run it?
-A server with PHP 8.4, Composer, Node 22 and a database Laravel supports (MySQL, MariaDB, PostgreSQL or SQLite), a queue worker and a cron entry for the scheduler. And a mail provider: any that Laravel can send through. Cipi sets the server up with one command.
+A server with PHP 8.4 or newer (8.6 recommended), Composer, Node 22 and a database Laravel supports (MySQL, MariaDB, PostgreSQL or SQLite), a queue worker and a cron entry for the scheduler. And a mail provider: any that Laravel can send through. Cipi sets the server up with one command.
 Which mail providers work?
 Any Laravel mail driver: SMTP, Amazon SES, Postmark, Resend, Mailgun, Brevo, Cloudflare, sendmail. Use several at once, in the order you choose and with the credits each one has: when one runs out or fails, the next takes over with the same email, so nothing is lost. Bounces and complaints come back through the webhooks of Resend, Postmark, Mailgun, Amazon SES and Brevo, or from a mailbox read over IMAP or POP3. The webhooks are tested against the providers’ documentation; they have not been tried with the live services yet.
 I run version 2. What happens to my data?
@@ -293,7 +293,7 @@ URL: https://newsletter.web.ap.it/docs/
 
 Everything Newsletter does, and where each part is explained.
 
-Install itClone, set up, build: a few minutes on a server with PHP 8.4.
+Install itClone, set up, build: a few minutes on a server with PHP 8.4 or newer.
  Write a messageBlocks or rich text, a brand kit, templates, merge tags.
  AutomateA welcome series, a follow-up: emails, waits and tags.
  IntegrateThe REST API and the MCP server for AI clients.
@@ -324,9 +324,9 @@ OperationsNightly self-update with backup and roll-back, demo data, several mail
 
 URL: https://newsletter.web.ap.it/docs/requirements/
 
-PHP 8.4+Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the default queueNode.js …
+PHP 8.4+ (8.6 recommended)Laravel 13Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)Queue driver (database, Redis, etc.) with a worker on the def…
 
-PHP 8.4+
+PHP 8.4+ (8.6 recommended)
 Laravel 13
 Database (SQLite, MySQL 8+, MariaDB 10.11+, or PostgreSQL)
 Queue driver (database, Redis, etc.) with a worker on the default queue
@@ -1490,7 +1490,7 @@ Once your app is ready, deploy it to any Ubuntu VPS with cipi.sh — an open-sou
 Full app isolation — own Linux user, PHP-FPM pool & database per app
 Zero-downtime deploys with instant rollback via Deployer
 Let's Encrypt SSL, Fail2ban, UFW firewall — all automated
-Multi-PHP (7.4 → 8.5), queue workers, S3 backups
+Multi-PHP (8.3 → 8.6), queue workers, S3 backups
 AI Agent ready — any AI with SSH access can deploy & manage your serverTerminal
 wget -O - https://raw.githubusercontent.com/andreapollastri/cipi/refs/heads/latest/install.sh | bash
 
@@ -1549,7 +1549,7 @@ Version 3 replaces the admin panel (Filament) with a new interface and adds a gr
 
 Before
 
-PHP 8.4 or newer (8.5 recommended). Node.js 22+ is needed to build the assets, as before.
+PHP 8.4 or newer (8.6 recommended). Node.js 22+ is needed to build the assets, as before.
 Be on 2.3.1. Older versions upgrade to 2.3.1 first.
 See what will be touched, without changing anything:Terminal
 php artisan newsletter:upgrade --check
@@ -1562,7 +1562,7 @@ By hand, it is the usual sequence:
 
 Terminal
 php artisan down
-git fetch --tags && git checkout 3.3.0
+git fetch --tags && git checkout 3.8.0
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
@@ -1609,6 +1609,10 @@ Optional: point your mail provider's webhook to the application (see Delivery Ev
 Going back
 
 The updater keeps the database backup taken before the upgrade in storage/app/updates/backups. To return to 2.3.1: restore that backup, check out 2.3.1, composer install, npm ci && npm run build. Anything written after the upgrade is lost: decide quickly.
+
+From 3.7.x to 3.8.0
+
+Nothing to do: no migrations. PHP 8.4 and 8.5 keep working; PHP 8.6 is now supported. composer install brings the packages. Restart the queue workers after the update, as after every update (php artisan queue:restart; the updater does it).
 
 From 3.0.0 or 3.0.1 to 3.0.2
 
@@ -1661,6 +1665,21 @@ Every release, newest first.
 All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
+
+[3.8.0] - 2026-12-30
+
+Added
+
+PHP 8.6. Newsletter runs on it. PHP 8.4 and 8.5 still do. The tests of the application run on all three.
+
+Changed
+
+Composer packages are brought to versions that support PHP 8.6 — Laravel 13.50 among them. An installation that updates runs composer install as usual.
+andreapollastri/checkpoint is no longer a development dependency.
+
+Docs
+
+Requirements, the website and the upgrade notes name PHP 8.6.
 
 [3.7.0] - 2026-12-16
 

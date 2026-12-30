@@ -145,7 +145,7 @@ $llms = "# Newsletter
 > Newsletter is an open-source (MIT), self-hosted newsletter system for Laravel (andreapollastri/newsletter): subscribers with tags, custom fields and segments; a block editor and HTML templates; scheduled sending on Laravel's queue through any mail driver; A/B tests and automations; tracking and reports to download and share; a privacy toolkit for the GDPR; roles, passkeys and single sign-on; a REST API and an MCP server. The interface speaks six languages.
 
 "
-    .'Install: `'.INSTALL.'` on a server with PHP 8.4, Composer and Node. The whole documentation as one text file: '.SITE.'/llms-full.txt
+    .'Install: `'.INSTALL.'` on a server with PHP 8.4 or newer, Composer and Node. The whole documentation as one text file: '.SITE.'/llms-full.txt
 ';
 foreach (nav_sections() as $section => $paths) {
     $llms .= "

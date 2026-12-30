@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.8.0] - 2026-12-30
+
+### Added
+
+- **PHP 8.6.** Newsletter runs on it. PHP 8.4 and 8.5 still do. The tests of the application run on all three.
+
+### Changed
+
+- **Composer packages** are brought to versions that support PHP 8.6 — Laravel 13.50 among them. An installation that updates runs `composer install` as usual.
+- **`andreapollastri/checkpoint`** is no longer a development dependency.
+
+### Docs
+
+- Requirements, the website and the upgrade notes name PHP 8.6.
+
 ## [3.7.0] - 2026-12-16
 
 ### Added
