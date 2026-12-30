@@ -11,18 +11,16 @@ use App\Models\MailProvider;
 use App\Models\MessageSend;
 use App\Services\BounceMailboxReader;
 use App\Services\MailProviders;
+use App\Services\MailProviderUsage;
 use App\Support\MailDrivers;
 use App\Support\Settings;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -183,47 +181,12 @@ class SendingController extends Controller
         return back()->with('success', __('Order saved.'));
     }
 
-    /**
-     * Account usage includes mail sent outside Newsletter. Never overwrite local reservations.
-     */
-    public function usage(Request $request, MailProvider $provider): JsonResponse
+    public function usage(Request $request, MailProvider $provider, MailProviderUsage $usage): JsonResponse
     {
         $this->authorizeManagement($request);
-        abort_unless($provider->driver === 'resend' && $provider->sends, 404);
+        abort_unless(MailProviderUsage::supports($provider), 404);
 
-        $key = $provider->settings['key'] ?? '';
-        abort_if(blank($key), 422);
-        $usage = Cache::remember('resend:usage:'.hash('sha256', $key), 60, function () use ($key): array {
-            try {
-                $response = Http::acceptJson()->withToken($key)->withoutRedirecting()->connectTimeout(2)->timeout(5)
-                    ->get('https://api.resend.com/usage');
-            } catch (ConnectionException) {
-                return ['status' => 'unavailable'];
-            }
-
-            if (in_array($response->status(), [401, 403], true)) {
-                return ['status' => 'denied'];
-            }
-
-            $emails = $response->json('emails');
-            if (! $response->successful() || ! is_array($emails)) {
-                return ['status' => 'unavailable'];
-            }
-
-            $validator = Validator::make(Arr::only($emails, ['daily', 'monthly']), [
-                'daily' => 'required|array',
-                'monthly' => 'required|array',
-                '*.used' => 'required|integer|min:0',
-                '*.limit' => 'present|nullable|integer|min:0',
-                '*.sent' => 'required|integer|min:0',
-                '*.received' => 'required|integer|min:0',
-                '*.resets_at' => 'required|date',
-            ]);
-
-            return $validator->fails() ? ['status' => 'unavailable'] : ['status' => 'ok', 'emails' => $validator->validated()];
-        });
-
-        return response()->json($usage)->header('Cache-Control', 'private, no-store');
+        return response()->json($usage->read($provider))->header('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -345,6 +308,7 @@ class SendingController extends Controller
             'name' => $provider->name,
             'driver' => $provider->driver,
             'driver_name' => MailDrivers::name($provider->driver),
+            'supports_usage' => MailProviderUsage::supports($provider),
             'position' => $provider->position,
             'sends' => $provider->sends,
             'settings' => (object) Arr::except($settings, $secrets),

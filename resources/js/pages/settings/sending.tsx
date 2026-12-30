@@ -50,6 +50,7 @@ interface Provider {
     name: string;
     driver: string;
     driver_name: string;
+    supports_usage: boolean;
     position: number;
     sends: boolean;
     settings: Values;
@@ -477,14 +478,29 @@ interface ResendQuota {
     resets_at: string;
 }
 
-type Usage = { status: 'ok'; emails: Record<'daily' | 'monthly', ResendQuota> } | { status: 'denied' | 'unavailable' };
+const metricLabels = {
+    free: msg('Email credits left · Free plan'),
+    subscription: msg('Email credits left · Subscription'),
+    payAsYouGo: msg('Email credits left · Pay as you go'),
+    regional: msg('Sent in this region · Last 24 hours'),
+    monthlyLimit: msg('Custom monthly sending limit'),
+    accepted: msg('Outgoing emails accepted this month (UTC)'),
+    stream: msg('Sent by this stream this month'),
+    delivered: msg('Delivered this month (UTC)'),
+};
 
-function ResendUsage({ provider }: { provider: Provider }) {
+type Usage =
+    | { status: 'ok'; emails: Record<'daily' | 'monthly', ResendQuota> }
+    | { status: 'ok'; metrics: { kind: keyof typeof metricLabels; value: number; limit?: number | null }[] }
+    | { status: 'denied' | 'unavailable' };
+
+function ProviderUsage({ provider }: { provider: Provider }) {
     const viewer = useViewer();
     const [usage, setUsage] = useState<Usage | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
+        setUsage(null);
         request<Usage>(`/settings/sending/providers/${provider.id}/usage`, { signal: controller.signal })
             .then(setUsage)
             .catch(() => {
@@ -494,12 +510,28 @@ function ResendUsage({ provider }: { provider: Provider }) {
     }, [provider]);
 
     return (
-        <section className="grid gap-3 rounded-lg border bg-muted/30 p-4" aria-live="polite">
-            <h3 className="font-medium">{t('Resend account usage')}</h3>
+        <section className="@container/usage grid gap-3 rounded-lg border bg-muted/30 p-4" aria-live="polite">
+            <h3 className="font-medium">{provider.driver === 'resend' ? t('Resend account usage') : t('Usage reported by :provider', { provider: provider.driver_name })}</h3>
             {!usage ? (
                 <span>…</span>
             ) : usage.status !== 'ok' ? (
                 <p className="text-muted-foreground">{usage.status === 'denied' ? t('Check the API key and its permission to read account usage.') : t('Usage is temporarily unavailable.')}</p>
+            ) : 'metrics' in usage ? (
+                <div className="grid gap-3">
+                    {usage.metrics.map(({ kind, value, limit }, index) => (
+                        <div key={index} className="grid gap-2">
+                            <dl className="grid gap-1 @sm/usage:grid-cols-[minmax(0,1fr)_auto] @sm/usage:gap-3">
+                                <dt>{t(metricLabels[kind])}</dt>
+                                <dd className="font-semibold tabular-nums">
+                                    {viewer.number(value)}
+                                    {limit != null && ` / ${viewer.number(limit)}`}
+                                    {kind === 'regional' && limit === null && ` / ${t('No limit.')}`}
+                                </dd>
+                            </dl>
+                            {limit != null && limit > 0 && <Progress aria-label={t(metricLabels[kind])} value={Math.min(100, (value / limit) * 100)} />}
+                        </div>
+                    ))}
+                </div>
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2">
                     {(['daily', 'monthly'] as const).map((period) => {
@@ -708,11 +740,11 @@ export default function Sending({ providers, drivers, options, environment, wait
                                 <CardContent className="grid grid-cols-1 gap-4 text-sm">
                                     {provider.sends && (
                                         <div className="grid gap-2">
-                                            {provider.driver === 'resend' && <h3 className="font-medium">{t('Local usage')}</h3>}
+                                            {provider.supports_usage && <h3 className="font-medium">{t('Local usage')}</h3>}
                                             <Credits provider={provider} />
                                         </div>
                                     )}
-                                    {provider.sends && provider.driver === 'resend' && <ResendUsage provider={provider} />}
+                                    {provider.supports_usage && <ProviderUsage provider={provider} />}
                                     {provider.paused_until && (
                                         <p className="text-sm">
                                             {t('Paused after failing several times in a row; tried again')} <DateTime value={provider.paused_until} />.

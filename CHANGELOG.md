@@ -7,24 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
-
-### Added
-
-- **Resend account usage** appears alongside local credits in Administration → Mail providers. When the API key allows it, the page shows daily and monthly usage, plan limits, messages sent and received, and reset times.
-
-### Fixed
-
-- **Send Test** uses the same provider order, credits and fallback rules as newsletter delivery. Submitting the test dialog no longer saves the message behind it. A failed test keeps the dialog open and shows an error.
-- **Provider failover** releases the credit when a transport declines a message and gives the next provider a clean copy. Workers also recheck whether a provider is enabled and unpaused before reserving a credit.
-- **Message editor** cards adapt to the available width. Checklist items, recipient estimates and long tags are easier to read on narrow screens. Message details, segments and automations also handle narrow layouts better.
-
----
-
 ## [3.8.0] - 2026-12-30
 
 ### Added
 
+- **Resend account usage** appears alongside local credits in Administration → Mail providers. When the API key allows it, the page shows daily and monthly usage, plan limits, messages sent and received, and reset times.
+- **Provider usage** shows Brevo’s remaining email credits by plan, Amazon SES and SES v2 regional quotas for the last 24 hours, and Mailgun’s custom monthly limit or outgoing volume when available. Postmark reports sends for the selected stream and Cloudflare reports deliveries for the account this month. These figures require read access and leave local credit limits unchanged.
 - **PHP 8.6.** Newsletter runs on it. PHP 8.4 and 8.5 still do. The tests of the application run on all three.
 
 ### Changed
@@ -34,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Send Test** uses the same provider order, credits and fallback rules as newsletter delivery. Submitting the test dialog no longer saves the message behind it. A failed test keeps the dialog open and shows an error.
+- **Provider failover** releases the credit when a transport declines a message and gives the next provider a clean copy. Workers also recheck whether a provider is enabled and unpaused before reserving a credit.
+- **Message editor** cards adapt to the available width. Checklist items, recipient estimates and long tags are easier to read on narrow screens. Message details, segments and automations also handle narrow layouts better.
 - **A Cipi or Deployer release with no Vite build** no longer goes live without `public/build/manifest.json`. `composer install` now builds the interface when there is none, not only when an existing one is outdated. Login and every other page that uses Vite would otherwise return 500.
 
 ### Docs

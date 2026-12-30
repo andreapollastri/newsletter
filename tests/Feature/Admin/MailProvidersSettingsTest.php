@@ -12,10 +12,14 @@ use App\Services\Mailboxes\Mailbox;
 use App\Services\Mailboxes\MailboxMessage;
 use App\Services\MailProviders;
 use App\Support\Settings;
+use Aws\MockHandler;
+use Aws\Result;
+use Aws\Sdk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -210,6 +214,86 @@ class MailProvidersSettingsTest extends TestCase
         $this->assertFalse($provider->isPaused());
         $this->assertSame(100, $provider->creditsLeft());
         $this->assertNotSame($oldUrl, $provider->webhookUrl());
+    }
+
+    private function usage(string $driver, array $settings): TestResponse
+    {
+        $provider = MailProvider::factory()->create(compact('driver', 'settings'));
+
+        return $this->getJson(route('settings.sending.usage', $provider))->assertOk();
+    }
+
+    public function test_brevo_reports_only_remaining_email_credits_and_keeps_each_plan_separate(): void
+    {
+        $this->administrator();
+        Http::fake(['https://api.brevo.com/v3/account' => Http::response([
+            'email' => 'private@example.com',
+            'plan' => [
+                ['type' => 'sms', 'creditsType' => 'sendLimit', 'credits' => 999],
+                ['type' => 'subscription', 'creditsType' => 'sendLimit', 'credits' => 123],
+                ['type' => 'payAsYouGo', 'creditsType' => 'sendLimit', 'credits' => 0],
+                ['type' => 'free', 'creditsType' => 'contacts', 'credits' => 25],
+            ],
+        ])]);
+
+        $this->usage('brevo', ['key' => 'test-key'])->assertExactJson(['status' => 'ok', 'metrics' => [
+            ['kind' => 'subscription', 'value' => 123],
+            ['kind' => 'payAsYouGo', 'value' => 0],
+        ]]);
+        Http::assertSent(fn ($request) => $request->hasHeader('api-key', 'test-key'));
+    }
+
+    public function test_ses_quotas_use_the_saved_region_and_the_matching_api_version(): void
+    {
+        $this->administrator();
+        $handler = new MockHandler;
+        $this->app->instance(Sdk::class, new Sdk(['handler' => $handler]));
+        $settings = ['region' => 'eu-west-1', 'key' => 'test', 'secret' => 'private'];
+        $handler->append(new Result(['SentLast24Hours' => 17.0, 'Max24HourSend' => 200.0]));
+        $this->usage('ses', $settings)->assertExactJson(['status' => 'ok', 'metrics' => [
+            ['kind' => 'regional', 'value' => 17, 'limit' => 200],
+        ]]);
+        $this->assertSame('GetSendQuota', $handler->getLastCommand()->getName());
+        $this->assertStringContainsString('eu-west-1', $handler->getLastRequest()->getUri()->getHost());
+
+        $handler->append(new Result(['SendQuota' => ['SentLast24Hours' => 0, 'Max24HourSend' => -1]]));
+        $this->usage('ses-v2', $settings)->assertExactJson(['status' => 'ok', 'metrics' => [
+            ['kind' => 'regional', 'value' => 0, 'limit' => null],
+        ]]);
+        $this->assertSame('GetAccount', $handler->getLastCommand()->getName());
+    }
+
+    public function test_mailgun_checks_the_custom_limit_then_analytics_when_no_limit_exists(): void
+    {
+        $this->administrator();
+        Http::fake([
+            'https://api.eu.mailgun.net/v5/accounts/limit/custom/monthly' => Http::response(['current' => 50, 'limit' => 100]),
+            'https://api.mailgun.net/v5/accounts/limit/custom/monthly' => Http::response([], 404),
+            'https://api.mailgun.net/v1/analytics/metrics' => Http::response(['aggregates' => ['metrics' => ['accepted_outgoing_count' => 75]]]),
+        ]);
+        $settings = ['domain' => 'example.test', 'secret' => 'test'];
+        $this->usage('mailgun', $settings + ['endpoint' => 'api.eu.mailgun.net'])->assertExactJson(['status' => 'ok', 'metrics' => [
+            ['kind' => 'monthlyLimit', 'value' => 50, 'limit' => 100],
+        ]]);
+        $this->usage('mailgun', $settings)->assertJsonPath('metrics.0.kind', 'accepted')->assertJsonPath('metrics.0.value', 75);
+        Http::assertSentCount(3);
+    }
+
+    public function test_postmark_and_cloudflare_return_activity_without_inventing_a_credit_limit(): void
+    {
+        $this->administrator();
+        Http::fake([
+            'https://api.postmarkapp.com/stats/outbound/sends*' => Http::response(['Sent' => 35]),
+            'https://api.cloudflare.com/client/v4/graphql' => Http::response(['data' => ['viewer' => ['accounts' => [
+                ['emailSendingAdaptiveGroups' => [['count' => 9]]],
+            ]]]]),
+        ]);
+        $this->usage('postmark', ['token' => 'server', 'message_stream_id' => 'broadcast'])
+            ->assertExactJson(['status' => 'ok', 'metrics' => [['kind' => 'stream', 'value' => 35, 'limit' => null]]]);
+        Http::assertSent(fn ($request) => $request->hasHeader('X-Postmark-Server-Token', 'server') && str_contains($request->url(), 'messagestream=broadcast'));
+        $this->usage('cloudflare', ['key' => 'token', 'account_id' => 'team'])
+            ->assertExactJson(['status' => 'ok', 'metrics' => [['kind' => 'delivered', 'value' => 9, 'limit' => null]]]);
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer token') && $request['variables']['account'] === 'team');
     }
 
     public function test_resend_usage_is_cached_separately_from_local_credits_and_only_email_counts_are_returned(): void
