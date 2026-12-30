@@ -1,6 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Copy, Inbox, Mails, MoreHorizontal, Plus, Webhook } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Confirm } from '@/components/confirm';
 import { DateTime } from '@/components/date-time';
@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { useViewer } from '@/hooks/use-viewer';
+import { request } from '@/lib/http';
 import { msg, t } from '@/lib/i18n';
 
 interface DriverField {
@@ -468,6 +469,62 @@ function ProviderSheet({ provider, drivers, onClose }: { provider: Provider | nu
     );
 }
 
+interface ResendQuota {
+    used: number;
+    limit: number | null;
+    sent: number;
+    received: number;
+    resets_at: string;
+}
+
+type Usage = { status: 'ok'; emails: Record<'daily' | 'monthly', ResendQuota> } | { status: 'denied' | 'unavailable' };
+
+function ResendUsage({ provider }: { provider: Provider }) {
+    const viewer = useViewer();
+    const [usage, setUsage] = useState<Usage | null>(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        request<Usage>(`/settings/sending/providers/${provider.id}/usage`, { signal: controller.signal })
+            .then(setUsage)
+            .catch(() => {
+                if (!controller.signal.aborted) setUsage({ status: 'unavailable' });
+            });
+        return () => controller.abort();
+    }, [provider]);
+
+    return (
+        <section className="grid gap-3 rounded-lg border bg-muted/30 p-4" aria-live="polite">
+            <h3 className="font-medium">{t('Resend account usage')}</h3>
+            {!usage ? (
+                <span>…</span>
+            ) : usage.status !== 'ok' ? (
+                <p className="text-muted-foreground">{usage.status === 'denied' ? t('Check the API key and its permission to read account usage.') : t('Usage is temporarily unavailable.')}</p>
+            ) : (
+                <div className="grid gap-5 sm:grid-cols-2">
+                    {(['daily', 'monthly'] as const).map((period) => {
+                        const quota = usage.emails[period];
+                        const label = period === 'daily' ? t('Today (UTC)') : t('This month');
+                        return (
+                            <div key={period} className="grid content-start gap-2">
+                                <div className="flex flex-wrap justify-between gap-2">
+                                    <span>{label}</span>
+                                    <strong className="tabular-nums">{viewer.number(quota.used)} / {quota.limit === null ? t('No limit.') : viewer.number(quota.limit)}</strong>
+                                </div>
+                                {quota.limit !== null && <Progress aria-label={label} value={Math.min(100, (quota.used / Math.max(1, quota.limit)) * 100)} />}
+                                <div className="text-xs text-muted-foreground">
+                                    <p>{t(':sent sent · :received received', { sent: viewer.number(quota.sent), received: viewer.number(quota.received) })}</p>
+                                    <p>{t('Starts again')} <DateTime value={quota.resets_at} /></p>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+        </section>
+    );
+}
+
 function Credits({ provider }: { provider: Provider }) {
     const viewer = useViewer();
 
@@ -649,7 +706,13 @@ export default function Sending({ providers, drivers, options, environment, wait
                                     </CardAction>
                                 </CardHeader>
                                 <CardContent className="grid grid-cols-1 gap-4 text-sm">
-                                    {provider.sends && <Credits provider={provider} />}
+                                    {provider.sends && (
+                                        <div className="grid gap-2">
+                                            {provider.driver === 'resend' && <h3 className="font-medium">{t('Local usage')}</h3>}
+                                            <Credits provider={provider} />
+                                        </div>
+                                    )}
+                                    {provider.sends && provider.driver === 'resend' && <ResendUsage provider={provider} />}
                                     {provider.paused_until && (
                                         <p className="text-sm">
                                             {t('Paused after failing several times in a row; tried again')} <DateTime value={provider.paused_until} />.

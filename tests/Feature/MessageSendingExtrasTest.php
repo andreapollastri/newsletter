@@ -225,7 +225,11 @@ class MessageSendingExtrasTest extends TestCase
             $items->map(fn (array $item): string => $item['level'])->all(),
         );
         $this->assertSame('{{first_name}}, {{field.city}}', $items['merge_tags']['detail']);
-        $this->assertStringContainsString('1 link still leads to example.com.', $items['links']['detail'], 'the sample address of a ready-made section');
+        $this->assertStringContainsString(
+            trans_choice('{1} :count link still leads to example.com.|[2,*] :count links still lead to example.com.', 1, ['count' => 1]),
+            $items['links']['detail'],
+            'the sample address of a ready-made section',
+        );
         $this->assertTrue(MessageChecklist::blocks($items->all()));
 
         Subscriber::factory()->confirmed()->create();

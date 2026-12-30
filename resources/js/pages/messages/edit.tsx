@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, CircleAlert, CircleCheck, Copy, Eye, FlaskConical, History, Send, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CircleAlert, CircleCheck, Copy, Eye, FlaskConical, History, Send, Trash2, TriangleAlert } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { BlockEditor, withIds, withoutIds, type Block, type SavedBlock } from '@/components/block-editor';
@@ -80,6 +80,7 @@ function TestDialog({ messageId, open, onOpenChange }: { messageId: string; open
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        event.stopPropagation();
         form.post(`/messages/${messageId}/test`, { preserveScroll: true, onSuccess: () => onOpenChange(false) });
     };
 
@@ -130,10 +131,10 @@ function Checklist({ items, stale }: { items: ChecklistItem[]; stale: boolean })
                     {stale && <> {t('Save to check the latest changes.')}</>}
                 </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3">
-                <ul className={stale ? 'grid gap-3 opacity-60' : 'grid gap-3'}>
+            <CardContent className="grid grid-cols-1 gap-4">
+                <ul className={`divide-y empty:hidden ${stale ? 'opacity-60' : ''}`}>
                     {shown.map((item) => (
-                        <li key={item.key} className="flex gap-2.5 text-sm">
+                        <li key={item.key} className="flex gap-2.5 py-3 text-sm first:pt-0 last:pb-0">
                             {item.level === 'problem' ? (
                                 <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-label={t('Problem')} />
                             ) : item.level === 'warning' ? (
@@ -141,15 +142,16 @@ function Checklist({ items, stale }: { items: ChecklistItem[]; stale: boolean })
                             ) : (
                                 <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-label={t('Fine')} />
                             )}
-                            <div className="min-w-0">
+                            <div className="min-w-0 space-y-1">
                                 <div className="font-medium">{item.title}</div>
-                                {item.detail && <div className="break-words text-muted-foreground">{item.detail}</div>}
+                                {item.detail && <div className="text-muted-foreground">{item.detail}</div>}
                             </div>
                         </li>
                     ))}
                 </ul>
                 {items.some((item) => item.level === 'ok') && (
-                    <Button type="button" variant="ghost" size="sm" className="justify-self-start px-0 text-muted-foreground hover:bg-transparent" onClick={() => setShowAll(!showAll)}>
+                    <Button type="button" variant="outline" size="sm" aria-expanded={showAll} className="h-auto min-h-8 whitespace-normal" onClick={() => setShowAll(!showAll)}>
+                        <ChevronDown className={showAll ? 'rotate-180' : undefined} />
                         {showAll ? t('Show only what needs a look') : t('Show all :count checks', { count: items.length })}
                     </Button>
                 )}
@@ -195,6 +197,10 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
     const [deleting, setDeleting] = useState(false);
     const [leavingBlocks, setLeavingBlocks] = useState(false);
     const exists = message.id !== null;
+    const hasChecklist = exists && checklist.length > 0;
+    const settingsLayout = blocks === null
+        ? '@2xl/editor:grid-cols-2 @5xl/editor:grid-cols-1'
+        : '@2xl/editor:grid-cols-2 @5xl/editor:col-span-3';
 
     useEffect(() => {
         if (!canSchedule) {
@@ -251,7 +257,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
     };
 
     return (
-        <form onSubmit={submit}>
+        <form onSubmit={submit} className="@container/editor">
             <Page
                 title={exists ? form.data.subject || t('Message') : t('New message')}
                 description={exists ? undefined : t('Pick a campaign and a template, write the content, choose who receives it.')}
@@ -299,12 +305,12 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                     </>
                 }
             >
-                <div className="grid items-start gap-6 lg:grid-cols-3">
-                    <Card className={blocks === null ? 'lg:col-span-2' : 'lg:col-span-3'}>
+                <div className="grid grid-cols-1 items-start gap-6 @5xl/editor:grid-cols-3">
+                    <Card className={blocks === null ? 'min-w-0 @5xl/editor:col-span-2' : 'min-w-0 @5xl/editor:col-span-3'}>
                         <CardHeader>
                             <CardTitle>{t('Content')}</CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-5">
+                        <CardContent className="grid grid-cols-1 gap-5">
                             <div className="grid gap-5 sm:grid-cols-2">
                                 <Field label={t('Campaign')} htmlFor="campaign" error={form.errors.campaign_id}>
                                     <Select value={form.data.campaign_id} onValueChange={(value) => form.setData('campaign_id', value)}>
@@ -409,15 +415,15 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                         </CardContent>
                     </Card>
 
-                    <div className={blocks === null ? 'grid gap-6' : 'grid items-start gap-6 lg:col-span-3 lg:grid-cols-3'}>
-                        {exists && checklist.length > 0 && <Checklist items={checklist} stale={dirty} />}
+                    <div className={`grid min-w-0 grid-cols-1 items-start gap-6 wrap-anywhere [&>div]:min-w-0 ${settingsLayout}`}>
+                        {hasChecklist && <Checklist items={checklist} stale={dirty} />}
 
                         <Card>
                             <CardHeader>
                                 <CardTitle>{t('Recipients')}</CardTitle>
                                 <CardDescription>{t('If no tag is selected, every confirmed subscriber receives the message.')}</CardDescription>
                             </CardHeader>
-                            <CardContent className="grid gap-5">
+                            <CardContent className="grid grid-cols-1 gap-5">
                                 <Field label={t('Tags')} htmlFor="tags" error={form.errors.tag_ids}>
                                     <TagsSelect id="tags" options={tags} value={form.data.tag_ids} onChange={(value) => form.setData('tag_ids', value)} placeholder={t('All subscribers')} />
                                 </Field>
@@ -442,7 +448,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                     <TagsSelect id="excluded" options={tags} value={form.data.excluded_tag_ids} onChange={(value) => form.setData('excluded_tag_ids', value)} placeholder={t('Nobody')} />
                                 </Field>
                                 {canSchedule && (
-                                    <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-3 py-2.5">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border bg-muted/40 px-3 py-2.5">
                                         <span className="text-sm text-muted-foreground">{t('Estimated recipients')}</span>
                                         <span className={recipients === 0 ? 'text-lg font-semibold text-destructive tabular-nums' : 'text-lg font-semibold tabular-nums'}>
                                             {recipients === null ? '…' : viewer.number(recipients)}
@@ -455,16 +461,14 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                         {canSchedule && (
                             <Card>
                                 <CardHeader>
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="grid gap-1.5">
-                                            <CardTitle>{t('A/B test of the subject')}</CardTitle>
-                                            <CardDescription>{t('A part of the audience gets one of the subjects; the best one goes to everybody else.')}</CardDescription>
-                                        </div>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <CardTitle className="leading-snug">{t('A/B test of the subject')}</CardTitle>
                                         <Switch checked={test.enabled} onCheckedChange={(checked) => setTest({ enabled: checked })} aria-label={t('A/B test of the subject')} />
                                     </div>
+                                    <CardDescription>{t('A part of the audience gets one of the subjects; the best one goes to everybody else.')}</CardDescription>
                                 </CardHeader>
                                 {test.enabled && (
-                                    <CardContent className="grid gap-5">
+                                    <CardContent className="grid grid-cols-1 gap-5">
                                         <div className="grid gap-2">
                                             <span className="text-sm font-medium">{t('Subjects')}</span>
                                             <div className="flex items-center gap-2">
@@ -494,7 +498,7 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                                                 </Button>
                                             )}
                                         </div>
-                                        <div className="grid gap-5 sm:grid-cols-2">
+                                        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-start gap-5">
                                             <Field label={t('Test group')} htmlFor="ab-sample" error={(form.errors as Record<string, string | undefined>)['ab_test.sample_percent']} hint={t('% of the audience, split evenly.')}>
                                                 <Input id="ab-sample" type="number" min={10} max={50} value={test.sample_percent} onChange={(event) => setTest({ sample_percent: Number(event.target.value) })} />
                                             </Field>
@@ -527,12 +531,12 @@ export default function MessageEdit({ message, campaigns, templates, tags, segme
                         )}
 
                         {canSchedule && (
-                            <Card>
+                            <Card className="odd:col-span-full">
                                 <CardHeader>
                                     <CardTitle>{t('Sending')}</CardTitle>
                                     <CardDescription>{t('A message is sent only when it is "Ready": at the scheduled time, or when you send it now.')}</CardDescription>
                                 </CardHeader>
-                                <CardContent className="grid gap-5">
+                                <CardContent className="grid grid-cols-1 gap-5">
                                     <Field label={t('From')} htmlFor="sender" error={form.errors.sender_identity_id} hint={senders.length === 0 ? t('Administrators add other senders in Administration → Senders.') : undefined}>
                                         <Select
                                             value={form.data.sender_identity_id === null ? 'default' : String(form.data.sender_identity_id)}

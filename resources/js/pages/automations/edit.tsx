@@ -180,7 +180,7 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
     };
 
     return (
-        <form onSubmit={submit}>
+        <form onSubmit={submit} className="@container/editor">
             <Page
                 title={exists ? form.data.name || t('Automation') : t('New automation')}
                 description={t('Each person goes through the steps on their own clock, from the moment they enter.')}
@@ -218,8 +218,8 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                     </>
                 }
             >
-                <div className="grid items-start gap-6 lg:grid-cols-3">
-                    <div className="grid gap-6 lg:col-span-2">
+                <div className="grid grid-cols-1 items-start gap-6 @5xl/editor:grid-cols-3">
+                    <div className="grid min-w-0 grid-cols-1 gap-6 @5xl/editor:col-span-2">
                         <Card>
                             <CardContent className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-end">
                                 <Field label={t('Name')} htmlFor="automation-name" error={errors.name}>
@@ -633,7 +633,7 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                         )}
                     </div>
 
-                    <div className="grid gap-6">
+                    <div className="grid min-w-0 grid-cols-1 gap-6">
                         {statistics && (
                             <div className="grid grid-cols-2 gap-4">
                                 <Kpi label={t('Entered')} value={viewer.number(statistics.entered)} />
@@ -651,7 +651,7 @@ export default function AutomationEdit({ automation, statistics, tags, messages,
                                 <CardContent className="grid gap-4 text-sm">
                                     {connections ? (
                                         <div className="grid gap-1.5">
-                                            <div className="flex items-center justify-between">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <p className="font-medium">{t('Signing secret')}</p>
                                                 <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setRotating('signing_secret')}>
                                                     <RefreshCw className="size-3.5" />

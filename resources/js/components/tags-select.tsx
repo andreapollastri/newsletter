@@ -29,11 +29,11 @@ export function TagsSelect({
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button id={id} type="button" variant="outline" role="combobox" aria-expanded={open} className="h-auto min-h-9 w-full justify-between px-3 py-1.5 font-normal">
-                    <span className="flex flex-wrap gap-1">
+                    <span className="flex min-w-0 flex-wrap gap-1">
                         {selected.length === 0 && <span className="text-muted-foreground">{placeholder ?? t('Select tags…')}</span>}
                         {selected.map((option) => (
-                            <Badge key={option.id} variant="secondary" className="gap-1">
-                                {option.name}
+                            <Badge key={option.id} variant="secondary" className="max-w-full gap-1">
+                                <span className="truncate">{option.name}</span>
                                 <span
                                     role="button"
                                     tabIndex={0}

@@ -286,7 +286,7 @@ export default function SegmentEdit({ segment, catalogue, operators, tags, messa
     };
 
     return (
-        <form onSubmit={submit}>
+        <form onSubmit={submit} className="@container/editor">
             <Page
                 title={exists ? form.data.name || t('Segment') : t('New segment')}
                 description={t('Say who belongs to the segment. The count on the right follows the rules as you write them.')}
@@ -310,8 +310,8 @@ export default function SegmentEdit({ segment, catalogue, operators, tags, messa
                     </>
                 }
             >
-                <div className="grid items-start gap-6 lg:grid-cols-3">
-                    <div className="grid gap-6 lg:col-span-2">
+                <div className="grid grid-cols-1 items-start gap-6 @5xl/editor:grid-cols-3">
+                    <div className="grid min-w-0 grid-cols-1 gap-6 @5xl/editor:col-span-2">
                         <Card>
                             <CardContent className="grid gap-5 sm:grid-cols-2">
                                 <Field label={t('Name')} htmlFor="segment-name" error={errors.name}>
@@ -338,7 +338,7 @@ export default function SegmentEdit({ segment, catalogue, operators, tags, messa
                         </Card>
                     </div>
 
-                    <Card className="lg:sticky lg:top-20">
+                    <Card className="@5xl/editor:sticky @5xl/editor:top-20">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Users className="size-4" />
@@ -350,7 +350,7 @@ export default function SegmentEdit({ segment, catalogue, operators, tags, messa
                                 <Skeleton className="h-24" />
                             ) : (
                                 <>
-                                    <div className="flex gap-8">
+                                    <div className="flex flex-wrap gap-6">
                                         <div>
                                             <p className="text-3xl font-semibold tabular-nums">{viewer.number(preview.subscribers)}</p>
                                             <p className="text-xs text-muted-foreground">{t('subscribers')}</p>

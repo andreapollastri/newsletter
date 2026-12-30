@@ -19,6 +19,7 @@ use App\Models\Tag;
 use App\Models\Template;
 use App\Models\User;
 use App\Services\AbTest;
+use App\Services\MailProviders;
 use App\Services\MessageCompletionService;
 use App\Services\MessageDispatchService;
 use App\Services\MessageRenderer;
@@ -42,6 +43,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Throwable;
 
 class MessageController extends Controller
 {
@@ -362,7 +364,7 @@ class MessageController extends Controller
         return redirect()->route('messages.index')->with('success', __('Message ":subject" is being sent to :count recipients.', ['subject' => $message->subject, 'count' => $queued]));
     }
 
-    public function test(Request $request, Message $message, MessageRenderer $renderer): RedirectResponse
+    public function test(Request $request, Message $message, MessageRenderer $renderer, MailProviders $providers): RedirectResponse
     {
         $this->authorize('send', $message);
 
@@ -370,15 +372,29 @@ class MessageController extends Controller
 
         $email = $renderer->sample($message->loadMissing('senderIdentity'), 'NAME', 'EMAIL');
 
-        Mail::mailer(config('newsletter.mailer') ?: null)->to($data['test_email'])->send(new NewsletterMail(
-            '[TEST] '.$email->subject,
-            $email->html,
-            route('unsubscribe.test'),
-            $email->text,
-            $email->fromName,
-            $email->fromEmail,
-            $email->replyTo,
-        ));
+        $mailer = $providers->newsletterMailer();
+        if ($mailer !== MailProviders::MAILER && MailProviders::environmentMailer() === null) {
+            return back()->withErrors(['test_email' => __('Test email failed. Check the sender, provider settings and available credits.')]);
+        }
+
+        try {
+            $sent = Mail::mailer($mailer)->to($data['test_email'])->send(new NewsletterMail(
+                '[TEST] '.$email->subject,
+                $email->html,
+                route('unsubscribe.test'),
+                $email->text,
+                $email->fromName,
+                $email->fromEmail,
+                $email->replyTo,
+            ));
+        } catch (Throwable $exception) {
+            report($exception);
+            $sent = null;
+        }
+
+        if ($sent === null) {
+            return back()->withErrors(['test_email' => __('Test email failed. Check the sender, provider settings and available credits.')]);
+        }
 
         Audit::action('messages.test-sent', $message, ['to' => $data['test_email']]);
 

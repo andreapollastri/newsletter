@@ -53,7 +53,7 @@ class NewsletterMail extends Mailable
         return new Headers(text: array_filter([
             'List-Unsubscribe' => '<'.$this->unsubscribeUrl.'>',
             'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
-            self::SEND_HEADER => $this->sendId,
+            self::SEND_HEADER => $this->sendId ?? 'test',
         ]));
     }
 }

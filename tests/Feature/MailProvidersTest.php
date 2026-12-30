@@ -13,6 +13,7 @@ use App\Models\MessageSend;
 use App\Models\Subscriber;
 use App\Models\User;
 use App\Services\MailProviders;
+use App\Support\MailDrivers;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
@@ -106,6 +107,89 @@ class MailProvidersTest extends TestCase
     private function sentThrough(MailProvider $provider): int
     {
         return $this->outboxes[$provider->id]->messages()->count();
+    }
+
+    public function test_every_saved_driver_builds_its_transport_from_its_own_settings(): void
+    {
+        $settings = [
+            'key' => 're_test', 'secret' => 'secret', 'token' => 'token', 'account_id' => 'account',
+            'region' => 'eu-west-1', 'host' => 'smtp.example.test', 'domain' => 'example.test',
+        ];
+
+        foreach (MailDrivers::ids() as $driver) {
+            $provider = MailProvider::factory()->create(['driver' => $driver, 'settings' => $settings]);
+            $this->assertInstanceOf(TransportInterface::class, app(MailProviders::class)->transport($provider), $driver);
+        }
+    }
+
+    public function test_a_cancelled_transport_releases_its_credit_and_the_next_provider_gets_a_clean_message(): void
+    {
+        $cancelled = $this->createMock(TransportInterface::class);
+        $cancelled->expects($this->once())->method('send')->willReturnCallback(function ($message) {
+            $message->getHeaders()->addTextHeader('X-Resend-Email-ID', 'discarded');
+
+            return null;
+        });
+        $first = $this->provider('First', [], $cancelled);
+        $backup = $this->provider('Backup');
+        $send = $this->sendTo('ada@example.com');
+
+        $this->assertSame(0, $first->refresh()->credits_used);
+        $this->assertSame($backup->id, $send->mail_provider_id);
+        $this->assertNotSame('discarded', $send->provider_message_id);
+    }
+
+    public function test_a_provider_paused_or_disabled_after_selection_cannot_reserve_another_credit(): void
+    {
+        $provider = $this->provider('First');
+        $providers = app(MailProviders::class);
+        MailProvider::query()->whereKey($provider)->update(['paused_until' => now()->addMinute()]);
+        $this->assertFalse($providers->reserve($provider));
+        MailProvider::query()->whereKey($provider)->update(['paused_until' => null, 'sends' => false]);
+        $this->assertFalse($providers->reserve($provider));
+        $this->assertSame(0, $provider->refresh()->credits_used);
+    }
+
+    public function test_preview_does_not_claim_delivery_with_only_the_environment_log(): void
+    {
+        config(['newsletter.mailer' => 'log']);
+        $this->actingAs(User::factory()->create())->post(route('messages.test', $this->message), ['test_email' => 'ada@example.com'])
+            ->assertSessionHasErrors('test_email')->assertSessionMissing('success');
+    }
+
+    public function test_message_preview_uses_the_newsletter_chain_even_with_a_separate_environment_mailer(): void
+    {
+        config(['newsletter.mailer' => 'array']);
+        $first = $this->provider('Resend', ['driver' => 'resend'], $this->failing('Domain not verified'));
+        $backup = $this->provider('SMTP', ['credits' => 1]);
+
+        $this->actingAs(User::factory()->create())->post(route('messages.test', $this->message), ['test_email' => 'ada@example.com'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertSame(0, $first->refresh()->credits_used);
+        $this->assertSame(1, $backup->refresh()->credits_used);
+        $this->assertSame(1, $this->sentThrough($backup));
+        $mail = $this->outboxes[$backup->id]->messages()->first()->getOriginalMessage();
+        $this->assertSame('[TEST] News', $mail->getSubject());
+        $this->assertSame('ada@example.com', $mail->getTo()[0]->getAddress());
+        $this->assertDatabaseCount('message_sends', 0);
+    }
+
+    public function test_message_preview_does_not_silently_use_system_fallback_or_report_success_on_failure(): void
+    {
+        $environment = new ArrayTransport;
+        Mail::extend('recording', fn (): ArrayTransport => $environment);
+        config(['mail.mailers.recording' => ['transport' => 'recording'], MailProviders::ENVIRONMENT_DEFAULT => 'recording']);
+        $this->provider('Resend', [], $this->failing());
+        $this->provider('Empty', ['credits' => 0]);
+
+        $this->actingAs(User::factory()->create())->post(route('messages.test', $this->message), ['test_email' => 'ada@example.com'])
+            ->assertSessionHasErrors('test_email')->assertSessionMissing('success');
+        $this->assertCount(0, $environment->messages());
+
+        Settings::set('sending.environment_fallback', true);
+        $this->post(route('messages.test', $this->message), ['test_email' => 'ada@example.com'])->assertSessionHas('success');
+        $this->assertCount(1, $environment->messages());
     }
 
     public function test_the_first_provider_takes_every_email_until_its_credits_run_out_then_the_next_one_takes_over(): void

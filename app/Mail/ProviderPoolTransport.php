@@ -6,6 +6,7 @@ use App\Models\MailProvider;
 use App\Services\MailProviders;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -41,7 +42,8 @@ class ProviderPoolTransport implements TransportInterface
             }
 
             try {
-                $sent = $this->providers->transport($provider)->send($message, $envelope);
+                $sent = $this->providers->transport($provider)->send(clone $message, $envelope === null ? null : clone $envelope)
+                    ?? throw new TransportException('The transport did not accept the email.');
             } catch (Throwable $exception) {
                 // Whatever went wrong — the server, the key, a setting that makes no sense — the
                 // provider did not take the email: its credit goes back and the next one is tried.
@@ -87,7 +89,8 @@ class ProviderPoolTransport implements TransportInterface
 
         if ($transport !== null) {
             try {
-                return $transport->send($message, $envelope);
+                return $transport->send($message, $envelope)
+                    ?? throw new TransportException('The transport did not accept the email.');
             } catch (TransportExceptionInterface $exception) {
                 if (($rejected = RecipientRejected::detect($exception, $name)) !== null) {
                     throw $rejected;

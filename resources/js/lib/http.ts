@@ -7,10 +7,11 @@ function xsrf(): string {
 /**
  * JSON over fetch with Laravel's CSRF cookie, for the few calls that are not page visits.
  */
-export async function request<T = unknown>(url: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function request<T = unknown>(url: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
     const isForm = options.body instanceof FormData;
     const response = await fetch(url, {
         method: options.method ?? 'GET',
+        signal: options.signal,
         credentials: 'same-origin',
         headers: {
             Accept: 'application/json',

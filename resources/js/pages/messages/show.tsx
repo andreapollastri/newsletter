@@ -113,7 +113,7 @@ const recipientFilters: Array<[string, string]> = [
 
 function Facts({ rows }: { rows: Array<[string, string]> }) {
     return (
-        <dl className="grid gap-2.5 text-sm">
+        <dl className="grid grid-cols-1 gap-3 text-sm wrap-anywhere">
             {rows.map(([label, value]) => (
                 <div key={label} className="flex items-baseline justify-between gap-4">
                     <dt className="text-muted-foreground">{label}</dt>
@@ -284,7 +284,7 @@ export default function MessageShow({
                         <CardTitle>{t('Details')}</CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-4">
-                        <dl className="grid gap-2.5 text-sm">
+                        <dl className="grid grid-cols-1 gap-3 text-sm wrap-anywhere">
                             <div className="grid gap-1">
                                 <dt className="text-muted-foreground">{t('From')}</dt>
                                 <dd className="break-words">{report.message.sender}</dd>
@@ -302,12 +302,12 @@ export default function MessageShow({
                                 </dd>
                             </div>
                             {message.template && (
-                                <div className="flex justify-between gap-4">
+                                <div className="grid gap-1">
                                     <dt className="text-muted-foreground">{t('Template')}</dt>
                                     <dd>{message.template}</dd>
                                 </div>
                             )}
-                            <div className="flex justify-between gap-4">
+                            <div className="grid gap-1">
                                 <dt className="text-muted-foreground">{t('Created')}</dt>
                                 <dd>
                                     <DateTime value={message.created_at} />

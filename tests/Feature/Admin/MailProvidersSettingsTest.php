@@ -14,6 +14,7 @@ use App\Services\MailProviders;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -62,6 +63,9 @@ class MailProvidersSettingsTest extends TestCase
     {
         $this->actingAs(User::factory()->manager()->create())->withSession(['auth.password_confirmed_at' => time()]);
         $this->get('/settings/sending')->assertForbidden();
+        $provider = MailProvider::factory()->create(['driver' => 'resend']);
+        $this->getJson(route('settings.sending.usage', $provider))->assertForbidden();
+        $provider->delete();
         $this->post('/settings/sending/providers', $this->smtp())->assertForbidden();
 
         $this->actingAs(User::factory()->create())->withSession(['auth.password_confirmed_at' => null]);
@@ -206,6 +210,40 @@ class MailProvidersSettingsTest extends TestCase
         $this->assertFalse($provider->isPaused());
         $this->assertSame(100, $provider->creditsLeft());
         $this->assertNotSame($oldUrl, $provider->webhookUrl());
+    }
+
+    public function test_resend_usage_is_cached_separately_from_local_credits_and_only_email_counts_are_returned(): void
+    {
+        $this->administrator();
+        $provider = MailProvider::factory()->withCredits(500, used: 7)->create(['driver' => 'resend', 'settings' => ['key' => 're_private']]);
+        $daily = ['used' => 12, 'limit' => null, 'sent' => 10, 'received' => 2, 'resets_at' => '2026-07-29T00:00:00.000Z'];
+        $monthly = ['used' => 120, 'limit' => 3000, 'sent' => 110, 'received' => 10, 'resets_at' => '2026-08-01T00:00:00.000Z'];
+        Http::fake(['https://api.resend.com/usage' => Http::response([
+            'emails' => ['daily' => $daily + ['private' => 'secret'], 'monthly' => $monthly],
+            'contacts' => ['used' => 999],
+        ])]);
+
+        $url = route('settings.sending.usage', $provider);
+        $this->getJson($url)->assertExactJson(['status' => 'ok', 'emails' => ['daily' => $daily, 'monthly' => $monthly]]);
+        $this->getJson($url)->assertOk();
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer re_private'));
+        $this->assertSame(7, $provider->refresh()->credits_used);
+    }
+
+    public function test_usage_handles_restricted_keys_key_rotation_and_invalid_responses(): void
+    {
+        $this->administrator();
+        Http::fakeSequence()->push(['message' => 'sensitive'], 403)->push(['emails' => []])->pushFailedConnection();
+        $provider = MailProvider::factory()->create(['driver' => 'resend', 'settings' => ['key' => 're_one']]);
+        $url = route('settings.sending.usage', $provider);
+        $this->getJson($url)->assertExactJson(['status' => 'denied']);
+        $provider->update(['settings' => ['key' => 're_two']]);
+        $this->getJson($url)->assertExactJson(['status' => 'unavailable']);
+        $this->travel(61)->seconds();
+        $this->getJson($url)->assertExactJson(['status' => 'unavailable']);
+        $this->getJson(route('settings.sending.usage', MailProvider::factory()->smtp()->create()))->assertNotFound();
+        Http::assertSentCount(3);
     }
 
     public function test_a_test_email_goes_out_through_that_provider_alone(): void

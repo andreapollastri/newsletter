@@ -219,6 +219,8 @@ class MailProviders
         }
 
         return $this->row($provider)
+            ->where('sends', true)
+            ->where(fn (Builder $query) => $query->whereNull('paused_until')->orWhere('paused_until', '<=', now()))
             ->where(fn (Builder $query) => $query->whereNull('credits')->orWhereColumn('credits_used', '<', 'credits'))
             ->increment('credits_used') === 1;
     }
@@ -341,7 +343,8 @@ class MailProviders
      */
     public function isNewsletter(RawMessage $message): bool
     {
-        return $this->sendId($message) !== null;
+        // A preview sent to one address follows newsletter fallback rules, but has no database send.
+        return method_exists($message, 'getHeaders') && $message->getHeaders()->has(NewsletterMail::SEND_HEADER);
     }
 
     private function sendId(RawMessage $message): ?string

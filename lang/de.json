@@ -1,4 +1,11 @@
 {
+    "Test email failed. Check the sender, provider settings and available credits.": "Testversand fehlgeschlagen. Prüfe Absender, Anbietereinstellungen und verfügbare Guthaben.",
+    "Resend account usage": "Nutzung des Resend-Kontos",
+    "Check the API key and its permission to read account usage.": "Prüfe den API-Schlüssel und seine Leserechte für die Kontonutzung.",
+    "Usage is temporarily unavailable.": "Nutzungsdaten sind vorübergehend nicht verfügbar.",
+    "Today (UTC)": "Heute (UTC)",
+    ":sent sent · :received received": ":sent gesendet · :received empfangen",
+    "Local usage": "Lokale Nutzung",
     "Dashboard": "Dashboard",
     "Campaigns": "Kampagnen",
     "Messages": "Nachrichten",

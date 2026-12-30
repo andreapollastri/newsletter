@@ -250,6 +250,7 @@ Route::middleware(['auth', 'usable'])->group(function (): void {
         Route::post('/providers', 'store')->name('.store');
         Route::put('/providers/{provider}', 'update')->name('.update');
         Route::delete('/providers/{provider}', 'destroy')->name('.destroy');
+        Route::get('/providers/{provider}/usage', 'usage')->name('.usage')->middleware(['password.confirm', 'throttle:60,1']);
         Route::post('/providers/{provider}/test', 'test')->name('.test')->middleware('throttle:10,1');
         Route::post('/providers/{provider}/mailbox', 'mailbox')->name('.mailbox')->middleware('throttle:10,1');
         Route::post('/providers/{provider}/resume', 'resume')->name('.resume');

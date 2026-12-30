@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Mail\SenderVerification;
 use App\Models\SenderIdentity;
+use App\Services\MailProviders;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -21,7 +22,7 @@ use Inertia\Response;
  */
 class SenderIdentityController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, MailProviders $providers): Response
     {
         abort_unless($request->user()->can('settings.manage'), 403);
 
@@ -35,7 +36,7 @@ class SenderIdentityController extends Controller
                 'messages' => $sender->messages_count,
             ]),
             'default' => ['name' => (string) config('mail.from.name'), 'email' => (string) config('mail.from.address')],
-            'mailer' => (string) (config('newsletter.mailer') ?: config('mail.default')),
+            'mailer' => (string) ($providers->newsletterMailer() ?: config('mail.default')),
         ]);
     }
 

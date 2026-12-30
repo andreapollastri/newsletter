@@ -33,7 +33,7 @@ export interface MessageRow {
 
 export function Audience({ audience, excluded }: { audience: string[]; excluded: string[] }) {
     return (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 [&>span]:max-w-full [&>span]:whitespace-normal [&>span]:wrap-anywhere">
             {audience.length === 0 && <Badge variant="outline">{t('All subscribers')}</Badge>}
             {audience.map((name) => (
                 <Badge key={name} variant="secondary">
