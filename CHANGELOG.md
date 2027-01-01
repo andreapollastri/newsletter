@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Requirements, the website and the upgrade notes name PHP 8.6.
 
+### Security
+
+- **`openspout/openspout` 5.21**, which reads the CSV and Excel files of an import, and **`spomky-labs/cbor-php` 3.5.2**, which reads what a passkey sends at sign-in: the versions before have known vulnerabilities.
+- **What builds the interface** (Vite, axios, follow-redirects) is on its fixed versions. `composer audit` and `npm audit` find nothing.
+
 ## [3.7.0] - 2026-12-16
 
 ### Added
